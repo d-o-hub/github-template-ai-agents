@@ -80,6 +80,7 @@ Keep these only when they provide product value:
 | `cleanup-ci-status-prs.yml` + status steps in `ci.yml` | Only if you retain CI-status artifacts |
 | `update-llms-txt.yml` | Template-generated context maintenance |
 | `patch-release-on-label.yml`, `version-propagation.yml` | Adapt to the product release/version policy |
+| `harness.yml` | Certifies the `do-harness.toml` sensor contract; advisory, never a required check. Remove it if you do not adopt the harness |
 
 Remove unneeded optional workflow files deliberately in the downstream repo.
 Coordinate each removal with required checks, job `needs`, workflow consumers,
@@ -110,17 +111,28 @@ claim that every listed skill is unlinked by the current setup script.
 - `goap-agent`, `implementer`, `delegate`, `learn`
 - `skill-creator`, `skill-evaluator`, `agents-md`, `readme-best-practices`
 - `testing-strategy`, `test-runner`, `privacy-first`
+- `debugger`, `dependency-upgrades`, `secrets-management`
+- `intent-classifier`, `architecture-diagram`, `nested-build-isolation`
 
 ### Optional packs (select when needed)
+
+Every skill in the canonical inventory belongs to exactly one row below, so an
+adopter pruning the template can tell "core" from "optional" without reading 53
+directories. Adding a skill without a pack row is drift.
 
 | Pack | Skills |
 |------|--------|
 | **Cloudflare / edge** | `durable-objects`, `cloudflare-worker-api` |
 | **Turso / LibSQL** | `turso-db` (upstream sync workflow is a separate choice) |
 | **Reader product** | `reader-ui-ux`, `pwa-offline-sync` |
-| **Compliance / vendors** | `eu-ai-act-compliance`, `codeberg-api` |
+| **Compliance / vendors** | `eu-ai-act-compliance`, `codeberg-api`, `local-context-sanitization`, `jules-delegator` |
 | **Research / browser** | `web-search-researcher`, `do-web-doc-resolver`, `agent-browser`, `dogfood` |
 | **UI specialization** | `ui-ux-optimize`, `accessibility-auditor`, `css-render-performance` |
+| **Planning & analysis** | `triz-solver`, `iterative-refinement`, `agentic-abstention`, `memory-context` |
+| **Migration & APIs** | `migration-refactoring`, `api-design-first`, `database-devops`, `secure-invite-and-access` |
+| **Delivery & CI** | `cicd-pipeline`, `progressive-delivery`, `dist-channel-selection`, `dora-report` |
+| **Runtime hardening** | `lifecycle-management` |
+| **Writing & voice** | `avoid-ai-writing`, `voice-profiles` |
 
 ### Default-unlinked skills are a separate mechanism
 
