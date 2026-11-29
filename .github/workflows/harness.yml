@@ -70,14 +70,20 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y shellcheck
-          pip install yamllint
+          # Wheel-only and version-pinned, same convention as ci.yml and
+          # yaml-validate.yml: an unpinned or sdist-capable install trips the
+          # SonarCloud security rules on new code.
+          pip install --only-binary=:all: 'yamllint==1.38.0'
           npm install -g --ignore-scripts markdownlint-cli2@0.23.2
 
       - name: Install do-harness (pinned release, checksum verified)
         run: |
           set -euo pipefail
           base="https://github.com/d-o-hub/do-harness/releases/download/${DO_HARNESS_TAG}"
-          curl -fsSL "${base}/${DO_HARNESS_ASSET}" -o /tmp/do-harness.tar.gz
+          # --proto/--tlsv1.2 pin the transfer to HTTPS rather than trusting the
+          # redirect chain, matching the other workflows that fetch a release.
+          curl -sL --fail --proto '=https' --tlsv1.2 --max-time 120 --retry 3 \
+            "${base}/${DO_HARNESS_ASSET}" -o /tmp/do-harness.tar.gz
           # Fail closed: a mismatched digest means the artifact is not the one
           # this workflow was reviewed against.
           echo "${DO_HARNESS_SHA256}  /tmp/do-harness.tar.gz" | sha256sum -c -
