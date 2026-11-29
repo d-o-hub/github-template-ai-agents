@@ -53,9 +53,18 @@ class TestIsUrl:
 class TestFetchLlmsTxt:
     """Test llms.txt fetching."""
 
+    # `fetch_llms_txt` calls `get_session()` before `_safe_request`. Patching only
+    # the request left the real session factory in the path, so the test silently
+    # required `httpx[http2]` (its `h2` dependency): without it, `get_session()`
+    # raised ImportError, the function swallowed it, and both cases returned None.
+    # `test_llms_txt_not_found` passed for that reason rather than because of the
+    # 404 it claims to test. The session is now mocked, so both cases exercise
+    # the code path they name and run on any install.
+    @patch("scripts.utils.get_session")
     @patch("scripts.utils._safe_request")
-    def test_llms_txt_found(self, mock_safe_request):
+    def test_llms_txt_found(self, mock_safe_request, mock_get_session):
         """Test successful llms.txt fetch."""
+        mock_get_session.return_value = Mock()
         mock_response = Mock()
         mock_response.status_code = 200
         mock_response.text = "# Example llms.txt\nContent here"
@@ -75,9 +84,11 @@ class TestFetchLlmsTxt:
                         assert result is not None
                         assert "Example llms.txt" in result
 
+    @patch("scripts.utils.get_session")
     @patch("scripts.utils._safe_request")
-    def test_llms_txt_not_found(self, mock_safe_request):
+    def test_llms_txt_not_found(self, mock_safe_request, mock_get_session):
         """Test when llms.txt doesn't exist."""
+        mock_get_session.return_value = Mock()
         mock_response = Mock()
         mock_response.status_code = 404
         mock_response.is_redirect = False

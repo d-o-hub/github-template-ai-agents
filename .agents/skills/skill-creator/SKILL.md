@@ -1,6 +1,11 @@
 ---
 name: skill-creator
-description: Create new skills, modify and improve existing skills, and measure skill performance. Use when users want to create a skill from scratch, edit, or optimize an existing skill, run evals to test a skill, benchmark skill performance with variance analysis, or optimize a skill's description for better triggering accuracy. Not for skill-evaluator, intent-classifier.
+description: >-
+  Create new skills and modify or improve existing skills, including frontmatter
+  and description tuning for triggering accuracy. Use when users want to create a
+  skill, edit its instructions, or fix its triggering. Not for grading or
+  benchmarking a skill (use skill-evaluator) or routing requests (use
+  intent-classifier).
 license: MIT
 version: "0.2.11"
 category: quality
@@ -13,7 +18,7 @@ Create and improve skills following the Agent Skills specification. A skill exte
 ## When to Use
 
 - User wants to create a skill from scratch, edit, or optimize an existing skill
-- Need to run evals to test a skill or benchmark performance
+- User wants to tune a skill's description so it triggers more reliably
 - Even if they just say "create a skill" or "optimize this skill's description"
 
 ## Core Loop

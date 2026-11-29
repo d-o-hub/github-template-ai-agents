@@ -1,0 +1,267 @@
+# do-harness.toml — sensor contract for this template.
+#
+# Guides (feedforward) live in AGENTS.md, agents-docs/, and .agents/skills/.
+# Sensors (feedback) live here: the deterministic commands that decide whether a
+# change is admissible. `do-harness verify` runs them and `do-harness lint`
+# reads the guide layer back against them, so a guide that drifts away from the
+# feedback layer surfaces as a diagnostic instead of as silent advice.
+#
+# Every sensor below names a command this repository already ships or a linter
+# CI already installs (.github/workflows/ci.yml). Nothing here is aspirational:
+# a sensor that cannot run is a false green, and this repository has already
+# been burned by "green because it never ran" (ADR-040, ADR-041).
+#
+# This workspace is shell + Python + Markdown + YAML. It has no Rust, Node or
+# Go sources, so no language pack applies and `language` stays "generic".
+schema-version = 1
+language = "generic"
+contract_version = "0.1.1"
+
+# Git hooks are opt-in. `do-harness hook install` writes them; CI does not
+# depend on them, so a developer without them installed is not "unverified".
+[hooks]
+pre-commit = []
+pre-push = []
+
+# --- Fast loop: guide and format integrity -----------------------------------
+# These are cheap enough to run on every edit and they catch the failures this
+# repository actually produces: a skill whose frontmatter or references broke,
+# a deleted skill still named by a live instruction, and an AGENTS.md skill
+# table that drifted from the canonical inventory.
+
+[[sensors]]
+name = "skills"
+argv = ["./scripts/validate-skills.sh"]
+severity = "error"
+timeout = 120
+when-changed = [".agents/skills/**", "scripts/setup-skills.sh", "scripts/lib/skill-validation.sh"]
+
+[[sensors]]
+name = "skill-references"
+argv = ["./scripts/check-skill-references.sh"]
+severity = "error"
+timeout = 60
+when-changed = [".agents/skills/**", "scripts/lib/folded-skills.tsv", "**/*.md"]
+
+[[sensors]]
+name = "agents-md-skills"
+argv = ["./scripts/check-agents-md-skills.sh"]
+severity = "error"
+timeout = 60
+when-changed = ["AGENTS.md", ".agents/skills/**"]
+
+[[sensors]]
+name = "shellcheck"
+# argv is executed directly, with no shell, so the glob has to be expanded here.
+# `find | xargs` keeps the file list explicit and covers the hook and skill
+# scripts the quality gate also lints.
+argv = [
+  "bash",
+  "-c",
+  "find scripts .githooks .agents/skills -name '*.sh' -not -path '*/__pycache__/*' -print0 | xargs -0 shellcheck --severity=error",
+]
+severity = "error"
+timeout = 180
+when-changed = ["**/*.sh"]
+
+[[sensors]]
+name = "markdownlint"
+argv = ["markdownlint-cli2"]
+severity = "error"
+timeout = 180
+when-changed = ["**/*.md", ".markdownlint-cli2.jsonc"]
+
+[[sensors]]
+name = "yamllint"
+argv = ["yamllint", "-c", ".yamllint.yml", ".github/workflows/"]
+severity = "error"
+timeout = 120
+when-changed = ["**/*.yml", "**/*.yaml", ".yamllint.yml"]
+
+# --- Verification: repository contracts --------------------------------------
+# The validators that keep the template's own promises intact: workflow
+# structure, pinned action SHAs, resolvable links, ADR and plan numbering, and
+# cross-CLI command/agent parity.
+
+[[sensors]]
+name = "workflows"
+argv = ["./scripts/validate-workflows.sh"]
+severity = "error"
+timeout = 120
+when-changed = [".github/workflows/**", "scripts/validate-workflows.sh"]
+
+[[sensors]]
+name = "action-shas"
+argv = ["./scripts/validate-github-actions-shas.sh"]
+severity = "error"
+timeout = 120
+when-changed = [".github/workflows/**", "scripts/sha-pin-actions.sh"]
+
+[[sensors]]
+name = "links"
+argv = ["./scripts/validate-links.sh"]
+severity = "error"
+timeout = 180
+when-changed = ["**/*.md"]
+
+[[sensors]]
+name = "adr-compliance"
+argv = ["./scripts/check-adr-compliance.sh"]
+severity = "error"
+timeout = 60
+when-changed = ["plans/**", "AGENTS.md"]
+
+[[sensors]]
+name = "plan-numbering"
+argv = ["./scripts/check-plan-numbering.sh"]
+severity = "error"
+timeout = 60
+when-changed = ["plans/**"]
+
+[[sensors]]
+name = "lessons-consistency"
+argv = ["./scripts/check-lessons-consistency.sh"]
+severity = "error"
+timeout = 60
+when-changed = ["agents-docs/lessons*", "agents-docs/LESSONS.md"]
+
+[[sensors]]
+name = "cli-parity"
+argv = ["./scripts/check-cli-parity.sh"]
+severity = "error"
+timeout = 90
+when-changed = [".claude/**", ".opencode/**", ".gemini/**", "scripts/lib/cli-parity-allowlist.tsv"]
+
+[[sensors]]
+name = "invariants"
+argv = ["./scripts/check-invariants.sh"]
+severity = "error"
+timeout = 60
+when-changed = ["plans/**", ".agents/skills/**"]
+
+# Enforces the AGENTS.md named constants (MAX_LINES_PER_SOURCE_FILE and the
+# SKILL.md / AGENTS.md limits). Declared because plans/invariants.json names it
+# as the sensor for the file-size invariant, and a contract that omits a sensor
+# its own registry promises is drift.
+[[sensors]]
+name = "loc"
+argv = ["./scripts/loc_gate.sh"]
+severity = "error"
+timeout = 90
+when-changed = ["**/*.sh", "**/*.py", "**/*.md"]
+
+# --- Tests ------------------------------------------------------------------
+# `pytest tests/` is the root suite CI runs; a bare `pytest` also collects the
+# per-tool suites and fails on their module layout, so the path is explicit.
+# `bats` runs serially on purpose: `bats -j` exits 0 having executed zero tests
+# when GNU parallel is absent, which would be a vacuous pass.
+
+[[sensors]]
+name = "pytest"
+argv = ["python3", "-m", "pytest", "tests/", "-q"]
+severity = "error"
+timeout = 300
+when-changed = ["**/*.py"]
+
+[[sensors]]
+name = "bats"
+# Must match CI exactly: `.github/workflows/ci.yml` runs `bats tests/*.bats`.
+# A bare `bats tests/` recurses instead and does not reproduce the CI suite, and
+# `bats -j` exits 0 having executed zero tests when GNU parallel is absent.
+argv = ["bash", "-c", "bats tests/*.bats"]
+severity = "error"
+# ~200s on a warm 4-core box, serially. The ceiling is generous because the
+# suite spawns git repositories and network-free HTTP servers; it exists to stop
+# a wedged run, not to enforce a budget.
+timeout = 600
+when-changed = ["**/*.sh", "tests/**"]
+
+# `tests/*.sh` are plain bash suites that neither `bats tests/*.bats` nor
+# `pytest tests/` can discover, so CI runs them in their own step. Keep the same
+# split here, or the contract would certify less than CI requires.
+[[sensors]]
+name = "shell-suites"
+argv = [
+  "bash",
+  "-c",
+  "shopt -s nullglob; suites=(tests/*.sh); status=0; for s in \"${suites[@]}\"; do bash \"$s\" || status=1; done; exit \"$status\"",
+]
+severity = "error"
+timeout = 600
+when-changed = ["**/*.sh", "tests/**"]
+
+# --- Signal sets ------------------------------------------------------------
+# `verify --set <name>` runs one stage. `--changed` narrows to the sensors whose
+# `when-changed` globs match the diff. Keep the edit loop fast; reserve `main`
+# and `release` for the gates that certify a candidate commit.
+
+[signal-sets]
+feedback = [
+  "skills",
+  "skill-references",
+  "agents-md-skills",
+  "loc",
+  "shellcheck",
+  "markdownlint",
+  "yamllint",
+]
+
+verification = [
+  "skills",
+  "skill-references",
+  "agents-md-skills",
+  "shellcheck",
+  "markdownlint",
+  "yamllint",
+  "workflows",
+  "action-shas",
+  "links",
+  "adr-compliance",
+  "plan-numbering",
+  "lessons-consistency",
+  "cli-parity",
+  "invariants",
+  "loc",
+]
+
+main = [
+  "skills",
+  "skill-references",
+  "agents-md-skills",
+  "shellcheck",
+  "markdownlint",
+  "yamllint",
+  "workflows",
+  "action-shas",
+  "links",
+  "adr-compliance",
+  "plan-numbering",
+  "lessons-consistency",
+  "cli-parity",
+  "invariants",
+  "loc",
+  "pytest",
+  "bats",
+  "shell-suites",
+]
+
+release = [
+  "skills",
+  "skill-references",
+  "agents-md-skills",
+  "shellcheck",
+  "markdownlint",
+  "yamllint",
+  "workflows",
+  "action-shas",
+  "links",
+  "adr-compliance",
+  "plan-numbering",
+  "lessons-consistency",
+  "cli-parity",
+  "invariants",
+  "loc",
+  "pytest",
+  "bats",
+  "shell-suites",
+]

@@ -100,15 +100,15 @@ Use `static-analysis` to triage findings. Full maintainers run:
 ```bash
 ./scripts/quality_gate.sh # Required before an authorized commit
 ./scripts/update-all-docs.sh # Full-only generated documentation maintenance
+do-harness verify --set feedback --output .cache/do-harness/evidence.json # Fast sensor loop
+do-harness verify --set main --record --output .cache/do-harness/evidence.json # Evidence before done
 ```
 
-Light adopters retain a product-relevant quality gate, not mandatory template
-generators, metrics, or ADR-registration checks. Match verification to risk:
-low-impact docs need inventory/link/Markdown checks, not new behavioral tests.
-**Static validation ≠ behavioral proof.** Skill structure/schema/fixture checks
-and `./scripts/run-evals.py` smoke runs do not invoke a model or prove skill
-behavior. Report skipped checks and use representative behavioral evals when
-claiming effectiveness. Full maintenance references: `agents-docs/SCRIPTS.md`.
+Light adopters keep a product-relevant gate, not template generators, metrics,
+or ADR checks; match verification to risk. **Static validation ≠ behavioral
+proof.** Structure/schema/fixture checks and `run-evals.py` smoke runs do not
+invoke a model. Report skipped checks; claim effectiveness only with behavioral
+evals. See `agents-docs/SCRIPTS.md`.
 
 **Guard rails:** Temporary files in `/tmp` only; no debug/report files in the
 repository root. Gitleaks runs in CI. Respect task ownership and write boundaries.
@@ -123,7 +123,7 @@ repository root. Gitleaks runs in CI. Respect task ownership and write boundarie
 
 ## Repository Structure
 
-- `agents-docs/`: Detailed reference; `.agents/skills/`: Canonical skills; `tools/`: Embedded tool applications (referenced by skills)
+- `agents-docs/`: Detailed reference; `.agents/skills/SKILL_TEMPLATE.md` and one `SKILL.md` per skill directory: Canonical skills; `tools/`: Embedded tool applications (referenced by skills)
 - `llms.txt` & `llms-full.txt`: Machine-readable project context for LLMs
 - `scripts/`: Setup/validation; `analysis/` & `reports/`: Generated outputs
 - `.claude/`: Agent-specific symlinks (see `scripts/setup-skills.sh`)
