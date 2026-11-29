@@ -14,6 +14,97 @@ Do not design the ideal harness upfront. Add configuration **only when the agent
 fails**. When a failure occurs, engineer a solution so it cannot happen the same way again.
 Throw away what does not help - more config is not always better.
 
+A mistake seen **twice** earns both halves: a guide line so it is not repeated, and a
+sensor so it cannot pass unnoticed. One alone is a half-loop — feedforward-only agents
+never learn whether a rule worked, feedback-only agents keep making the same mistake.
+
+## Sensor Contract (`do-harness.toml`)
+
+Guides are feedforward: `AGENTS.md`, `agents-docs/`, `.agents/skills/`. Sensors are
+feedback: the deterministic commands that decide whether a change is admissible. They
+live in `do-harness.toml` at the repository root, which is the **sensor contract** — the
+single place that says what this repository actually runs.
+
+**Installation is pinned.** `do-harness` is a separate binary, not a repository
+dependency; `./scripts/quality_gate.sh` remains the required gate and never calls it.
+Do **not** use the upstream `curl … | sh` installer anywhere, in CI or locally: it
+tracks `main`, which contradicts this repository's rule that every executed dependency
+is pinned. Pin a release tag **and** verify the published SHA-256 digest instead —
+`.github/workflows/harness.yml` does exactly that, and the `do-harness.toml` comments
+record which release the contract was written against.
+
+**Keep its state out of the tree with `--output`.** `verify` writes evidence into
+`.do-harness/` by default, and `distill`/`learn` write `.agents/events/`. Do not try to
+ignore those with a `.gitignore` edit: `.gitignore` is in the `FORBIDDEN_PATHS`
+vocabulary that `scripts/check-forbidden-paths.sh` enforces, that guard is fail-closed by
+design with no skip variable, and `tests/quality-gate-skips.bats` asserts the gate exits 0
+on a clean tree — so the edit both stops the gate and turns that suite red.
+
+Point the evidence at the already-ignored `.cache/` directory instead. This was verified
+to leave no `.do-harness/` behind at all:
+
+```bash
+do-harness verify --set feedback --output .cache/do-harness/evidence.json
+```
+
+`.cache/` is already gitignored and already excluded from the linters, so nothing new
+enters the repository and no policy change is needed.
+
+```bash
+# EV is the one flag that matters for tidiness; set it once per shell.
+EV="--output .cache/do-harness/evidence.json"
+
+do-harness verify --set feedback $EV      # the edit loop: guide + format integrity
+do-harness verify --simulate              # the exact plan, nothing executed
+do-harness verify --set verification --changed $EV   # only sensors the diff selects
+do-harness verify --set main --record $EV # before calling work done
+do-harness verify --set main --record --strict $EV   # same, but reject weak evidence
+do-harness explain --changed              # which sensors the diff selects
+do-harness status --set verification      # evidence freshness; runs nothing
+do-harness lint                           # read the guides back against the sensors
+```
+
+CI runs the `verification` set plus `lint` in `.github/workflows/harness.yml`. That
+workflow is deliberately **not** part of the `CI Success` aggregate: the harness is a
+developer loop, and `CI` remains the required gate. Promoting it is a separate decision
+that needs the contract to be stable first.
+
+Four signal sets exist: `feedback` (fast, the edit loop), `verification` (repository
+contracts: workflows, links, ADRs, CLI parity), and `main` / `release` (everything,
+including `pytest` and BATS). `--changed` narrows a set to sensors whose `when-changed`
+globs match the diff, which is what keeps a loop fast.
+
+`do-harness lint` is the drift detector: it reports skills no sensor names and guides
+that reference a path with no `SKILL.md`. The `skill-without-sensor` warnings are
+advisory — most skills are inferential guidance with no computational check, and that
+is legitimate (`do-harness lint` on this repository: 0 errors, 52 advisory warnings).
+The `skill-without-contract` **error** is not: it means a guide points at a skill
+directory that does not exist.
+
+`--strict` enforces strong evidence — non-zero on a skip or on a beat with no timing or
+exit code — so it only makes sense together with `--record`, which is what persists those
+fields. `--strict` alone reports `error: weak evidence` even when every sensor passed,
+which reads like a failure and is not one. Two more traps worth knowing: `argv` is
+executed directly with no shell, so a glob in `argv` reaches the program unexpanded and
+needs `bash -c`; and `bats -j` exits 0 having executed zero tests when GNU parallel is
+absent, so the `bats` sensor runs serially and names `tests/*.bats` exactly as CI does.
+
+### Rules that keep the contract honest
+
+- **A sensor must name a command the repository already runs.** Copying a sensor from
+  another stack produces a red gate that means "no toolchain", not "bad change". This
+  repository is shell + Python + Markdown + YAML, so its sensors are exactly the
+  validators it ships plus the linters CI installs.
+- **Never let a check report success for "never ran".** A skipped required job, an
+  unrunnable sensor, and a stale evidence artifact are all *missing* verification, not a
+  pass. The bare `pytest` at the root is the cautionary case: it collected nested tool
+  suites, died on their module layout, and made the default invocation disagree with CI.
+  `pytest.ini` now pins `testpaths`, and every sensor names the same path CI runs.
+- **Static validation is not behavioral proof.** `verify` proves structure, not skill
+  effectiveness. Do not describe an exit 0 as evidence that a skill works.
+- **Add a sensor when a failure escapes**, not when a hypothetical one might. A sensor
+  nobody reads is a cost.
+
 ## AGENTS.md Guidelines
 
 - Keep under **200 lines** (`MAX_LINES_AGENTS_MD` in `AGENTS.md`); human-written (never auto-generated — LLM-generated files hurt quality)

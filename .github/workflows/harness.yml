@@ -1,0 +1,104 @@
+---
+name: Harness Sensors
+
+# The sensor contract (`do-harness.toml`) already names the exact commands this
+# repository treats as verification, and every one of them is exercised by `CI`.
+# This workflow certifies the contract itself: that the declared sensors still
+# resolve, still pass, and still agree with the guides they are paired with.
+#
+# It is deliberately advisory and not part of the `CI Success` aggregate. The
+# harness is a developer loop, not a merge gate; `CI` remains the required
+# check. Promoting this job to required is a separate decision that needs the
+# contract to be stable first.
+#
+# yamllint disable-line rule:truthy
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - "release/**"
+  pull_request:
+    branches:
+      - main
+      - develop
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Pinned on purpose. The upstream installer at
+  # https://github.com/d-o-hub/do-harness tracks `main`, which would contradict
+  # this repository's rule that every executed dependency is pinned. A release
+  # tag plus a SHA-256 digest is the equivalent guarantee for a binary.
+  DO_HARNESS_TAG: v0.6.0
+  DO_HARNESS_ASSET: do-harness-v0.6.0-x86_64-unknown-linux-musl.tar.gz
+  DO_HARNESS_SHA256: 61a66d0936f6dd2dce8536eadcf345d791e4a93d1e8c7de29e950b8ad04838e9
+
+jobs:
+  contract:
+    name: Sensor Contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Setup skills
+        run: ./scripts/setup-skills.sh
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with:
+          node-version: "22"
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.11"
+
+      # The `verification` signal set lints shell, Markdown and YAML, so those
+      # three linters must exist or the run reports unrunnable sensors instead
+      # of a verdict. Versions match `ci.yml` and `markdown-lint.yml`.
+      - name: Install the linters the sensors invoke
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+          pip install yamllint
+          npm install -g --ignore-scripts markdownlint-cli2@0.23.2
+
+      - name: Install do-harness (pinned release, checksum verified)
+        run: |
+          set -euo pipefail
+          base="https://github.com/d-o-hub/do-harness/releases/download/${DO_HARNESS_TAG}"
+          curl -fsSL "${base}/${DO_HARNESS_ASSET}" -o /tmp/do-harness.tar.gz
+          # Fail closed: a mismatched digest means the artifact is not the one
+          # this workflow was reviewed against.
+          echo "${DO_HARNESS_SHA256}  /tmp/do-harness.tar.gz" | sha256sum -c -
+          mkdir -p /tmp/do-harness-extract "${HOME}/.local/bin"
+          tar -xzf /tmp/do-harness.tar.gz -C /tmp/do-harness-extract --strip-components=1
+          install -m 0755 /tmp/do-harness-extract/do-harness "${HOME}/.local/bin/do-harness"
+          "${HOME}/.local/bin/do-harness" version
+
+      # `--output` keeps evidence out of the repository root, so the run leaves
+      # no `.do-harness/` state behind for a later step to trip over.
+      - name: Verify the declared sensors
+        run: do-harness verify --set verification --output .cache/do-harness/evidence.json
+
+      - name: Lint the guides against the sensors
+        run: do-harness lint
+
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v4
+        with:
+          name: do-harness-evidence
+          path: .cache/do-harness/
+          if-no-files-found: warn
+          retention-days: 7
