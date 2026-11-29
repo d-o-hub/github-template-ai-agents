@@ -74,6 +74,9 @@ so a run per push would buy a 6 MB download to re-learn what `CI` just proved. I
 when `do-harness.toml` or the workflow itself changes, on `workflow_dispatch`, and weekly
 on a cron — the calendar run exists because only time reveals a pinned release that
 disappeared, a digest that stopped matching, or a linter pin that no longer resolves.
+A failed weekly run files one idempotent issue instead of only going red in the Actions
+tab, which nobody watches; that is the same pattern `audit-actions.yml` and
+`track-gitleaks-release.yml` use for their own drift checks.
 
 Four signal sets exist: `feedback` (fast, the edit loop), `verification` (repository
 contracts: workflows, links, ADRs, CLI parity), and `main` / `release` (everything,
