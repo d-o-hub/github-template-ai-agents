@@ -13,15 +13,30 @@ name: Harness Sensors
 #
 # yamllint disable-line rule:truthy
 on:
+  # The commands the contract names are already exercised by `CI`, so running
+  # this on every push pays for a 6 MB download to re-learn what `CI` just
+  # proved. It runs when the contract itself changes, on demand, and weekly to
+  # catch the rot only a calendar reveals: a pinned release that disappears, a
+  # digest that no longer matches, or a linter pin that stops resolving.
   push:
     branches:
       - main
       - develop
       - "release/**"
+    paths:
+      - "do-harness.toml"
+      - ".github/workflows/harness.yml"
   pull_request:
     branches:
       - main
       - develop
+    paths:
+      - "do-harness.toml"
+      - ".github/workflows/harness.yml"
+  schedule:
+    # Mondays 06:17 UTC, offset off the hour so it does not stack onto the other
+    # scheduled workflows that fire at :00.
+    - cron: "17 6 * * 1"
   workflow_dispatch:
 
 permissions:
