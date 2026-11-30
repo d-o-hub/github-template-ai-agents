@@ -17,6 +17,10 @@ Usage:
     python3 scripts/lib/validate_metrics.py <metrics_dir>
     python3 scripts/lib/validate_metrics.py <metrics_file.jsonl>
 
+The target must resolve inside the repository root (scripts/lib/paths.py
+validates it): both callers — the quality gate and the workflow — pass an
+in-repo path, and the command line itself is untrusted input.
+
 A directory is scanned for metrics-*.jsonl files; other file names are
 ignored, matching the metrics-*.jsonl glob both former checks used. An
 empty or missing directory is valid (nothing has been logged yet).
@@ -31,6 +35,10 @@ import json
 import re
 import sys
 from pathlib import Path
+
+from paths import PathValidationError, validate_safe_path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
 
 TIMESTAMP_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 REQUIRED_FIELDS = ("timestamp", "agent", "task")
@@ -81,26 +89,34 @@ def entry_errors(entry: object, location: str) -> list[str]:
     return errors
 
 
+def _parse_entry(line: str, location: str) -> tuple[object | None, str | None]:
+    """Parse one JSONL line into (entry, None) or (None, error)."""
+    try:
+        return json.loads(line), None
+    except json.JSONDecodeError as exc:
+        return None, f"{location}: invalid JSON: {exc}"
+
+
 def validate_file(path: Path) -> tuple[list[str], int]:
     """Validate one JSONL file. Returns (errors, entry_count)."""
     errors: list[str] = []
     entries = 0
     try:
-        with path.open(encoding="utf-8") as handle:
-            for line_no, raw in enumerate(handle, 1):
-                line = raw.strip()
-                if not line:
-                    continue
-                entries += 1
-                location = f"{path}:{line_no}"
-                try:
-                    entry = json.loads(line)
-                except json.JSONDecodeError as exc:
-                    errors.append(f"{location}: invalid JSON: {exc}")
-                    continue
-                errors.extend(entry_errors(entry, location))
+        text = path.read_text(encoding="utf-8")
     except UnicodeDecodeError as exc:
-        errors.append(f"{path}: not valid UTF-8 text: {exc}")
+        return [f"{path}: not valid UTF-8 text: {exc}"], 0
+
+    for line_no, raw in enumerate(text.splitlines(), 1):
+        line = raw.strip()
+        if not line:
+            continue
+        entries += 1
+        location = f"{path}:{line_no}"
+        entry, parse_error = _parse_entry(line, location)
+        if parse_error is not None:
+            errors.append(parse_error)
+            continue
+        errors.extend(entry_errors(entry, location))
     return errors, entries
 
 
@@ -142,7 +158,13 @@ def main(argv: list[str] | None = None) -> int:
         help="a metrics-*.jsonl file, or a directory containing them",
     )
     args = parser.parse_args(argv)
-    path = Path(args.path)
+    # The path comes from the command line, so treat it as untrusted input:
+    # keep it inside the repository root (python:S8707).
+    try:
+        path = validate_safe_path(args.path, REPO_ROOT, "path")
+    except PathValidationError as exc:
+        print(f"error: {exc}")
+        return 1
 
     files = collect_metrics_files(path)
     if files is None:

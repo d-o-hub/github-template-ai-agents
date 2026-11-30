@@ -108,6 +108,7 @@
 | `lib/research-engine.sh` | Web research and resolution functions for scripts that need them |
 | `lib/swarm-analysis.sh` | Swarm analysis execution and synthesis functions |
 | `lib/paths.py` | Path safety: forbidden-path, sensitive-prefix and traversal validation |
+| `lib/validate_metrics.py` | Single per-agent metrics JSONL validator shared by the quality gate and `validate-metrics.yml` (`python3 scripts/lib/validate_metrics.py .agents/metrics`) |
 | `lib/eval_types.py` | Python eval type definitions |
 | `lib/eval_validators.py` | Python eval validation logic |
 | `lib/eval_executors.py` | Python eval execution logic |
