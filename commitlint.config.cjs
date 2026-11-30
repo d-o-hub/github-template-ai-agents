@@ -1,5 +1,59 @@
+// Shared skip-marker vocabulary: one authority for the commitlint rule below
+// and scripts/check-skip-ci-marker.sh (used on the prospective squash
+// message in .github/workflows/commitlint.yml).
+const { readFileSync } = require('fs');
+const path = require('path');
+
+const SKIP_MARKERS = readFileSync(
+  path.join(__dirname, 'scripts', 'lib', 'skip-markers.txt'),
+  'utf8',
+)
+  .split('\n')
+  .map((line) => line.replace(/#.*$/, '').trim())
+  .filter(Boolean);
+
+function hasSkipMarker(text) {
+  const lower = text.toLowerCase();
+  return SKIP_MARKERS.some((marker) => lower.includes(marker.toLowerCase()));
+}
+
+// GitHub skips every push-triggered workflow for a commit whose message
+// contains a skip marker anywhere - including PR-body prose that becomes the
+// squash commit message. The skipped commit never reaches a commitlint run,
+// so the marker must be rejected wherever the message can still be linted.
+// Subject-line markers are the deliberate artifact-commit pattern
+// ("ci: update ci status artifacts [skip ci]") and stay allowed.
+function skipMarkerConfinedToSubject(parsed) {
+  const raw = (parsed && parsed.raw) || '';
+  const lines = raw.split('\n');
+  const header = lines[0] || '';
+  const prose = lines
+    .slice(1)
+    .filter((line) => !line.trim().startsWith('#'))
+    .join('\n');
+  if (hasSkipMarker(prose) && !hasSkipMarker(header)) {
+    return [
+      false,
+      'a workflow-skip marker appears in the message body but not in the subject: ' +
+        'GitHub skips every push-triggered workflow for a commit whose message ' +
+        'contains the marker anywhere, so this prose would silently skip CI ' +
+        'validation of the commit. Rewrite the mention without the bracketed ' +
+        'form (for example: skip ci marker), or put the marker in the subject ' +
+        'deliberately (the artifact-commit pattern).',
+    ];
+  }
+  return [true, ''];
+}
+
 module.exports = {
   extends: ['@commitlint/config-conventional'],
+  plugins: [
+    {
+      rules: {
+        'skip-marker-confined-to-subject': skipMarkerConfinedToSubject,
+      },
+    },
+  ],
   // Skip dependabot commits: auto-generated body lines exceed 100 char limit
   // due to long URLs in changelog/release notes references
   ignores: [
@@ -22,6 +76,8 @@ module.exports = {
     // config-conventional default leaves the scope optional, which accepted
     // 'fix: x' against the documented format; scope-empty 'never' enforces it.
     'scope-empty': [2, 'never'],
+    // Reject body-prose skip markers; see the plugin rule above.
+    'skip-marker-confined-to-subject': [2, 'always'],
     // Allow longer bodies for squash merges that include PR description.
     // Enforced at PR level instead via lint-pr-title workflow.
     'body-max-length': [0],

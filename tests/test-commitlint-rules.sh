@@ -159,6 +159,53 @@ for (const c of cases) {
   console.log(`${ok ? '  ✓' : '  ✗'} ${c.name}: got ${verdict}`);
   if (!ok) bad += 1;
 }
+// Skip-marker rule (plugin): the rule must exist and confine markers to the
+// subject. Body-prose markers silently skip CI validation of the commit,
+// which is why they fail even when the rest of the message is conventional.
+const markerRuleEntry = (cfg.plugins || [])
+  .flatMap((p) => Object.entries(p.rules || {}))
+  .find(([name]) => name === 'skip-marker-confined-to-subject');
+if (!markerRuleEntry) {
+  console.log('  ✗ skip-marker-confined-to-subject rule missing from config');
+  process.exit(1);
+}
+const markerRule = markerRuleEntry[1];
+const markerRuleConfigured =
+  (cfg.rules && cfg.rules['skip-marker-confined-to-subject'] || [])[0] === 2;
+const markerCases = [
+  {
+    name: 'body-prose marker FAILS',
+    msg: 'fix(ci): t\n\nmentions [skip ci] in prose\n',
+    want: 'FAIL',
+  },
+  {
+    name: 'backticked body marker FAILS (brackets still match)',
+    msg: 'fix(ci): t\n\nthe bots used to say `[skip ci]`\n',
+    want: 'FAIL',
+  },
+  {
+    name: 'subject-line marker PASSes (artifact-commit pattern)',
+    msg: 'ci: update artifacts [skip ci]\n\nbody prose\n',
+    want: 'PASS',
+  },
+  {
+    name: 'clean body PASSes',
+    msg: 'fix(ci): t\n\nbody prose without markers\n',
+    want: 'PASS',
+  },
+];
+if (!markerRuleConfigured) {
+  console.log('  ✗ skip-marker-confined-to-subject not configured at level 2');
+  bad += 1;
+}
+for (const c of markerCases) {
+  const [ok] = markerRule({ raw: c.msg });
+  const verdict = ok ? 'PASS' : 'FAIL';
+  const good = verdict === c.want;
+  console.log(`  ${good ? '✓' : '✗'} ${c.name}: got ${verdict}`);
+  if (!good) bad += 1;
+}
+
 process.exit(bad > 0 ? 1 : 0);
 EOF
     then

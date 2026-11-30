@@ -112,6 +112,14 @@ type(scope): Brief description (150 chars max)
 - `test`: Test additions/changes
 - `chore`: Build/dependency updates
 
+**Commit body hygiene:** never mention a workflow-skip marker in the
+bracketed form in your body prose — GitHub skips every push-triggered
+workflow for a commit whose message contains the marker *anywhere*, so
+describing the marker in prose silently skips CI validation of the commit
+(commitlint rejects it). Write "skip ci" without brackets instead; the
+bracketed form belongs only in the subject line of deliberate
+artifact commits.
+
 **Examples:**
 
 ```text

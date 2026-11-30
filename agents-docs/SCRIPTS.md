@@ -55,6 +55,7 @@
 |--------|---------|-------|
 | `ai-commit.sh` | Build a valid conventional commit message for an agent | `./scripts/ai-commit.sh --type <type> [--scope <scope>] --subject <subject>` |
 | `validate-commit-message.sh` | Validate a commit message file against commitlint | `./scripts/validate-commit-message.sh <commit-msg-file>` |
+| `check-skip-ci-marker.sh` | Reject workflow-skip markers in commit-message prose (subject-line markers stay the deliberate artifact-commit pattern); shares the marker list in `lib/skip-markers.txt` with the commitlint rule | `./scripts/check-skip-ci-marker.sh <msg-file>` or `--stdin` |
 | `normalize-metrics-timestamps.sh` | Normalize `.agents/metrics/*.jsonl` timestamps to `YYYY-MM-DDTHH:MM:SSZ`; *(manual-only)* | `./scripts/normalize-metrics-timestamps.sh` |
 | `propagate-version.sh` | Propagate `VERSION` to every file that references it (general-purpose; see `agents-docs/TEMPLATE_VERSIONING.md`) | `./scripts/propagate-version.sh` |
 | `bump_patch_version.sh` | Bump the patch version and append a changelog entry (general-purpose consumer utility — **do not run in this repo**, see `TEMPLATE_VERSIONING.md`) | `./scripts/bump_patch_version.sh` |
@@ -108,6 +109,7 @@
 | `lib/research-engine.sh` | Web research and resolution functions for scripts that need them |
 | `lib/swarm-analysis.sh` | Swarm analysis execution and synthesis functions |
 | `lib/paths.py` | Path safety: forbidden-path, sensitive-prefix and traversal validation |
+| `lib/skip-markers.txt` | Workflow-skip marker vocabulary GitHub honors anywhere in a commit message; single authority for the commitlint rule and `check-skip-ci-marker.sh` |
 | `lib/validate_metrics.py` | Single per-agent metrics JSONL validator shared by the quality gate and `validate-metrics.yml` (`python3 scripts/lib/validate_metrics.py .agents/metrics`) |
 | `lib/eval_types.py` | Python eval type definitions |
 | `lib/eval_validators.py` | Python eval validation logic |
