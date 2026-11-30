@@ -1,6 +1,6 @@
 ---
 name: DORA FDRT Recording
-on:
+on:  # yamllint disable-line rule:truthy
   issues:
     types: [closed]
 
@@ -8,6 +8,7 @@ jobs:
   record-fdrt:
     if: contains(github.event.issue.labels.*.name, 'release-failure')
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       issues: read

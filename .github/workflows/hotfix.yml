@@ -1,6 +1,6 @@
 ---
 name: Hotfix Tracking
-on:
+on:  # yamllint disable-line rule:truthy
   pull_request:
     types: [closed]
     branches: [main]
@@ -17,6 +17,7 @@ jobs:
         contains(github.event.pull_request.labels.*.name, 'rework'))) ||
       (github.event_name == 'push' && startsWith(github.ref, 'refs/heads/hotfix/'))
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:

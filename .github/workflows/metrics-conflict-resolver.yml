@@ -26,6 +26,7 @@ jobs:
   resolve:
     name: Auto-resolve metrics conflicts
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     if: github.actor != 'github-actions[bot]'
     steps:
       - name: Checkout repository

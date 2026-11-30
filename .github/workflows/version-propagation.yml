@@ -15,6 +15,7 @@ permissions:
 jobs:
   propagate-version:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -57,7 +58,7 @@ jobs:
           fi
           if gh pr merge "$NEW_PR" \
             --squash \
-            --subject "chore: propagate version $VERSION to all files [skip ci]" \
+            --subject "chore: propagate version $VERSION to all files" \
             --delete-branch=false; then
             echo "Auto-merged PR #$NEW_PR"
           else

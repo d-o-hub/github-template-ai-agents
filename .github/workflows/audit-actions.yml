@@ -1,3 +1,4 @@
+---
 name: Audit GitHub Actions
 
 on:  # yamllint disable-line rule:truthy
@@ -95,13 +96,21 @@ jobs:
               'See agents-docs/ci-maintenance.md for the remediation playbook.',
             ].join('\n');
 
-            const { data: issues } = await github.rest.issues.listForRepo({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              state: 'open',
-            });
+            // The dedupe lookup must see every open issue, not just the first
+            // 30 listForRepo returns by default: paginate 100 per page (max 5).
+            let existing = null;
+            for (let page = 1; page <= 5 && !existing; page++) {
+              const { data: issues } = await github.rest.issues.listForRepo({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                state: 'open',
+                per_page: 100,
+                page,
+              });
+              existing = issues.find(i => i.title === title);
+              if (issues.length < 100) break;
+            }
 
-            const existing = issues.find(i => i.title === title);
             if (existing) {
               await github.rest.issues.update({
                 owner: context.repo.owner,

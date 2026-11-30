@@ -1,12 +1,13 @@
 ---
 name: Patch Release on Label
-on:
+on:  # yamllint disable-line rule:truthy
   pull_request:
     types: [closed]
     branches: [main]
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
   release:
@@ -20,6 +21,7 @@ jobs:
        contains(github.event.pull_request.labels.*.name, 'release:minor') ||
        contains(github.event.pull_request.labels.*.name, 'release:major'))
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -54,7 +56,7 @@ jobs:
           echo "$NEW_VERSION" > VERSION
           echo "Bumped $CURRENT -> $NEW_VERSION"
 
-      - name: Create tag and release
+      - name: Create release branch and tag
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -67,9 +69,41 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add VERSION
-          git commit -m "chore(release): v${VERSION} [skip ci]"
+          git commit -m "chore(release): v${VERSION}"
           git tag "v${VERSION}"
-          git push origin main --tags
+          # Direct pushes to main are rejected by the branch ruleset, so the
+          # bump travels on a janitor branch + PR (the pattern
+          # scripts/persist-ci-status.sh uses); the tag follows the branch
+          # commit and the release below targets it.
+          BRANCH="ci/patch-release-v${VERSION}"
+          git push --force origin "HEAD:${BRANCH}" "refs/tags/v${VERSION}"
+
+      - name: Open release PR and publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION=$(cat VERSION)
+          BRANCH="ci/patch-release-v${VERSION}"
+          TITLE="chore(release): bump VERSION to v${VERSION}"
+          BODY="Automated version bump triggered by a release:* label on a merged PR."
+          PR_NUMBER=$(gh pr list --base main --head "$BRANCH" --state open \
+            --json number --jq '.[0].number // empty' 2>/dev/null || true)
+          if [ -n "$PR_NUMBER" ]; then
+            echo "Reusing existing PR #$PR_NUMBER for $BRANCH"
+            gh pr edit "$PR_NUMBER" --title "$TITLE" --body "$BODY" \
+              --add-label automerge >/dev/null 2>&1 || true
+          else
+            PR_URL=$(gh pr create --base main --head "$BRANCH" \
+              --title "$TITLE" --body "$BODY" --label automerge 2>/dev/null || true)
+            PR_NUMBER="${PR_URL##*/}"
+            echo "Created PR #$PR_NUMBER for $BRANCH"
+          fi
+          # GITHUB_TOKEN-created PRs do not trigger auto-merge-non-deps.yml
+          # (GitHub suppresses workflow triggers for token-caused events), so
+          # enable native auto-merge here, mirroring scripts/persist-ci-status.sh.
+          if ! gh pr merge "$PR_NUMBER" --squash --auto >/dev/null 2>&1; then
+            echo "WARNING: could not enable auto-merge for PR #$PR_NUMBER" >&2
+          fi
           gh release create "v${VERSION}" \
             --title "v${VERSION}" \
             --generate-notes

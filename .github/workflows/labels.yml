@@ -16,6 +16,7 @@ jobs:
   labels:
     name: Initialize GitHub Labels
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       issues: write
     steps:
