@@ -30,6 +30,7 @@ jobs:
   yamllint:
     name: YAML Syntax Validation
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
@@ -39,17 +40,23 @@ jobs:
           python-version: '3.x'
 
       - name: Install yamllint
-        run: pip install yamllint
+        # Wheel-only and version-pinned, same convention as harness.yml and
+        # yaml-validate.yml: an unpinned or sdist-capable install trips the
+        # SonarCloud security rules on new code.
+        run: "pip install --only-binary=:all: 'yamllint==1.38.0'"
 
       - name: Run yamllint
+        # .yamllint.yml is the single YAML authority (contract: extends
+        # default, line-length 120, indentation 2 spaces); the quality-gate
+        # job in ci.yml and the yamllint sensor in do-harness.toml run the
+        # same command against the same config.
         run: |
-          yamllint -d \
-            "{extends: default, rules: {line-length: {max: 120}, indentation: {spaces: 2}}}" \
-            .github/ || (echo "❌ YAML lint failed" && exit 1)
+          yamllint -c .yamllint.yml .github/ || (echo "❌ YAML lint failed" && exit 1)
 
   actionlint:
     name: GitHub Actions Workflow Validation
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 

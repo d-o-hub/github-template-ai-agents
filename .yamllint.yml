@@ -1,6 +1,17 @@
 ---
+# The single YAML lint authority for this repository. The quality-gate job in
+# .github/workflows/ci.yml, the yamllint job in .github/workflows/yaml-lint.yml,
+# and the `yamllint` sensor in do-harness.toml all run
+# `yamllint -c .yamllint.yml .github/`, so a rule change here is the one place
+# YAML policy moves.
+#
+# `extends: default` keeps the truthy rule enabled, which is what makes the
+# `# yamllint disable-line rule:truthy` comments on every workflow `on:` line
+# meaningful instead of dead.
+extends: default
+
 rules:
   line-length:
-    max: 254
-    level: warning
-  truthy: disable
+    max: 120
+  indentation:
+    spaces: 2

@@ -15,9 +15,11 @@ name: Harness Sensors
 on:
   # The commands the contract names are already exercised by `CI`, so running
   # this on every push pays for a 6 MB download to re-learn what `CI` just
-  # proved. It runs when the contract itself changes, on demand, and weekly to
-  # catch the rot only a calendar reveals: a pinned release that disappears, a
-  # digest that no longer matches, or a linter pin that stops resolving.
+  # proved. It runs when the contract itself changes, when any sensor script or
+  # linter config it names changes (a sensor whose script drifted is the same
+  # defect as a contract that drifted), on demand, and weekly to catch the rot
+  # only a calendar reveals: a pinned release that disappears, a digest that
+  # no longer matches, or a linter pin that stops resolving.
   push:
     branches:
       - main
@@ -26,6 +28,12 @@ on:
     paths:
       - "do-harness.toml"
       - ".github/workflows/harness.yml"
+      - "scripts/lib/**"
+      - "scripts/check-*.sh"
+      - "scripts/validate-*.sh"
+      - ".yamllint.yml"
+      - ".markdownlint-cli2.jsonc"
+      - ".shellcheckrc"
   pull_request:
     branches:
       - main
@@ -33,6 +41,12 @@ on:
     paths:
       - "do-harness.toml"
       - ".github/workflows/harness.yml"
+      - "scripts/lib/**"
+      - "scripts/check-*.sh"
+      - "scripts/validate-*.sh"
+      - ".yamllint.yml"
+      - ".markdownlint-cli2.jsonc"
+      - ".shellcheckrc"
   schedule:
     # Mondays 06:17 UTC, offset off the hour so it does not stack onto the other
     # scheduled workflows that fire at :00.
@@ -166,12 +180,31 @@ jobs:
               'linter versions, whichever no longer resolves.',
             ].join('\n');
 
-            const { data: issues } = await github.rest.issues.listForRepo({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              state: 'open',
-            });
-            const existing = issues.find((i) => i.title === title);
+            // Page through the open issues instead of trusting one
+            // listForRepo call: the unpaginated default returns only the
+            // first 30, so with a busy tracker the title match can sit on a
+            // later page and the step would file a duplicate drift issue.
+            // Same pagination shape as .github/workflows/dedup-issues.yml,
+            // bounded at 5 pages (500 open issues) so a pathological tracker
+            // cannot loop the step forever.
+            const perPage = 100;
+            const maxPages = 5;
+            let existing = null;
+            for (let page = 1; page <= maxPages; page += 1) {
+              const { data: issues } = await github.rest.issues.listForRepo({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                state: 'open',
+                per_page: perPage,
+                page,
+              });
+              const match = issues.find((i) => i.title === title);
+              if (match) {
+                existing = match;
+                break;
+              }
+              if (issues.length < perPage) break;
+            }
             if (existing) {
               await github.rest.issues.update({
                 owner: context.repo.owner,
