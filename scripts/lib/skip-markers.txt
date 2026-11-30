@@ -1,0 +1,17 @@
+# Workflow-skip markers GitHub honors in commit messages (case-insensitive).
+#
+# Single authority, read by the commitlint rule in commitlint.config.cjs and
+# by scripts/check-skip-ci-marker.sh. One marker per line; '#' starts a
+# comment. GitHub matches these ANYWHERE in the message - subject, body,
+# footer, quoted or not - and skips every push-triggered workflow for that
+# commit, so a marker that appears only in body prose silently skips CI
+# validation. Keep this list a superset of the documented set.
+[skip ci]
+[ci skip]
+[ci-skip]
+[no ci]
+[skip actions]
+[actions skip]
+[skip workflow]
+[skip workflows]
+[workflows skip]

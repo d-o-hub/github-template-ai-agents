@@ -128,3 +128,21 @@ jobs:
             echo "::warning::This may trigger commitlint body-max-line-length on squash merge."
           fi
           echo "PR body length check passed (${BODY_LEN} chars)."
+
+      - name: Enforce skip-marker hygiene in the prospective squash message
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          # GitHub skips every push-triggered workflow for a commit whose
+          # message contains a workflow-skip marker anywhere - including
+          # PR-body prose that becomes the squash commit message on merge
+          # (PR #1151's own remediation prose did exactly that, and the merge
+          # commit skipped ci.yml). The skipped commit never reaches a
+          # commitlint run, so this is the only point the rule can bite for
+          # the squash surface. Subject-line markers stay allowed: they are
+          # the deliberate artifact-commit pattern (persist-ci-status PRs).
+          # Applies to bot-authored PRs too: a marker in machine-generated
+          # release notes skips validation of the merge just the same.
+          printf '%s\n%s\n' "$PR_TITLE" "$PR_BODY" \
+            | ./scripts/check-skip-ci-marker.sh --stdin
