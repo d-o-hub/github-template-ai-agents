@@ -1,0 +1,33 @@
+---
+name: CI Status Freshness
+
+# Audit item M6: weekly freshness check for the committed CI-status artifact.
+on:  # yamllint disable-line rule:truthy
+  schedule:
+    - cron: '23 5 * * 1'  # Weekly on Monday at 5:23 AM UTC (offset from other crons)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check-freshness:
+    name: Validate committed CI status freshness
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Check CI status freshness
+        # GH_TOKEN lets the script compare the committed artifact against
+        # recent runs of the CI gate via `gh run list`; all other behavior
+        # (artifact path, max age, branch, workflow) uses the script defaults.
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./scripts/check_ci_status_freshness.sh

@@ -180,14 +180,14 @@ fi
 # their union unless a change ports them everywhere; sanctioned exclusions
 # live in scripts/lib/cli-parity-allowlist.tsv. Missing required inputs are
 # the validator's own fail-closed exit, not a skip: no comparison is possible
-# without them, and a green gate must not imply it happened.
-if [[ -f "./scripts/check-cli-parity.sh" ]]; then
-    printf "%bValidating cross-CLI command and agent parity...%b\n" "$BLUE" "$NC"
-    if ! ./scripts/check-cli-parity.sh; then
-        FAILED=1
-    fi
-    printf "\n"
+# without them, and a green gate must not imply it happened. The check runs
+# unconditionally like the others: a missing script is a command-not-found
+# failure, never a silent pass.
+printf "%bValidating cross-CLI command and agent parity...%b\n" "$BLUE" "$NC"
+if ! ./scripts/check-cli-parity.sh; then
+    FAILED=1
 fi
+printf "\n"
 
 # --- Validate GitHub Actions Workflows ---
 printf "%bValidating GitHub Actions Workflows...%b\n" "${BLUE}" "${NC}"
@@ -236,104 +236,53 @@ fi
 printf "\n"
 
 # --- ADR compliance check ---
-if [[ -f "./scripts/check-adr-compliance.sh" ]]; then
-    printf "%bChecking ADR compliance...%b\n" "${BLUE}" "${NC}"
-    if ! ./scripts/check-adr-compliance.sh; then
-        FAILED=1
-    fi
-    printf "\n"
+printf "%bChecking ADR compliance...%b\n" "${BLUE}" "${NC}"
+if ! ./scripts/check-adr-compliance.sh; then
+    FAILED=1
 fi
+printf "\n"
 
 # --- Plan numbering check ---
-if [[ -f "./scripts/check-plan-numbering.sh" ]]; then
-    printf "%bChecking plan numbering...%b\n" "${BLUE}" "${NC}"
-    if ! ./scripts/check-plan-numbering.sh; then
-        FAILED=1
-    fi
-    printf "\n"
+printf "%bChecking plan numbering...%b\n" "${BLUE}" "${NC}"
+if ! ./scripts/check-plan-numbering.sh; then
+    FAILED=1
 fi
+printf "\n"
 
 # --- AGENTS.md skill table drift check ---
-if [[ -f "./scripts/check-agents-md-skills.sh" ]]; then
-    printf "%bChecking AGENTS.md skill table...%b\n" "${BLUE}" "${NC}"
-    if ! ./scripts/check-agents-md-skills.sh; then
-        FAILED=1
-    fi
-    printf "\n"
+printf "%bChecking AGENTS.md skill table...%b\n" "${BLUE}" "${NC}"
+if ! ./scripts/check-agents-md-skills.sh; then
+    FAILED=1
 fi
+printf "\n"
 
 # --- Lesson record consistency check ---
-if [[ -f "./scripts/check-lessons-consistency.sh" ]]; then
-    printf "%bChecking lesson record consistency...%b\n" "${BLUE}" "${NC}"
-    if ! ./scripts/check-lessons-consistency.sh; then
-        FAILED=1
-    fi
-    printf "\n"
+printf "%bChecking lesson record consistency...%b\n" "${BLUE}" "${NC}"
+if ! ./scripts/check-lessons-consistency.sh; then
+    FAILED=1
 fi
+printf "\n"
 
 # --- Folded skill reference check ---
-if [[ -f "./scripts/check-skill-references.sh" ]]; then
-    printf "%bChecking for references to folded skills...%b\n" "${BLUE}" "${NC}"
-    if ! ./scripts/check-skill-references.sh; then
-        FAILED=1
-    fi
-    printf "\n"
+printf "%bChecking for references to folded skills...%b\n" "${BLUE}" "${NC}"
+if ! ./scripts/check-skill-references.sh; then
+    FAILED=1
 fi
+printf "\n"
 
 # --- Validate .agents/metrics/ per-agent files ---
+# Single authority: scripts/lib/validate_metrics.py, also called by
+# .github/workflows/validate-metrics.yml, so the local gate and CI agree
+# on one set of JSONL rules (valid JSON, required fields, timestamp format,
+# abstention field contract) instead of two drifting copies.
 if [[ -d ".agents/metrics" ]]; then
     printf "%bValidating .agents/metrics/ per-agent files...%b\n" "${BLUE}" "${NC}"
-    # perf: replace find subshell and while read <<< loop with native bash globbing and array iteration
-    shopt -s nullglob
-    METRICS_FILES=(.agents/metrics/metrics-*.jsonl)
-    shopt -u nullglob
-    if [[ ${#METRICS_FILES[@]} -eq 0 ]]; then
-        printf "%b  ✓ No per-agent metrics files to validate (directory exists but empty)%b\n" "${GREEN}" "${NC}"
-    else
-        if command -v python3 &>/dev/null; then
-            METRICS_VALID=0
-            for metrics_file in "${METRICS_FILES[@]}"; do
-                [[ ! -f "$metrics_file" ]] && continue
-                printf "%b  Checking %s...%b\n" "${BLUE}" "$metrics_file" "${NC}"
-                err_msg=$(jq -R -c '
-                  select(length > 0) |
-                  . as $raw |
-                  try
-                    (fromjson |
-                      if type != "object" then
-                        "INVALID_JSON:\($raw)" | halt_error(1)
-                      elif .timestamp == null or (.timestamp | type != "string") or (.timestamp | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z$") | not) then
-                        "BAD_TS:\(.timestamp // "")" | halt_error(1)
-                      else
-                        empty
-                      end
-                    )
-                  catch
-                    ("INVALID_JSON:\($raw)" | halt_error(1))
-                ' "$metrics_file" 2>&1 >/dev/null)
-
-                if [[ $? -ne 0 ]]; then
-                    if [[ "$err_msg" == INVALID_JSON:* ]]; then
-                        line="${err_msg#INVALID_JSON:}"
-                        printf "%b    ✗ Invalid JSON in %s: %s%b\n" "${RED}" "$metrics_file" "$line" "${NC}"
-                    elif [[ "$err_msg" == BAD_TS:* ]]; then
-                        ts="${err_msg#BAD_TS:}"
-                        printf "%b    ✗ Bad timestamp format \"%s\" in %s — must be YYYY-MM-DDTHH:MM:SSZ%b\n" "${RED}" "$ts" "$metrics_file" "${NC}"
-                    else
-                        printf "%b    ✗ Invalid JSON in %s%b\n" "${RED}" "$metrics_file" "${NC}"
-                    fi
-                    METRICS_VALID=1
-                fi
-            done
-
-            if [[ $METRICS_VALID -eq 0 ]]; then
-                printf "%b  ✓ All per-agent metrics files are valid%b\n" "${GREEN}" "${NC}"
-            else
-                FAILED=1
-            fi
-        else
-            _skip_check "metrics:validation" "python3 is not installed"
+    if command -v python3 &>/dev/null; then
+        if ! python3 ./scripts/lib/validate_metrics.py .agents/metrics; then
+            FAILED=1
         fi
+    else
+        _skip_check "metrics:validation" "python3 is not installed"
     fi
     printf "\n"
 fi
@@ -360,18 +309,18 @@ printf "\n"
 # keys, state/backup files) fail the gate before they reach history. Exit 3 is
 # the helper protocol for "cannot legitimately run" (python3 missing to consume
 # the vocabulary, or no git work tree): the skip registry keeps that visible,
-# and QUALITY_GATE_STRICT_SKIPS still fails CI on it.
-if [[ -f "./scripts/check-forbidden-paths.sh" ]]; then
-    printf "%bValidating forbidden paths...%b\n" "$BLUE" "$NC"
-    ./scripts/check-forbidden-paths.sh
-    forbidden_paths_status=$?
-    case "$forbidden_paths_status" in
-        0) ;;
-        3) _skip_check "paths:forbidden-paths" "guard could not run (git work tree or python3 unavailable)" ;;
-        *) FAILED=1 ;;
-    esac
-    printf "\n"
-fi
+# and QUALITY_GATE_STRICT_SKIPS still fails CI on it. The guard runs
+# unconditionally: a missing script is exit 127, which lands in the failure
+# case below, never a silent pass.
+printf "%bValidating forbidden paths...%b\n" "$BLUE" "$NC"
+./scripts/check-forbidden-paths.sh
+forbidden_paths_status=$?
+case "$forbidden_paths_status" in
+    0) ;;
+    3) _skip_check "paths:forbidden-paths" "guard could not run (git work tree or python3 unavailable)" ;;
+    *) FAILED=1 ;;
+esac
+printf "\n"
 
 # --- Secretlint checks ---
 # SKIP_SECRETLINT=true is the single sanctioned skip and flows through the

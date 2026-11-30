@@ -155,7 +155,9 @@ make_gate_fixture() {
 
     for s in validate-git-hooks.sh validate-github-actions-shas.sh validate-workflows.sh \
         validate-skills.sh validate-links.sh loc_gate.sh wasm_size_gate.sh \
-        check-adr-compliance.sh check-plan-numbering.sh; do
+        check-adr-compliance.sh check-plan-numbering.sh check-cli-parity.sh \
+        check-agents-md-skills.sh check-lessons-consistency.sh \
+        check-skill-references.sh check-forbidden-paths.sh; do
         printf '#!/usr/bin/env bash\ntrue\n' > "$GATE_FIXTURE/scripts/$s"
         chmod +x "$GATE_FIXTURE/scripts/$s"
     done

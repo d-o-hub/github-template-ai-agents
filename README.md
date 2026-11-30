@@ -177,7 +177,7 @@ Use `static-analysis` to triage findings; report skipped checks.
 
 `SKILL.md` contains focused, reusable instructions for one domain.
 Agents load individual skills on demand rather than injecting everything at once.
-Optional packs are product choices, not synonyms for the eight default-unlinked
+Optional packs are product choices, not synonyms for the six default-unlinked
 Claude/Qwen skills. Consult [Adoption Profiles](agents-docs/ADOPTION_PROFILES.md#default-unlinked-skills-are-a-separate-mechanism)
 for the current link policy. When pruning downstream skills, update the curated
 `AGENTS.md` inventory and run all affected generators, not only symlink setup.
@@ -308,6 +308,9 @@ See [Behavioral Defaults](agents-docs/BEHAVIORAL_DEFAULTS.md).
 - [Adoption profiles](agents-docs/ADOPTION_PROFILES.md) — minimal CI, skill packs, light process
 - [Available Skills](.agents/skills/README.md) — agents skills overview
 - [Monorepo Example](examples/monorepo-bun-turbo/README.md) — Bun + Turbo project structure
+- [Rust Example](examples/rust/README.md) — Rust core alongside a Bun/TypeScript agent layer
+- [Evals Example](examples/evals/sample-results.md) — sample `EVALS.md` results tracking
+- [TRIZ Swarm Example](examples/triz-swarm-migration.md) — database-migration contradiction with `triz-solver` and a `goap-agent` swarm
 
 ## Contributing
 

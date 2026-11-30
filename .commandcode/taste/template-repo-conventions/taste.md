@@ -6,5 +6,5 @@
 - New skills must be added to `.agents/skills/<name>/` AND symlinked to `.claude/skills/` and `.qwen/skills/` via `./scripts/setup-skills.sh`. Confidence: 0.80
 - Skill `SKILL.md` must stay under 250 lines, include `## Rationalizations` table and `## Red Flags` checklist. Confidence: 0.80
 - After adding a new skill, run `./scripts/generate-llms-txt.sh` to keep `llms-full.txt` in sync. Confidence: 0.75
-- Never add `.commandcode/` or `.mimocode/` to `.gitignore` — both directories are required at runtime and must be committed (agent tooling state and taste/learnings). Confidence: 0.95
-- Always fix all pre-existing CI issues and warnings — never discuss/leave them be; use the `goap` skill as orchestrator with a swarm of agents, and encode this workflow in `agents.md`. Confidence: 0.85
+- Never add `.commandcode/` to `.gitignore` — it holds taste/learnings and must be committed. `.mimicode/` is different: it is local agent tooling state and is deliberately gitignored (`.gitignore` lines 1–2 list `.qoder/` and `.mimicode/`). Confidence: 0.95
+- Always fix all pre-existing CI issues and warnings — never discuss/leave them be; use the `goap-agent` skill as orchestrator with a swarm of agents, and encode this workflow in `agents.md`. Confidence: 0.85

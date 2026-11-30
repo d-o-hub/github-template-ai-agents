@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Validates JavaScript blocks in GitHub Actions workflows.
 # Checks syntax using node -c and scans for script injection risks.
+# Also enforces that every job declares a job-level timeout-minutes.
 
 RED=$'\033[0;31m'
 GREEN=$'\033[0;32m'
@@ -19,6 +20,34 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# Print the names of jobs in a workflow that declare no job-level
+# timeout-minutes. Job attributes live at exactly 4-space indent, so a
+# step-level timeout (6 spaces) does not count: it cannot cap a hung job.
+# Jobs that only call a reusable workflow (a 4-space uses: attribute) cannot
+# declare timeout-minutes at all and are exempt.
+check_job_timeouts() {
+    local wf="$1"
+    awk -- '
+        /^jobs:[[:space:]]*$/ { in_jobs = 1; next }
+        in_jobs && /^  [A-Za-z0-9_-]+:[[:space:]]*$/ {
+            if (job != "" && !has_timeout && !has_uses)
+                print job
+            job = $0
+            sub(/^[[:space:]]*/, "", job)
+            sub(/:.*$/, "", job)
+            has_timeout = 0
+            has_uses = 0
+            next
+        }
+        in_jobs && /^    timeout-minutes:/ { has_timeout = 1 }
+        in_jobs && /^    uses:/ { has_uses = 1 }
+        END {
+            if (in_jobs && job != "" && !has_timeout && !has_uses)
+                print job
+        }
+    ' "$wf"
+}
+
 # Allow passing specific files or directories to check
 CHECK_PATHS=("$@")
 if [[ ${#CHECK_PATHS[@]} -eq 0 ]]; then
@@ -36,6 +65,16 @@ fi
 for wf in "${CHECK_PATHS[@]}"; do
     [[ -e "$wf" ]] || continue
     printf "Checking %s...\n" "$wf"
+
+    missing_timeouts="$(check_job_timeouts "$wf")"
+    if [[ -n "$missing_timeouts" ]]; then
+        while IFS= read -r missing_job; do
+            printf "  %b✗ Job '%s' has no job-level timeout-minutes%b\n" \
+                "${RED}" "${missing_job}" "${NC}"
+            printf "    Every job must declare timeout-minutes to cap hung jobs.\n"
+        done <<< "$missing_timeouts"
+        FAILED=1
+    fi
 
     current_block=""
 

@@ -133,3 +133,6 @@ deliberate.
 ## Dependabot PRs
 
 Dependabot PRs are auto-merged via CI when all checks pass. Do not manually merge or close Dependabot PRs.
+
+For non-Dependabot PRs, an opt-in label-gated auto-merge workflow exists; see
+[`runbooks/automerge-workflow.md`](runbooks/automerge-workflow.md).

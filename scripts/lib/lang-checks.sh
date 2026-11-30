@@ -286,4 +286,16 @@ if [[ " ${DETECTED_LANGUAGES[*]} " =~ " markdown " ]]; then
     fi
     printf "\n"
 fi
+
+# Python and Go are detected by detect_project_languages but no check block
+# exists for them in this gate yet. Leaving them undetected-in-the-summary
+# would over-report coverage ("Languages checked: python"), so record the gap
+# as a skip instead: it stays visible in the summary and fails under
+# QUALITY_GATE_STRICT_SKIPS, exactly like a missing linter.
+if [[ " ${DETECTED_LANGUAGES[*]} " =~ " python " ]]; then
+    _skip_check "python" "no python check implemented in this gate"
+fi
+if [[ " ${DETECTED_LANGUAGES[*]} " =~ " go " ]]; then
+    _skip_check "go" "no go check implemented in this gate"
+fi
 }

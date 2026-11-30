@@ -2,6 +2,12 @@
 # Centralized configuration for AI agent template repository
 # Single source of truth for all constants
 # Source this file in scripts: source "$(dirname "$0")/../.agents/config.sh"
+#
+# Adopter-template value set: constants here must mirror AGENTS.md's Named
+# Constants block and have a live consumer (script, gate, or documented skill
+# contract). Prune entries you do not consume — a constant nothing reads is
+# drift, not documentation. Constants with zero consumers were pruned in the
+# 2026-11 audit; re-verify with a full-tree grep before reintroducing one.
 # shellcheck disable=SC2034
 # ^^^ Variables are used by scripts that source this file
 
@@ -17,9 +23,6 @@ readonly MAX_LINES_PER_SKILL_MD=250
 
 # Maximum lines for AGENTS.md
 readonly MAX_LINES_AGENTS_MD=200
-
-# Maximum lines per configuration file
-readonly MAX_LINES_PER_CONFIG_FILE=250
 
 # Maximum context tokens for semantic memory retrieval
 readonly MAX_CONTEXT_TOKENS=4000
@@ -53,122 +56,12 @@ readonly MAX_COMMIT_SUBJECT_LENGTH=150
 # Maximum length for PR title (characters)
 readonly MAX_PR_TITLE_LENGTH=150
 
-# Maximum length for PR description body lines
-readonly MAX_PR_BODY_LINE_LENGTH=80
-
-# ============================================================================
-# QUALITY THRESHOLDS
-# ============================================================================
-
-# Minimum test coverage percentage
-readonly MIN_TEST_COVERAGE_PERCENT=80
-
-# Maximum allowed warnings (0 = strict)
-readonly MAX_ALLOWED_WARNINGS=0
-
-# Maximum allowed lint errors
-readonly MAX_ALLOWED_LINT_ERRORS=0
-
-# ============================================================================
-# ATOMIC COMMIT CONFIGURATION
-# ============================================================================
-
-# Environment variable names for atomic commit
-readonly ATOMIC_COMMIT_TIMEOUT_VAR="ATOMIC_COMMIT_TIMEOUT"
-readonly ATOMIC_COMMIT_NO_ROLLBACK_VAR="ATOMIC_COMMIT_NO_ROLLBACK"
-readonly ATOMIC_COMMIT_CI_MODE_VAR="ATOMIC_COMMIT_CI_MODE"
-
-# Default atomic commit timeout (seconds)
-readonly ATOMIC_COMMIT_DEFAULT_TIMEOUT=1800
-
-# ============================================================================
-# SKILL VALIDATION
-# ============================================================================
-
-# Required frontmatter fields in SKILL.md
-readonly SKILL_REQUIRED_FIELDS=("name" "description")
-
-# Recommended frontmatter fields
-readonly SKILL_RECOMMENDED_FIELDS=("license")
-
-# Valid skill categories
-readonly SKILL_CATEGORIES=("Security" "Coordination" "UI/UX" "APIDevelopment" "Documentation" "DevOps" "General" "CodeQuality" "Database" "Research" "Migration" "Planning" "Quality" "Innovation" "Meta" "KnowledgeManagement")
-
 # ============================================================================
 # DIRECTORY STRUCTURE
 # ============================================================================
 
-# Canonical skill source directory
-readonly SKILLS_SOURCE_DIR=".agents/skills"
-
-# Claude Code specific directory
-readonly CLAUDE_DIR=".claude"
-
-# OpenCode specific directory
-readonly OPCODE_DIR=".opencode"
-
-# Gemini CLI specific directory
-readonly GEMINI_DIR=".gemini"
-
 # Qwen Code specific directory
 readonly QWEN_DIR=".qwen"
-
-# CommandCode specific directory
-readonly COMMANDCODE_DIR=".commandcode"
-
-# ============================================================================
-# COLOR CODES (for terminal output)
-# ============================================================================
-
-# Only use colors if stdout is a terminal and FORCE_COLOR is not 0
-if [[ -t 1 && "${FORCE_COLOR:-}" != "0" ]]; then
-    readonly COLOR_RED='\033[0;31m'
-    readonly COLOR_GREEN='\033[0;32m'
-    readonly COLOR_YELLOW='\033[1;33m'
-    readonly COLOR_BLUE='\033[0;34m'
-    readonly COLOR_PURPLE='\033[0;35m'
-    readonly COLOR_CYAN='\033[0;36m'
-    readonly COLOR_RESET='\033[0m'
-    readonly COLOR_BOLD='\033[1m'
-else
-    readonly COLOR_RED=''
-    readonly COLOR_GREEN=''
-    readonly COLOR_YELLOW=''
-    readonly COLOR_BLUE=''
-    readonly COLOR_PURPLE=''
-    readonly COLOR_CYAN=''
-    readonly COLOR_RESET=''
-    readonly COLOR_BOLD=''
-fi
-
-# ============================================================================
-# LOGGING FUNCTIONS
-# ============================================================================
-
-log_info() {
-    echo -e "${COLOR_BLUE}[INFO]${COLOR_RESET} $*"
-    return 0
-}
-
-log_success() {
-    echo -e "${COLOR_GREEN}[PASS]${COLOR_RESET} $*"
-    return 0
-}
-
-log_warning() {
-    echo -e "${COLOR_YELLOW}[WARN]${COLOR_RESET} $*" >&2
-    return 0
-}
-
-log_error() {
-    echo -e "${COLOR_RED}[ERROR]${COLOR_RESET} $*" >&2
-    return 0
-}
-
-log_section() {
-    echo -e "\n${COLOR_BOLD}${COLOR_CYAN}$*${COLOR_RESET}"
-    return 0
-}
 
 # ============================================================================
 # UTILITY FUNCTIONS

@@ -6,14 +6,28 @@
 # - gitleaks (CI, .github/workflows/gitleaks.yml): full-history scan using the
 #   default rule set (extended below) plus the repo-specific overrides.
 # - secretlint (local gate, scripts/secretlint_gate.sh): working-tree scan with
-#   preset-recommend. The allowlist paths below mirror .secretlintignore so
-#   CI and local verdicts stay aligned instead of diverging in both directions.
+#   preset-recommend.
+#
+# The two ignore lists intentionally do NOT mirror each other, because the
+# two scans see different things:
+# - .secretlintignore alone ignores the CLI skills dirs (.claude, .windsurf,
+#   .cursor, .gemini, .qwen): in the working tree those are symlinks into
+#   .agents/skills/ that secretlint follows (duplicate paths over content the
+#   .agents/skills entries already cover), while in git history they are
+#   tracked symlink trees that carry no file content for gitleaks to scan.
+# - this allowlist alone ignores go.sum and *-workspace/ dirs: patterns that
+#   matter to the full-history scan, which can see blobs (old lockfiles,
+#   accidentally committed scratch dirs) that no longer exist in the working
+#   tree.
+# Every content-bearing path both scanners can see is listed in both files,
+# so CI and local verdicts stay aligned instead of diverging in both
+# directions.
 
 [extend]
 useDefault = true
 
 [allowlist]
-description = "Global allowlist (mirrors .secretlintignore so history scans and working-tree scans agree)"
+description = "Global allowlist (aligned with .secretlintignore on shared content paths; the deliberate asymmetries are documented in the header comment)"
 paths = [
     '''Cargo\.lock''',
     '''package-lock\.json''',

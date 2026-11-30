@@ -1,6 +1,11 @@
-# Status Schema
+# Plan Status Schema
 
 Documentation for the `plans/_status.json` file schema used for session tracking and continuity.
+
+> This is the **session-tracking** status schema for `plans/_status.json`
+> (plan numbering, phase table, ADR registry) — not the CI-status schema. For
+> the `.github/ci-status/ci-status.json` artifact contract, see
+> [`agents-docs/CI_STATUS.md`](../agents-docs/CI_STATUS.md).
 
 ## File Structure
 

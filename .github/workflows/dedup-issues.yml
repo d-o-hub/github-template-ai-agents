@@ -33,6 +33,7 @@ jobs:
       (github.event_name == 'schedule' ||
       (github.event_name == 'workflow_dispatch' && github.event.inputs.issue_number == ''))
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Close issues flagged duplicate 3+ days ago
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3  # v9.0.0
@@ -122,6 +123,7 @@ jobs:
       (github.event_name == 'issues' && github.event.issue.user.type != 'Bot') ||
       (github.event_name == 'workflow_dispatch' && github.event.inputs.issue_number != '')
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       # Step 1: Detect duplicates via GitHub Models (no API key needed)
       - name: Run LLM duplicate detection

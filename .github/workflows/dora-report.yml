@@ -1,6 +1,6 @@
 ---
 name: Monthly DORA Report
-on:
+on:  # yamllint disable-line rule:truthy
   schedule:
     - cron: '0 0 1 * *'  # First of every month
   workflow_dispatch:
@@ -8,9 +8,11 @@ on:
 jobs:
   dora-report:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: write
       pull-requests: write
+      actions: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -33,11 +35,45 @@ jobs:
             --jq '[.[] | select(.merged_at != null) | {pr: .number, created: .created_at, merged: .merged_at}]' \
             > /tmp/prs.json || echo '[]' > /tmp/prs.json
 
+      - name: Download FDRT and hotfix metric artifacts
+        # FDRT/hotfix metrics are uploaded as artifacts by many different
+        # workflow runs (one per closed issue / merged PR); there is no single
+        # run to point actions/download-artifact at, so fetch them via the
+        # repo-wide artifacts API instead.
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p dora-metrics
+          gh api --paginate "/repos/${{ github.repository }}/actions/artifacts?per_page=100" \
+            --jq '.artifacts[]? | select(.name | test("^dora-metrics-(fdrt|hotfix)-")) | [.id, .name] | @tsv' \
+            > /tmp/dora-artifacts.tsv || true
+          while IFS=$'\t' read -r artifact_id artifact_name || [ -n "$artifact_id" ]; do
+            [ -n "$artifact_id" ] || continue
+            gh api "/repos/${{ github.repository }}/actions/artifacts/${artifact_id}/zip" \
+              > "/tmp/${artifact_name}.zip"
+            if unzip -p "/tmp/${artifact_name}.zip" '*.jsonl' \
+              > "dora-metrics/${artifact_name}.jsonl" 2>/dev/null; then
+              echo "Downloaded ${artifact_name}"
+            else
+              rm -f "dora-metrics/${artifact_name}.jsonl"
+            fi
+            rm -f "/tmp/${artifact_name}.zip"
+          done < /tmp/dora-artifacts.tsv
+
       - name: Generate DORA Report
         run: |
           mkdir -p agents-docs/dora-reports
           cat .agents/metrics/metrics-*.jsonl > .agents/metrics.jsonl 2>/dev/null || true
-          touch .agents/metrics.jsonl dora-metrics.jsonl
+          touch .agents/metrics.jsonl
+          # Feed the downloaded FDRT/hotfix events into .agents/metrics/, the
+          # only input location generate_report.py reads (*.jsonl line counts).
+          # Created only when artifacts were downloaded - never empty.
+          if find dora-metrics -type f -name '*.jsonl' | grep -q .; then
+            find dora-metrics -type f -name '*.jsonl' -print0 | sort -z \
+              | xargs -0 cat > .agents/metrics/dora-metrics.jsonl
+          else
+            rm -f .agents/metrics/dora-metrics.jsonl
+          fi
           REPORT_PATH="agents-docs/dora-reports/$(date -u +%Y-%m).md"
           if [ -f .agents/skills/dora-report/scripts/generate_report.py ]; then
             python3 .agents/skills/dora-report/scripts/generate_report.py
@@ -52,6 +88,11 @@ jobs:
               echo "Merged PRs in period: $(jq 'length' /tmp/prs.json)"
             } > "$REPORT_PATH"
           fi
+          # Remove the downloaded FDRT/hotfix data so the report PR commits
+          # only the report: the metrics schema validator (validate-metrics.yml)
+          # requires timestamp/agent/task fields that DORA events lack.
+          rm -rf dora-metrics
+          rm -f .agents/metrics/dora-metrics.jsonl
           ls -la agents-docs/dora-reports/
 
       - name: Create Pull Request

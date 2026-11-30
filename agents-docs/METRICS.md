@@ -32,7 +32,8 @@ Suggested fields:
 ## Rotation
 
 - Keep per-agent files small (prefer under a few hundred lines each).
-- Archive older entries under `agents-docs/metrics-archive/` when rotating.
+- Archive older entries under `agents-docs/metrics-archive/` when rotating
+  (the directory does not exist by default; create it on first rotation).
 - Template clones should not inherit years of maintainer telemetry; delete
   `.agents/metrics/` entries and start fresh.
 

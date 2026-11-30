@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Git commit-msg hook.
 # Validates the commit message against commitlint rules.
-# Install: cp scripts/commit-msg-hook.sh .git/hooks/commit-msg && chmod +x .git/hooks/commit-msg
+# Install: git config core.hooksPath .githooks (set by ./scripts/bootstrap.sh);
+# the tracked .githooks/commit-msg delegates to this script.
 set -euo pipefail
 
 if [[ "${SKIP_COMMIT_MSG_CHECK:-false}" == "true" ]]; then

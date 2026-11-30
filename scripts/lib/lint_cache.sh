@@ -73,6 +73,13 @@ lint_if_changed() {
 
     # Fast-path: Check if cache_key exists and is newer than the source file
     # This avoids expensive sha256sum calls for unchanged files (~3.5ms vs ~0.01ms per call)
+    # Accepted window: the mtime comparison is trusted without verifying the
+    # content hash on this path, so a file rewritten with an mtime <= the cache
+    # entry's mtime (same-second edit, timestamp restored from an archive) is
+    # wrongly treated as unchanged and not re-linted until the next content
+    # change. Accepted because the cache is local-only (.git/lint-cache/,
+    # never shared or committed): a stale hit suppresses at most one local
+    # run, and any edit that does move mtime forward re-verifies by hash.
     if [[ -f "$cache_key" ]] && [[ "$cache_key" -nt "$file" ]]; then
         local skip=1
         if [[ -n "$config_file" ]]; then
@@ -197,6 +204,10 @@ lint_batch_if_changed() {
         local cache_key="$CACHE_DIR/${tool_id}_${safe_file}"
 
         # Fast-path cache hit check
+        # Accepted window: same as lint_if_changed above - the -nt mtime test
+        # skips the content-hash verification, so a rewrite with mtime <= the
+        # cache entry's mtime is missed for one local run. The cache is
+        # local-only (.git/lint-cache/), never shared or committed.
         local skip=0
         if [[ -f "$cache_key" ]] && [[ "$cache_key" -nt "$file" ]]; then
             skip=1

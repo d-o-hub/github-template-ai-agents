@@ -4,13 +4,24 @@ module.exports = {
   // due to long URLs in changelog/release notes references
   ignores: [
     (commit) => commit.includes('Signed-off-by: dependabot[bot]'),
-    // Ignore bot-generated merge/squash commits (emoji prefix in PR title)
-    (message) => /^\p{Emoji_Presentation}/u.test(message.split('\n')[0]),
+    // Ignore bot-generated merge/squash commits (emoji prefix in PR title).
+    // Bot-only exemption: the emoji test is ANDed with the same bot markers
+    // the other ignores use (a Co-authored-by trailer ending in [bot], or
+    // the dependabot sign-off), so an emoji-prefixed PR title from a human
+    // fails the lint again instead of riding the bot exemption.
+    (message) =>
+      /^\p{Emoji_Presentation}/u.test(message.split('\n')[0]) &&
+      (/^Co-authored-by:.*\[bot\]/m.test(message) ||
+        message.includes('Signed-off-by: dependabot[bot]')),
     // Ignore commits with bot co-author trailers (squash merge body)
     (message) => /^\* /m.test(message) && /^Co-authored-by:.*\[bot\]/m.test(message),
   ],
   rules: {
     'header-max-length': [2, 'always', 150],
+    // AGENTS.md (ADR-008) documents MANDATORY type(scope): subject. The
+    // config-conventional default leaves the scope optional, which accepted
+    // 'fix: x' against the documented format; scope-empty 'never' enforces it.
+    'scope-empty': [2, 'never'],
     // Allow longer bodies for squash merges that include PR description.
     // Enforced at PR level instead via lint-pr-title workflow.
     'body-max-length': [0],

@@ -17,6 +17,7 @@ jobs:
     # MAINTAINER_AUTOMATION=true.
     if: vars.MAINTAINER_AUTOMATION == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: write
       pull-requests: write
@@ -51,7 +52,7 @@ jobs:
           fi
           PR_BRANCH="docs/update-changelog"
           git checkout -b "$PR_BRANCH" 2>/dev/null || git checkout "$PR_BRANCH"
-          git commit -m "docs: update CHANGELOG.md [skip ci]"
+          git commit -m "docs: update CHANGELOG.md"
           git push origin --force -- "$PR_BRANCH"
           if EXISTING_PR=$(gh pr list --head "$PR_BRANCH" \
             --state open --json number --jq '.[0].number' 2>/dev/null); then
@@ -70,7 +71,7 @@ jobs:
           # Merge without --admin so normal branch protections and reviews apply (ADR-032)
           if gh pr merge "$NEW_PR" \
             --squash \
-            --subject "docs: update CHANGELOG.md [skip ci]" \
+            --subject "docs: update CHANGELOG.md" \
             --delete-branch=false; then
             echo "Auto-merged PR #$NEW_PR"
           else
@@ -82,6 +83,7 @@ jobs:
     # Keep release mutation opt-in for template adopters.
     if: vars.MAINTAINER_AUTOMATION == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     permissions:
       contents: write
     steps:

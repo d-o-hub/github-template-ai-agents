@@ -57,6 +57,7 @@ on: [push]
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Unsafe
         run: echo \"\${{ github.event.issue.title }}\"
@@ -69,6 +70,7 @@ on: [push]
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Unsafe Script
         uses: actions/github-script@v6
@@ -83,6 +85,7 @@ on: [push]
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Safe
         run: |
@@ -100,6 +103,7 @@ on: [push]
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Unsafe Ref
         run: echo \"Branch: \${{ github.head_ref }}\"
@@ -112,6 +116,7 @@ on: [push]
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Single Line
         run: echo \"\${{ github.event.issue.title }}\"
@@ -124,6 +129,7 @@ on: [push]
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: EOF Script
         uses: actions/github-script@v6
@@ -139,6 +145,7 @@ on: [push]
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Invalid EOF Script
         uses: actions/github-script@v6

@@ -41,7 +41,7 @@ setup() {
     # Stub all other validators so the ONLY issue is the stale llms.txt drift
     # (without these stubs the sandbox would set FAILED=1 from missing scripts,
     # and drift must NOT mask that real failure — ADR-032)
-    for s in validate-git-hooks.sh validate-github-actions-shas.sh validate-workflows.sh validate-skills.sh validate-links.sh loc_gate.sh wasm_size_gate.sh generate-skills-reference.sh; do
+    for s in validate-git-hooks.sh validate-github-actions-shas.sh validate-workflows.sh validate-skills.sh validate-links.sh loc_gate.sh wasm_size_gate.sh generate-skills-reference.sh check-cli-parity.sh check-adr-compliance.sh check-plan-numbering.sh check-agents-md-skills.sh check-lessons-consistency.sh check-skill-references.sh check-forbidden-paths.sh; do
         printf '#!/usr/bin/env bash\n# stub script\ntrue\n' > "$TEMP_DIR/scripts/$s"
         chmod +x "$TEMP_DIR/scripts/$s"
     done
@@ -139,7 +139,7 @@ setup() {
     
     # Create stub scripts for all checks quality_gate.sh runs
     # Use valid shell that passes shellcheck --severity=error
-    for s in validate-git-hooks.sh validate-github-actions-shas.sh validate-workflows.sh validate-skills.sh validate-links.sh loc_gate.sh wasm_size_gate.sh check-adr-compliance.sh check-plan-numbering.sh; do
+    for s in validate-git-hooks.sh validate-github-actions-shas.sh validate-workflows.sh validate-skills.sh validate-links.sh loc_gate.sh wasm_size_gate.sh check-adr-compliance.sh check-plan-numbering.sh check-cli-parity.sh check-agents-md-skills.sh check-lessons-consistency.sh check-skill-references.sh check-forbidden-paths.sh; do
         printf '#!/usr/bin/env bash\n# stub script\ntrue\n' > "$TEMP_DIR/scripts/$s"
         chmod +x "$TEMP_DIR/scripts/$s"
     done
@@ -196,7 +196,7 @@ setup() {
     fi
 
     # Stub all other validation scripts
-    for s in validate-git-hooks.sh validate-github-actions-shas.sh validate-workflows.sh validate-skills.sh validate-links.sh loc_gate.sh wasm_size_gate.sh check-plan-numbering.sh; do
+    for s in validate-git-hooks.sh validate-github-actions-shas.sh validate-workflows.sh validate-skills.sh validate-links.sh loc_gate.sh wasm_size_gate.sh check-plan-numbering.sh check-cli-parity.sh check-agents-md-skills.sh check-lessons-consistency.sh check-skill-references.sh check-forbidden-paths.sh; do
         printf '#!/usr/bin/env bash\n# stub script\ntrue\n' > "$TEMP_DIR/scripts/$s"
         chmod +x "$TEMP_DIR/scripts/$s"
     done
@@ -259,7 +259,7 @@ setup() {
     fi
 
     # Stub all other validation scripts
-    for s in validate-git-hooks.sh validate-github-actions-shas.sh validate-workflows.sh validate-skills.sh validate-links.sh loc_gate.sh wasm_size_gate.sh check-plan-numbering.sh; do
+    for s in validate-git-hooks.sh validate-github-actions-shas.sh validate-workflows.sh validate-skills.sh validate-links.sh loc_gate.sh wasm_size_gate.sh check-plan-numbering.sh check-cli-parity.sh check-agents-md-skills.sh check-lessons-consistency.sh check-skill-references.sh check-forbidden-paths.sh; do
         printf '#!/usr/bin/env bash\n# stub script\ntrue\n' > "$TEMP_DIR/scripts/$s"
         chmod +x "$TEMP_DIR/scripts/$s"
     done
@@ -312,7 +312,7 @@ setup() {
     chmod +x "$TEMP_DIR/scripts/"*.sh
 
     # Create stub scripts for all checks quality_gate.sh runs
-    for s in validate-git-hooks.sh validate-github-actions-shas.sh validate-workflows.sh validate-skills.sh validate-links.sh loc_gate.sh wasm_size_gate.sh check-adr-compliance.sh check-plan-numbering.sh; do
+    for s in validate-git-hooks.sh validate-github-actions-shas.sh validate-workflows.sh validate-skills.sh validate-links.sh loc_gate.sh wasm_size_gate.sh check-adr-compliance.sh check-plan-numbering.sh check-cli-parity.sh check-agents-md-skills.sh check-lessons-consistency.sh check-skill-references.sh check-forbidden-paths.sh; do
         printf '#!/usr/bin/env bash\n# stub script\ntrue\n' > "$TEMP_DIR/scripts/$s"
         chmod +x "$TEMP_DIR/scripts/$s"
     done
@@ -361,7 +361,7 @@ setup() {
     fi
 
     # Stub validators; make validate-workflows.sh FAIL to simulate a real gate failure
-    for s in validate-git-hooks.sh validate-github-actions-shas.sh validate-skills.sh validate-links.sh loc_gate.sh wasm_size_gate.sh generate-skills-reference.sh; do
+    for s in validate-git-hooks.sh validate-github-actions-shas.sh validate-skills.sh validate-links.sh loc_gate.sh wasm_size_gate.sh generate-skills-reference.sh check-cli-parity.sh check-adr-compliance.sh check-plan-numbering.sh check-agents-md-skills.sh check-lessons-consistency.sh check-skill-references.sh check-forbidden-paths.sh; do
         printf '#!/usr/bin/env bash\n# stub script\ntrue\n' > "$TEMP_DIR/scripts/$s"
         chmod +x "$TEMP_DIR/scripts/$s"
     done

@@ -19,9 +19,12 @@ git rev-parse --is-inside-work-tree >/dev/null 2>&1 || fail "Run bootstrap.sh fr
 ok "git present and inside a repository"
 
 # --- symlink support check ---
-SYMLINK_TEST="$(mktemp -u)"
-if ln -sf /dev/null "$SYMLINK_TEST" 2>/dev/null; then
-  rm -f -- "$SYMLINK_TEST"
+# Probe inside a real mktemp -d directory: `mktemp -u` only *printed* a name
+# without creating it, so the old probe was a predictable-filename race
+# between the name generation and the ln -sf that followed.
+SYMLINK_PROBE_DIR="$(mktemp -d)"
+if ln -sf /dev/null "$SYMLINK_PROBE_DIR/probe" 2>/dev/null; then
+  rm -rf -- "$SYMLINK_PROBE_DIR"
   log "Setting up skills"
   if ./scripts/setup-skills.sh; then
     ok "Skills ready"
@@ -29,6 +32,7 @@ if ln -sf /dev/null "$SYMLINK_TEST" 2>/dev/null; then
     fail "setup-skills.sh failed - run ./scripts/doctor.sh for diagnostics"
   fi
 else
+  rm -rf -- "$SYMLINK_PROBE_DIR"
   warn "Symlinks unavailable. On Windows, enable Developer Mode or run inside WSL2."
   warn "Skills setup will be skipped."
 fi

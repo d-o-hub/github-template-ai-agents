@@ -6,9 +6,15 @@
 # reads the guide layer back against them, so a guide that drifts away from the
 # feedback layer surfaces as a diagnostic instead of as silent advice.
 #
-# Every sensor below names a command this repository already ships or a linter
-# CI already installs (.github/workflows/ci.yml). Nothing here is aspirational:
-# a sensor that cannot run is a false green, and this repository has already
+# Every sensor below is exercised by CI, not merely declared: the linters and
+# validators run in the `quality-gate` job of .github/workflows/ci.yml — most
+# via scripts/quality_gate.sh (including check-invariants.sh, which
+# check-adr-compliance.sh invokes), yamllint as its own pinned step there and
+# in .github/workflows/yaml-lint.yml — the test suites (pytest, bats, every
+# tests/*.sh suite, which includes the commitlint rules) run in that workflow's
+# `test` job, and the metrics validator runs in
+# .github/workflows/validate-metrics.yml. Nothing here is aspirational: a
+# sensor that cannot run is a false green, and this repository has already
 # been burned by "green because it never ran" (ADR-040, ADR-041).
 #
 # This workspace is shell + Python + Markdown + YAML. It has no Rust, Node or
@@ -73,15 +79,20 @@ when-changed = ["**/*.md", ".markdownlint-cli2.jsonc"]
 
 [[sensors]]
 name = "yamllint"
-argv = ["yamllint", "-c", ".yamllint.yml", ".github/workflows/"]
+# The command must stay identical to the gate step in .github/workflows/ci.yml
+# and the yamllint job in .github/workflows/yaml-lint.yml: .yamllint.yml is the
+# single YAML authority, and this sensor lints all of .github/, not just
+# workflows, because the scope under CI is also all of .github/.
+argv = ["yamllint", "-c", ".yamllint.yml", ".github/"]
 severity = "error"
 timeout = 120
 when-changed = ["**/*.yml", "**/*.yaml", ".yamllint.yml"]
 
 # --- Verification: repository contracts --------------------------------------
 # The validators that keep the template's own promises intact: workflow
-# structure, pinned action SHAs, resolvable links, ADR and plan numbering, and
-# cross-CLI command/agent parity.
+# structure, pinned action SHAs, resolvable links, ADR and plan numbering,
+# cross-CLI command/agent parity, the forbidden-path vocabulary, a secret-free
+# tree, commit-message rules, and the metrics schema.
 
 [[sensors]]
 name = "workflows"
@@ -139,16 +150,63 @@ severity = "error"
 timeout = 60
 when-changed = ["plans/**", ".agents/skills/**"]
 
-# Enforces the AGENTS.md named constants (MAX_LINES_PER_SOURCE_FILE and the
-# SKILL.md / AGENTS.md limits). Declared because plans/invariants.json names it
-# as the sensor for the file-size invariant, and a contract that omits a sensor
-# its own registry promises is drift.
+# Enforces the AGENTS.md named constants that fail the gate:
+# MAX_LINES_PER_SOURCE_FILE and MAX_LINES_AGENTS_MD. The SKILL.md cap
+# (MAX_LINES_PER_SKILL_MD) is warn-only in scripts/loc_gate.sh — deliberate, so
+# pre-existing over-limit skills stay visible without failing the gate — and
+# this contract must not claim it as enforced. Declared because
+# plans/invariants.json names it as the sensor for the file-size invariant, and
+# a contract that omits a sensor its own registry promises is drift.
 [[sensors]]
 name = "loc"
 argv = ["./scripts/loc_gate.sh"]
 severity = "error"
 timeout = 90
 when-changed = ["**/*.sh", "**/*.py", "**/*.md"]
+
+[[sensors]]
+name = "forbidden-paths"
+# Fail-closed guard over the forbidden/sensitive file-name vocabulary in
+# scripts/lib/paths.py: a changed path whose leaf name matches it must never
+# reach history. `**/*` because the guard decides on the changed path's name,
+# which no narrower glob predicts, and it is cheap. The quality gate already
+# runs it; `release` certifies it on every change, not only gate runs.
+argv = ["./scripts/check-forbidden-paths.sh"]
+severity = "error"
+timeout = 60
+when-changed = ["**/*"]
+
+[[sensors]]
+name = "secretlint"
+# The gate script owns its own skip environment (SKIP_SECRETLINT) and its
+# pinned npx invocation, so this sensor needs nothing but the script itself.
+# Timeout 300 is the ceiling for the npm fetch, not the scan.
+argv = ["./scripts/secretlint_gate.sh"]
+severity = "error"
+timeout = 300
+when-changed = ["**/*"]
+
+[[sensors]]
+name = "commitlint-rules"
+# The commit-message rule suite, one of the tests/*.sh suites the CI test job
+# runs (so `shell-suites` already covers it wholesale); named on its own so a
+# commitlint config change selects a fast, focused check.
+argv = ["bash", "tests/test-commitlint-rules.sh"]
+severity = "error"
+timeout = 60
+when-changed = ["commitlint.config.cjs", "tests/test-commitlint-rules.sh", ".github/workflows/commitlint.yml"]
+
+[[sensors]]
+name = "metrics"
+# Telemetry schema gate: every JSONL line under .agents/metrics must be valid
+# JSON with the required fields and the abstention-field rules. The validator
+# is scripts/lib/validate_metrics.py (CLI: `python3 <script> <metrics_dir>`;
+# empty dir is valid), and .github/workflows/validate-metrics.yml runs the same
+# validation in CI.
+argv = ["python3", "scripts/lib/validate_metrics.py", ".agents/metrics"]
+severity = "error"
+timeout = 60
+when-changed = [".agents/metrics/**", "scripts/lib/validate_metrics.py"]
 
 # --- Tests ------------------------------------------------------------------
 # `pytest tests/` is the root suite CI runs; a bare `pytest` also collects the
@@ -158,10 +216,13 @@ when-changed = ["**/*.sh", "**/*.py", "**/*.md"]
 
 [[sensors]]
 name = "pytest"
+# `.github/workflows/**` because the root suite contains
+# tests/test_workflow_versions.py, which validates the pinned action versions,
+# so a workflow edit must select the suite that asserts on it.
 argv = ["python3", "-m", "pytest", "tests/", "-q"]
 severity = "error"
 timeout = 300
-when-changed = ["**/*.py"]
+when-changed = ["**/*.py", ".github/workflows/**"]
 
 [[sensors]]
 name = "bats"
@@ -204,6 +265,7 @@ feedback = [
   "shellcheck",
   "markdownlint",
   "yamllint",
+  "links",
 ]
 
 verification = [
@@ -245,6 +307,12 @@ main = [
   "shell-suites",
 ]
 
+# `release` is `main` plus the guards that certify a release candidate rather
+# than an ordinary edit: a secret-free tree (secretlint), the forbidden-path
+# vocabulary (forbidden-paths), the commit-message rules (commitlint-rules),
+# and the telemetry schema (metrics). They are not in `main` because `main`
+# is the pre-done edit loop; a release answer must also carry the guards whose
+# whole point is what history and telemetry look like at a tag.
 release = [
   "skills",
   "skill-references",
@@ -264,4 +332,8 @@ release = [
   "pytest",
   "bats",
   "shell-suites",
+  "secretlint",
+  "forbidden-paths",
+  "commitlint-rules",
+  "metrics",
 ]

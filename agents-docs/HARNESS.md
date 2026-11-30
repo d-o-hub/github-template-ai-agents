@@ -71,17 +71,32 @@ that needs the contract to be stable first.
 
 It also does not run on every push. The sensors name the same commands `CI` already runs,
 so a run per push would buy a 6 MB download to re-learn what `CI` just proved. It fires
-when `do-harness.toml` or the workflow itself changes, on `workflow_dispatch`, and weekly
-on a cron — the calendar run exists because only time reveals a pinned release that
-disappeared, a digest that stopped matching, or a linter pin that no longer resolves.
-A failed weekly run files one idempotent issue instead of only going red in the Actions
-tab, which nobody watches; that is the same pattern `audit-actions.yml` and
-`track-gitleaks-release.yml` use for their own drift checks.
+when `do-harness.toml`, the workflow itself, a sensor script it names (`scripts/lib/**`,
+`scripts/check-*.sh`, `scripts/validate-*.sh`), or a linter config the sensors invoke
+(`.yamllint.yml`, `.markdownlint-cli2.jsonc`, `.shellcheckrc`) changes, on
+`workflow_dispatch`, and weekly on a cron — the calendar run exists because only time
+reveals a pinned release that disappeared, a digest that stopped matching, or a linter
+pin that no longer resolves. A failed weekly run files one idempotent issue instead of
+only going red in the Actions tab, which nobody watches; that is the same pattern
+`audit-actions.yml` and `track-gitleaks-release.yml` use for their own drift checks.
 
-Four signal sets exist: `feedback` (fast, the edit loop), `verification` (repository
-contracts: workflows, links, ADRs, CLI parity), and `main` / `release` (everything,
-including `pytest` and BATS). `--changed` narrows a set to sensors whose `when-changed`
-globs match the diff, which is what keeps a loop fast.
+Every sensor is exercised by CI, not merely declared: the linters and validators run in
+the `quality-gate` job of `ci.yml` — most via `scripts/quality_gate.sh`, `yamllint` as
+its own pinned step — the test suites (`pytest`, BATS, every `tests/*.sh` suite,
+including the commitlint rules) run in the `test` job, and the metrics validator runs in
+`validate-metrics.yml`. The YAML authority is `.yamllint.yml` (`extends: default`,
+line-length 120, indentation 2 spaces): the gate step, the `yamllint` job in
+`yaml-lint.yml`, and the `yamllint` sensor all run the same
+`yamllint -c .yamllint.yml .github/`, so YAML policy moves in exactly one file. Warnings
+(including `truthy`) do not fail the gate; errors do.
+
+Four signal sets exist: `feedback` (fast, the edit loop: guide and format integrity plus
+`links`), `verification` (repository contracts: workflows, action pins, links, ADRs,
+plan numbering, CLI parity, invariants, file size), `main` (everything, including
+`pytest` and BATS), and `release` — `main` plus the guards that certify a release
+candidate: `secretlint`, `forbidden-paths`, `commitlint-rules`, and `metrics`.
+`--changed` narrows a set to sensors whose `when-changed` globs match the diff, which is
+what keeps a loop fast.
 
 `do-harness lint` is the drift detector: it reports skills no sensor names and guides
 that reference a path with no `SKILL.md`. The `skill-without-sensor` warnings are

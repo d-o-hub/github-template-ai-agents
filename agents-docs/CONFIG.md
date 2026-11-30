@@ -1,11 +1,15 @@
 # Configuration Reference
 
-> Centralized configuration for AI agent template repository.  
+> Centralized configuration for AI agent template repository.
 > `agents-docs/CONFIG.md` - Detailed reference for `.agents/config.sh`
 
 ## Overview
 
-`.agents/config.sh` is the **machine-readable single source of truth** for all repository constants. It contains named constants, utility functions, and configuration values used across scripts.
+`.agents/config.sh` is the **machine-readable single source of truth** for
+repository constants that have live consumers. It holds named constants and
+utility functions; every entry must be read by a script, gate, or documented
+skill contract. Constants with zero consumers are pruned rather than kept as
+decoration — a constant nothing reads drifts instead of documenting.
 
 ## Why Separate from AGENTS.md?
 
@@ -31,7 +35,6 @@ source "$(dirname "$0")/../.agents/config.sh"
 
 # Now use the constants
 echo "Max lines per file: $MAX_LINES_PER_SOURCE_FILE"
-log_info "Starting process..."
 ```
 
 **Pattern breakdown:**
@@ -46,7 +49,6 @@ log_info "Starting process..."
 ```bash
 readonly MAX_LINES_PER_SOURCE_FILE=500     # Scripts, code files
 readonly MAX_LINES_PER_SKILL_MD=250        # SKILL.md files
-readonly MAX_LINES_PER_CONFIG_FILE=250     # Config files
 readonly MAX_LINES_AGENTS_MD=200           # AGENTS.md (AGENTS.md only)
 readonly MAX_CONTEXT_TOKENS=4000           # Context tokens for memory retrieval
 ```
@@ -66,82 +68,35 @@ readonly DEFAULT_TIMEOUT_SECONDS=1800       # Operation timeout (30 min)
 ```bash
 readonly MAX_COMMIT_SUBJECT_LENGTH=150       # Commit subject max chars
 readonly MAX_PR_TITLE_LENGTH=150              # PR title max chars
-readonly MAX_PR_BODY_LINE_LENGTH=80         # PR description line max
 ```
 
-### Quality Thresholds
-
-```bash
-readonly MIN_TEST_COVERAGE_PERCENT=80       # Minimum test coverage
-readonly MAX_ALLOWED_WARNINGS=0              # Warnings allowed (0=strict)
-readonly MAX_ALLOWED_LINT_ERRORS=0           # Lint errors allowed
-```
-
-### Atomic Commit Configuration
-
-```bash
-readonly ATOMIC_COMMIT_TIMEOUT_VAR="ATOMIC_COMMIT_TIMEOUT"
-readonly ATOMIC_COMMIT_NO_ROLLBACK_VAR="ATOMIC_COMMIT_NO_ROLLBACK"
-readonly ATOMIC_COMMIT_CI_MODE_VAR="ATOMIC_COMMIT_CI_MODE"
-readonly ATOMIC_COMMIT_DEFAULT_TIMEOUT=1800
-```
-
-### Skill Validation
-
-```bash
-readonly SKILL_REQUIRED_FIELDS=("name" "description")
-readonly SKILL_RECOMMENDED_FIELDS=("license")
-readonly SKILL_CATEGORIES=("Security" "Coordination" "UI/UX" "APIDevelopment" ...)
-```
+There is no coverage threshold constant: the template ships no coverage gate,
+so a `MIN_TEST_COVERAGE_PERCENT`-style value would be an unconsumed claim.
 
 ### Directory Structure
 
 ```bash
-readonly SKILLS_SOURCE_DIR=".agents/skills"
-readonly CLAUDE_DIR=".claude"
-readonly OPCODE_DIR=".opencode"
-readonly GEMINI_DIR=".gemini"
 readonly QWEN_DIR=".qwen"
-
-# CommandCode specific directory
-readonly COMMANDCODE_DIR=".commandcode"
 ```
+
+Other agent directories (`.claude/`, `.opencode/`, `.gemini/`,
+`.commandcode/`) are referenced by their literal paths where used; no script
+consumes constants for them.
 
 ### Color Codes
 
-Available when stdout is a terminal (auto-disabled in CI):
-
-```bash
-readonly COLOR_RED='\033[0;31m'
-readonly COLOR_GREEN='\033[0;32m'
-readonly COLOR_YELLOW='\033[1;33m'
-readonly COLOR_BLUE='\033[0;34m'
-readonly COLOR_PURPLE='\033[0;35m'
-readonly COLOR_CYAN='\033[0;36m'
-readonly COLOR_RESET='\033[0m'
-readonly COLOR_BOLD='\033[1m'
-```
-
-Disable colors with `FORCE_COLOR=0`.
+There are no `COLOR_*` constants in `.agents/config.sh`. Colors are defined
+inline in the scripts that print them (for example `quality_gate.sh`,
+`self-fix-loop.sh`, `swarm-worktree-web-research.sh`), each gated on its own
+`[ -t 1 ]` TTY check with `FORCE_COLOR=0` as the disable switch — see
+[`ENVIRONMENT_VARIABLES.md`](ENVIRONMENT_VARIABLES.md#output-control-variables).
 
 ## Utility Functions
-
-### Logging Functions
-
-```bash
-log_info "Message"       # [INFO] in blue
-log_success "Message"    # [PASS] in green
-log_warning "Message"    # [WARN] in yellow (to stderr)
-log_error "Message"      # [ERROR] in red (to stderr)
-log_section "Header"     # Bold cyan header with newline
-```
-
-### Helper Functions
 
 ```bash
 command_exists "docker"           # Check if command exists (returns 0/1)
 count_content_lines "file.sh"     # Count non-empty, non-comment lines
-is_valid_version "1.2.3"        # Validate semantic version format
+is_valid_version "1.2.3"          # Validate semantic version format
 is_ci                              # Check if running in CI (returns 0/1)
 get_git_relative_path              # Get path from git root (e.g., "scripts/")
 ```
@@ -156,26 +111,15 @@ set -euo pipefail
 source "$(dirname "$0")/../.agents/config.sh"
 
 # Use constants
-log_section "Validation"
-
 file="$1"
 lines=$(wc -l < "$file")
 
 if [[ $lines -gt $MAX_LINES_PER_SOURCE_FILE ]]; then
-    log_error "File too long: $lines lines (max: $MAX_LINES_PER_SOURCE_FILE)"
+    echo "ERROR: File too long: $lines lines (max: $MAX_LINES_PER_SOURCE_FILE)" >&2
     exit 1
 fi
 
-log_success "File length OK: $lines lines"
-
-# Use utilities
-if command_exists "shellcheck"; then
-    log_info "Running shellcheck..."
-    shellcheck "$file"
-    log_success "No issues found"
-else
-    log_warning "shellcheck not installed"
-fi
+echo "File length OK: $lines lines"
 ```
 
 ## CI/CD Integration
@@ -199,7 +143,11 @@ When changing values in `.agents/config.sh`:
 3. **Run quality gate** - verify nothing breaks: `./scripts/quality_gate.sh`
 4. **Commit** with message like `refactor: increase MAX_LINES_PER_SKILL_MD to 300`
 
+Before adding a new constant, grep the whole tree for a consumer. A value that
+no script or documented contract reads does not belong here.
+
 ## Reference
 
 - `../.agents/config.sh` - The actual configuration file
 - `../AGENTS.md` - Human-readable guidelines (references these constants)
+- [`ENVIRONMENT_VARIABLES.md`](ENVIRONMENT_VARIABLES.md) - Environment variables read by scripts and tools

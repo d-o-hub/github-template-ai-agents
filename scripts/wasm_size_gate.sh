@@ -10,6 +10,15 @@ if [[ ! "$MAX_SIZE_BYTES" =~ ^[0-9]+$ ]]; then
     exit 1
 fi
 
+# Dormant sentinel: a wasm-free repository has nothing to check, so exit
+# early, before the banner and mktemp work. The find mirrors the scan below
+# (same name filter and prunes), so the gate cannot go dormant while wasm
+# files exist in the tree.
+if [[ -z "$(find . -type f -name "*.wasm" -not -path "./.git/*" -not -path "*/node_modules/*" -print -quit 2>/dev/null || true)" ]]; then
+    printf "No WASM files found to check (gate dormant).\n"
+    exit 0
+fi
+
 FAILED=0
 
 printf "Checking WASM size limits (Max: %s bytes)...\n" "$MAX_SIZE_BYTES"

@@ -26,6 +26,7 @@ jobs:
   shellcheck-security:
     name: Shell Script Security Analysis
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -87,6 +88,7 @@ jobs:
   trivy-fs:
     name: Trivy Filesystem Security Scan
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -120,6 +122,7 @@ jobs:
   codeql:
     name: CodeQL Analysis
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     # Allow job to fail/skip without blocking the workflow
     continue-on-error: true
     permissions:
@@ -207,6 +210,7 @@ jobs:
   iac-scan:
     name: Infrastructure as Code Security
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -238,6 +242,7 @@ jobs:
   security-summary:
     name: Security Scan Summary
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     needs:
       - shellcheck-security
       - trivy-fs
