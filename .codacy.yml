@@ -1,7 +1,7 @@
 ---
 # Codacy configuration for github-template-ai-agents
 # See: .template/codacy/.codacy.yml for reference template
-# See: .agents/skills/codacy/references/config-format.md for format docs
+# See: .agents/skills/static-analysis/references/codacy-cli.md for format docs
 
 exclude_paths:
   - "target/**"

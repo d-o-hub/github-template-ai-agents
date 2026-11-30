@@ -344,3 +344,35 @@ review the live GitHub queue without closing impactful work.
   freshness validator.
 - These observations are separate from Round 12's static results. No measured
   token/cost improvement, discovery accuracy, or general benchmark is claimed.
+
+---
+
+# GOAP STATE: Maintainer Audit Remediation (Round 13 — 2026-11-30)
+
+## Goal
+
+Execute the maintainer-audit remediation batch in parallel agents with strict
+file ownership. This agent owns documentation and inventory alignment; live
+branch protection (`.github/main-branch-protection.json`) is out of scope and
+already updated.
+
+## Current reality
+
+- Skills: **53** canonical directories under `.agents/skills/` (Round 12
+  recorded 54; the ADR-038 distillation folds executed in #1132 absorbed
+  `codacy` → `static-analysis`, `docs-hook` → `learn`, and
+  `document-rendering-and-locators` → `reader-ui-ux`).
+- Root `AGENTS.md`: **199 lines** (cap `MAX_LINES_AGENTS_MD=200`).
+- Completed rounds recorded in this file: 3, 4, 5, 6, 7, 8, 9, and 12, plus the
+  paired behavioral spot checks that followed Round 12. Round 11 is recorded as
+  ADR-042; rounds before 3 predate this log.
+- Template version: 0.2.16 (2026-10-20); post-0.2.16 work is backfilled under
+  `[Unreleased]` in `.template/CHANGELOG-TEMPLATE.md`.
+
+## Status
+
+**IN PROGRESS** on branch `ci/harness-trigger-scope` (merged with
+`origin/main`). Parallel agents own disjoint file sets; coordination contracts
+fix the `scripts/lib/validate_metrics.py` CLI, the new label set, the
+commitlint rules suite, and the unified `.yamllint.yml` authority. Changes stay
+uncommitted in the working tree; no commit, push, or PR without authorization.

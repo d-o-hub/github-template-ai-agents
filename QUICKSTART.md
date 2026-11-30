@@ -94,35 +94,45 @@ choices, not instructions to delete current maintainer artifacts here.
 
 ## Configure for Your Project
 
-Edit `AGENTS.md` to add your project details:
+Edit `AGENTS.md` for your product. Its current layout is a Named Constants
+block, a Process modes table, Behavioral Defaults, and a Working Agreement,
+followed by operational sections (Setup, Version Management, Quality Gate,
+Code Style, PR & Commit Instructions, Skills). Work through them in this order:
 
-### 1. Update Project Overview
+### 1. Choose a Process Mode
 
-```markdown
-## Project Overview
+The **Process modes** table and the statement above it currently say this
+repository uses `Full (template maintainer)` policy. Select Minimal or
+Standard (both default to Light) and rewrite both for your product. The
+Metrics & Post-Task Protocol section is explicitly Full-only; Light adopters
+skip it rather than inheriting telemetry.
 
-<!-- Replace this section -->
-This is a [language] project that [does what].
-Primary stack: [frameworks, libraries, tools]
-```
+### 2. Set Named Constants
 
-### 2. Update Setup Commands
+The `bash` **Named Constants** block documents the template's limits:
+file-size caps, retry and polling settings, and git/PR length limits. The
+three file-size caps (`MAX_LINES_PER_SOURCE_FILE`, `MAX_LINES_PER_SKILL_MD`,
+`MAX_LINES_AGENTS_MD`) are read by `./scripts/loc_gate.sh` from this block or
+`.agents/config.sh`, and `MAX_COMMIT_SUBJECT_LENGTH` mirrors the
+`header-max-length` enforced by `commitlint.config.cjs`. Keep the constants
+your product actually enforces, adjust the values to your stack, and delete
+entries no tool reads — an unconsumed constant drifts instead of documenting.
 
-````markdown
-## Setup
+### 3. Keep the Behavioral Defaults and Working Agreement
 
-```bash
-# Example only: a pnpm product with these scripts defined
-pnpm install --frozen-lockfile
-pnpm dev
-pnpm lint
-pnpm typecheck
-pnpm test
-```
-````
+**Behavioral Defaults** (act autonomously within scope; no commit, push, PR,
+or merge without user intent) and the **Working Agreement** (investigate
+before editing; smallest complete change; never weaken a check; verify, then
+report) are mode-independent guardrails. Keep them and trim only
+maintainer-specific sentences (Full's pre-existing-issue remediation policy,
+consumed-metadata triage rules) that do not apply to your product.
 
-Replace the example with commands verified for your product. Do not pipe
-alternative package-manager or language commands together.
+### 4. Replace Template Commands
+
+Replace the `## Setup` block's template commands (`./scripts/bootstrap.sh`,
+`./scripts/doctor.sh`, `./bin/agent-toolkit`) with commands verified for
+your product. Do not pipe alternative package-manager or language commands
+together.
 
 The supplied `ci.yml` is an example multi-language/template suite: it also runs
 template schema/content checks, root Python tests, skill tests, and BATS. Node
@@ -141,9 +151,10 @@ only its cleanup workflow does not disable production. Preserve/replace the
 required-job aggregation check when dropping those steps. See
 [Adoption Profiles](agents-docs/ADOPTION_PROFILES.md#optional-maintainer-automation).
 
-### 3. Add Language-Specific Style
+### 5. Add Language-Specific Style
 
-Choose and customize rules for the product's actual toolchain:
+Replace the generic bullets in `AGENTS.md`'s `## Code Style` section with rules
+your product's toolchain actually enforces:
 
 ```markdown
 <!--
@@ -186,7 +197,8 @@ opencode "Review the project structure"
 
 These prompts check tool discovery and context, not application correctness or
 skill effectiveness. Optional packs are adoption suggestions, distinct from
-the eight default-unlinked Claude/Qwen skills; see
+the six default-unlinked Claude/Qwen skills (see `scripts/lib/optional_skills.sh`);
+see
 [link policy and pruning](agents-docs/ADOPTION_PROFILES.md#default-unlinked-skills-are-a-separate-mechanism).
 Pruning also requires the curated `AGENTS.md` inventory and all affected
 generators, not just recreating skill links.

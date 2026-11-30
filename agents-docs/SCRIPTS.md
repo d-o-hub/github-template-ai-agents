@@ -32,7 +32,7 @@
 | `check-adr-compliance.sh` | Verify ADRs are registered in `plans/_status.json` and match project patterns | `./scripts/check-adr-compliance.sh` |
 | `check-invariants.sh` | Validate `plans/invariants.json` schema and verify every file-based sensor resolves | `./scripts/check-invariants.sh` |
 | `check-plan-numbering.sh` | Verify `plans/` numbering stays consistent and reports the next free plan/ADR id | `./scripts/check-plan-numbering.sh` |
-| `check-skill-overlap.sh` | Keyless Tier-2 inter-skill similarity (5-gram Jaccard over `SKILL.md` bodies); `--strict` gates | `./scripts/check-skill-overlap.sh [--strict]` |
+| `check-skill-overlap.sh` | Keyless Tier-2 inter-skill similarity (5-gram Jaccard over `SKILL.md` bodies); `--strict` gates; *(manual-only)* | `./scripts/check-skill-overlap.sh [--strict]` |
 | `verify-commands.sh` | Categorize every command reported by `discover-commands.sh`; fails closed when the discoverer is missing, fails, or yields nothing to verify (`--quick` stays advisory) | `./scripts/verify-commands.sh [--force\|--json\|--quick\|--silent]` |
 | `discover-commands.sh` | Extract every command from every agent config into one JSON inventory (single awk pass) | `./scripts/discover-commands.sh [-o file] [-f json]` |
 | `eval-skills.sh` | Static schema + input-fixture audit of `evals/evals.json`; standalone — the gate's eval path is `run-evals.py` (`bin/agent-toolkit eval`) | `./scripts/eval-skills.sh` |
@@ -55,11 +55,11 @@
 |--------|---------|-------|
 | `ai-commit.sh` | Build a valid conventional commit message for an agent | `./scripts/ai-commit.sh --type <type> [--scope <scope>] --subject <subject>` |
 | `validate-commit-message.sh` | Validate a commit message file against commitlint | `./scripts/validate-commit-message.sh <commit-msg-file>` |
-| `normalize-metrics-timestamps.sh` | Normalize `.agents/metrics/*.jsonl` timestamps to `YYYY-MM-DDTHH:MM:SSZ` | `./scripts/normalize-metrics-timestamps.sh` |
+| `normalize-metrics-timestamps.sh` | Normalize `.agents/metrics/*.jsonl` timestamps to `YYYY-MM-DDTHH:MM:SSZ`; *(manual-only)* | `./scripts/normalize-metrics-timestamps.sh` |
 | `propagate-version.sh` | Propagate `VERSION` to every file that references it (general-purpose; see `agents-docs/TEMPLATE_VERSIONING.md`) | `./scripts/propagate-version.sh` |
 | `bump_patch_version.sh` | Bump the patch version and append a changelog entry (general-purpose consumer utility — **do not run in this repo**, see `TEMPLATE_VERSIONING.md`) | `./scripts/bump_patch_version.sh` |
 | `commit-msg-hook.sh` | Git `commit-msg` hook; enforces commitlint | Installed by `bootstrap.sh` |
-| `pre-commit-hook.sh` | Pre-commit hook template (legacy; `.githooks/` is active) | Via `bootstrap.sh` |
+| `pre-commit-hook.sh` | Pre-commit hook implementation; `.githooks/pre-commit` delegates here so the logic stays linted with other sources | Installed by `bootstrap.sh` (via `core.hooksPath=.githooks`) |
 | `post-commit-docs-sync.sh` | Post-commit hook that regenerates changed docs for the `learn` skill's git-hook trigger mode | Run manually, or copy into `.githooks/post-commit` (not installed by `bootstrap.sh`) |
 | `sha-pin-actions.sh` | SHA-pin GitHub Actions across workflow files | `./scripts/sha-pin-actions.sh [workflow-file]` |
 
@@ -75,7 +75,7 @@
 | `update-agents-registry.sh` | Update `agents-docs/AGENTS_REGISTRY.md` | `./scripts/update-agents-registry.sh` |
 | `docs-sync.sh` | List changed markdown files (not an actual sync) | `./scripts/docs-sync.sh` |
 | `analyze-codebase.sh` | Autonomous codebase analysis and self-learning | `./scripts/analyze-codebase.sh` |
-| `archive-stale-plans.sh` | Archive stale progress updates under `plans/` | `./scripts/archive-stale-plans.sh` |
+| `archive-stale-plans.sh` | Archive stale progress updates under `plans/`; *(manual-only)* | `./scripts/archive-stale-plans.sh` |
 
 ## Workflow, Metrics and Advanced Scripts
 
@@ -88,8 +88,8 @@
 | `gh-labels-creator.sh` | Create GitHub labels | `./scripts/gh-labels-creator.sh --ci` |
 | `run_act_local.sh` | Optional local GitHub Actions rehearsal via `act` (never blocks the gate) | `./scripts/run_act_local.sh` |
 | `log-metric.sh` | Append a task metric entry to the correct per-agent metrics file | `./scripts/log-metric.sh '<json>'` |
-| `append-abstention-metric.sh` | Record an agentic-abstention event (agent, task, reason, step) | `./scripts/append-abstention-metric.sh <agent> <task> <reason> <step> <signals>` |
-| `benchmark-command-verify.sh` | Benchmark the command verification system | `./scripts/benchmark-command-verify.sh` |
+| `append-abstention-metric.sh` | Record an agentic-abstention event (agent, task, reason, step); *(manual-only)* | `./scripts/append-abstention-metric.sh <agent> <task> <reason> <step> <signals>` |
+| `benchmark-command-verify.sh` | Benchmark the command verification system; *(manual-only)* | `./scripts/benchmark-command-verify.sh` |
 
 ## Shared Library
 
@@ -115,24 +115,11 @@
 
 ## Environment Variables
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `SKIP_TESTS` | `false` | Skip BATS test execution |
-| `SKIP_LINT` | `false` | Skip linting checks |
-| `SKIP_LINKS` | `false` | Skip link validation |
-| `SKIP_GLOBAL_HOOKS_CHECK` | `false` | Skip git hooks validation |
-| `QUALITY_GATE_STRICT_SKIPS` | `false` | Treat any recorded skip as a failure (CI sets this) |
-| `MAX_SKILL_LINES` | `250` | Max lines per SKILL.md |
-| `CI_STATUS_MAX_AGE_SECONDS` | `86400` | Max accepted age for `.github/ci-status/ci-status.json` `last_run` before freshness check fails |
-| `CI_STATUS_BRANCH` | `main` | Branch used by `check_ci_status_freshness.sh` for optional `gh run list` comparison |
-| `CI_STATUS_RUN_LIMIT` | `5` | Number of recent workflow runs fetched by `check_ci_status_freshness.sh` when `gh` is authenticated |
-| `CI_STATUS_PATH` | `.github/ci-status/ci-status.json` | Artifact `check_ci_status_freshness.sh` validates; lets a test point it at a fixture |
-| `CI_STATUS_GH_RUNS_JSON` | *(unset)* | Inject the `gh run list` payload instead of fetching it; keeps the parity check testable without a live repository |
-| `SECRETLINT_VERSION` | `14.1.0` | Pinned secretlint release `secretlint_gate.sh` runs via `npx` |
-| `SECRETLINT_TIMEOUT_SECONDS` | `600` | Bound on the secretlint run where `timeout` exists, so a stalled npm fetch cannot hang the gate |
-| `SKIP_SECRETLINT` | `false` | Skip the secretlint gate when `npx` is unavailable (a missing `npx` otherwise fails the gate) |
-| `CI_STATUS_ALLOWED_SKIPS` | *(empty)* | Allowlist of job ids whose skip `update-ci-status.py` tolerates; empty means a skipped required job yields `unknown`. Set via the repository variable of the same name |
-| `CI_STATUS_TIMESTAMP` | *(run time)* | ISO-8601 run completion time written as `last_run`; used when backfilling artifact provenance |
+The complete environment-variable reference — defaults, readers, and effects
+— lives in [`ENVIRONMENT_VARIABLES.md`](ENVIRONMENT_VARIABLES.md). It is the
+single source; this file does not duplicate the table. *(manual-only)* markers
+above mean the script is not wired into the quality gate, CI workflows, or git
+hooks and must be invoked by hand.
 
 ## Exit Codes
 

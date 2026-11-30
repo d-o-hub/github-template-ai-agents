@@ -7,6 +7,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- pinned do-harness sensor contract adopted by CI as the harness evidence
+  channel (#1145).
+- executable-invariants registry `plans/invariants.json` with canonical
+  checker `scripts/check-invariants.sh`, integrated into the ADR compliance
+  gate (#1039).
+- opt-in paired behavioral evaluation runner (`scripts/behavioral-eval.py`)
+  with a versioned adapter contract, redacted machine-readable artifacts, a
+  `workflow_dispatch`-only workflow, and an explicit reviewed
+  baseline-blessing path. Default quality gates remain offline and
+  credential-free (#1073).
+
+### Changed
+
+- harness trigger scoping: the sensor-contract run fires on contract changes
+  only instead of every push (#1147).
+- skill consolidation continued per the audit distillation: `codacy`,
+  `docs-hook`, and document-rendering-and-locators folded into their
+  successors (#1132); migration-refactoring references consolidated into one
+  catalog (#1133); git-github-workflow sources split under the 500-line cap
+  (#1135).
+- web-doc-resolver extracted from the skill into `tools/` as a standalone
+  application; research scripts call the resolver CLI entrypoint instead of
+  the library module (#1126, #1136).
+
+### Fixed
+
+- template gates made deterministic and bounded (#1143).
+- dependabot gate fixes: dependency-bot PRs unblocked from template-side
+  gates (#1138) and auto-merge allowed to run once checks finish (#1140).
+- workflow version-pin tests now recognise the codeql-action `v4.39.1` and
+  actionlint `v1.80.6` SHAs pinned by the Dependabot bump in #1065, which had
+  left `main` with two false test failures.
+
 ## [0.2.16] - 2026-10-20
 
 ### Added

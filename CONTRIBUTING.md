@@ -65,13 +65,13 @@ Do not open a skill PR without completing both steps.
 ### 2. Create a Feature Branch
 
 ```bash
-git checkout -b feature/your-feature-name
+git checkout -b feat/your-feature-name
 # or
 git checkout -b fix/issue-123-bug-description
 ```
 
 **Branch naming conventions:**
-- `feature/description` - New features
+- `feat/description` - New features
 - `fix/description` - Bug fixes
 - `docs/description` - Documentation updates
 - `refactor/description` - Code refactoring
@@ -96,7 +96,7 @@ git checkout -b fix/issue-123-bug-description
 Use [Conventional Commits](https://www.conventionalcommits.org/) format. **Note: Conventional Commits are enforced via CI.**
 
 ```text
-type(scope): Brief description (50 chars max)
+type(scope): Brief description (150 chars max)
 
 - Why this change was necessary
 - What problem it solves
@@ -140,16 +140,20 @@ Updated to checkout@v4 and setup-python@v5 for reliability.
 SKIP_TESTS=true ./scripts/quality_gate.sh
 ```
 
-**Quality gate checks:**
-- ✓ Skill symlinks intact
-- ✓ Shell scripts pass ShellCheck
+**Quality gate checks** (the full list lives in `agents-docs/SCRIPTS.md`):
+- ✓ Skill symlinks and SKILL.md format
+- ✓ Shell scripts pass ShellCheck (severity=error)
 - ✓ Markdown passes markdownlint
-- ✓ YAML syntax valid
+- ✓ GitHub Actions pinned to commit SHAs; workflow script blocks validated
+- ✓ Reference links resolve inside the repository
+- ✓ ADR, plan-numbering, lesson-record, and skill-table consistency
+- ✓ File-size (LOC) limits
+- ✓ Secret scan (secretlint)
 - ✓ Tests pass (if not skipped)
 
 ### 6. Submit a Pull Request
 
-1. Push your branch: `git push origin feature/your-feature`
+1. Push your branch: `git push origin feat/your-feature`
 2. Open a PR on GitHub
 3. Fill out the PR template
 4. Link related issues (e.g., `Fixes #123`)
@@ -248,7 +252,7 @@ SKIP_TESTS=true ./scripts/quality_gate.sh   # Skip tests
 **When updating documentation:**
 - Keep `AGENTS.md` under 200 lines (use progressive disclosure)
 - Put detailed content in `agents-docs/`
-- Update `CHANGELOG.md` for user-facing changes
+- Record template changes in [`.template/CHANGELOG-TEMPLATE.md`](.template/CHANGELOG-TEMPLATE.md); `CHANGELOG.md` is the adopting product's changelog
 - Update `README.md` for feature additions
 
 **Documentation structure:**
