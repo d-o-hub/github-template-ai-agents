@@ -13,19 +13,37 @@ name: Harness Sensors
 #
 # yamllint disable-line rule:truthy
 on:
+  # The commands the contract names are already exercised by `CI`, so running
+  # this on every push pays for a 6 MB download to re-learn what `CI` just
+  # proved. It runs when the contract itself changes, on demand, and weekly to
+  # catch the rot only a calendar reveals: a pinned release that disappears, a
+  # digest that no longer matches, or a linter pin that stops resolving.
   push:
     branches:
       - main
       - develop
       - "release/**"
+    paths:
+      - "do-harness.toml"
+      - ".github/workflows/harness.yml"
   pull_request:
     branches:
       - main
       - develop
+    paths:
+      - "do-harness.toml"
+      - ".github/workflows/harness.yml"
+  schedule:
+    # Mondays 06:17 UTC, offset off the hour so it does not stack onto the other
+    # scheduled workflows that fire at :00.
+    - cron: "17 6 * * 1"
   workflow_dispatch:
 
 permissions:
   contents: read
+  # Needed only by the scheduled drift report below. Scoped here rather than at
+  # the job level because the workflow deliberately has a single job.
+  issues: write
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -108,3 +126,67 @@ jobs:
           path: .cache/do-harness/
           if-no-files-found: warn
           retention-days: 7
+
+      # A weekly check that fails silently is decoration. The scheduled run is
+      # the only signal that the pinned release or the linter pins have rotted,
+      # and a red run in the Actions tab is seen by nobody. The other
+      # drift-detection crons here (audit-actions, track-gitleaks-release) file
+      # one idempotent issue instead, and this follows them.
+      #
+      # Scoped to `schedule` on purpose: a failure on a pull request or a push
+      # is already visible on the change that caused it, and filing an issue
+      # for every red PR would be noise.
+      - name: File a drift issue when the weekly check fails
+        if: failure() && github.event_name == 'schedule'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3  # v9.0.0
+        with:
+          script: |
+            const title = 'ci: harness sensor contract drift detected';
+            const runUrl = `${context.serverUrl}/${context.repo.owner}/` +
+              `${context.repo.repo}/actions/runs/${context.runId}`;
+            const body = [
+              '## Harness sensor contract drift',
+              '',
+              'The weekly `Harness Sensors` run failed.',
+              '',
+              'This workflow pins three things that can rot without any change to',
+              'this repository: the do-harness release tag, its SHA-256 digest, and',
+              'the linter versions the sensors invoke. The schedule exists to notice',
+              'that, instead of leaving it for whoever next edits `do-harness.toml`.',
+              '',
+              `Failing run: ${runUrl}`,
+              '',
+              'Reproduce locally with:',
+              '',
+              '```bash',
+              'do-harness verify --set verification --output .cache/do-harness/evidence.json',
+              '```',
+              '',
+              'Then re-pin `DO_HARNESS_TAG`/`DO_HARNESS_SHA256` (both, together) or the',
+              'linter versions, whichever no longer resolves.',
+            ].join('\n');
+
+            const { data: issues } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+            });
+            const existing = issues.find((i) => i.title === title);
+            if (existing) {
+              await github.rest.issues.update({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: existing.number,
+                body,
+              });
+              console.log(`Updated existing issue #${existing.number}`);
+            } else {
+              const { data: created } = await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title,
+                body,
+                labels: ['ci'],
+              });
+              console.log(`Created issue #${created.number}`);
+            }

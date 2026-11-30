@@ -69,6 +69,15 @@ workflow is deliberately **not** part of the `CI Success` aggregate: the harness
 developer loop, and `CI` remains the required gate. Promoting it is a separate decision
 that needs the contract to be stable first.
 
+It also does not run on every push. The sensors name the same commands `CI` already runs,
+so a run per push would buy a 6 MB download to re-learn what `CI` just proved. It fires
+when `do-harness.toml` or the workflow itself changes, on `workflow_dispatch`, and weekly
+on a cron — the calendar run exists because only time reveals a pinned release that
+disappeared, a digest that stopped matching, or a linter pin that no longer resolves.
+A failed weekly run files one idempotent issue instead of only going red in the Actions
+tab, which nobody watches; that is the same pattern `audit-actions.yml` and
+`track-gitleaks-release.yml` use for their own drift checks.
+
 Four signal sets exist: `feedback` (fast, the edit loop), `verification` (repository
 contracts: workflows, links, ADRs, CLI parity), and `main` / `release` (everything,
 including `pytest` and BATS). `--changed` narrows a set to sensors whose `when-changed`

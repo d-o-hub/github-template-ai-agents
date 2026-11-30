@@ -225,11 +225,17 @@ jobs:
         if: hashFiles('requirements.txt') != ''
 
       - name: Install dependencies (Python skills and tools)
+        # Wheel-only, same convention as the root test dependencies below.
+        # A plain install resolves `lxml>=4.9.4` (via ddgs) to an sdist whenever
+        # a release lands before its wheels do -- as lxml 6.2.1 did on
+        # 2026-11-29, minutes before this step ran -- and the build then dies on
+        # the runner's missing libxml2/libxslt headers. Every package in these
+        # manifests publishes wheels.
         run: |
           for dir in .agents/skills/*/ tools/*/; do
             if [ -f "$dir/requirements.txt" ]; then
               echo "Installing dependencies for $dir..."
-              pip install -r "$dir/requirements.txt"
+              pip install --only-binary=:all: -r "$dir/requirements.txt"
             fi
           done
         if: hashFiles('.agents/skills/*/requirements.txt') != '' || hashFiles('tools/*/requirements.txt') != ''
