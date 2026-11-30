@@ -1,13 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$REPO_ROOT"
+
 TMP_DIR=$(mktemp -d)
 trap 'rm -rf "$TMP_DIR"' EXIT
 
 printf "Verifying commitlint configuration syntax...\n"
 
-# Since we don't have node_modules or a local commitlint setup easily testable without npm install,
-# and we want to avoid environment changes, we'll do a basic JS syntax check on the config file.
+# We don't have node_modules or a local commitlint setup easily testable
+# without npm install, and we want to avoid environment changes, so we do:
+# 1. A basic JS syntax check on the config file (node --check).
+# 2. Consistency greps against AGENTS.md.
+# 3. Verdict cases that load the real config in node and evaluate its
+#    ignores/rules against representative messages (see below).
 
 if command -v node >/dev/null; then
     node --check commitlint.config.cjs
@@ -75,6 +82,93 @@ if grep -q "ignores" "$CONFIG_FILE"; then
 else
     printf "✗ Error: commitlint ignores rule missing for dependabot commits\n" >&2
     exit 1
+fi
+
+# Verdict cases: load the real config in node and evaluate its ignores and
+# scope-empty rule against representative messages. Without a local
+# commitlint install this exercises the actual config predicates; a missing
+# or weakened rule makes the expected verdict flip and fails here.
+printf "Checking commitlint verdicts on representative messages...\n"
+if command -v node >/dev/null; then
+    if node - <<'EOF'
+const cfg = require('./commitlint.config.cjs');
+
+const isIgnored = (msg) => (cfg.ignores || []).some((fn) => {
+  try {
+    return fn(msg);
+  } catch {
+    return false;
+  }
+});
+
+// Minimal conventional-header reading: enough to derive the scope for the
+// simple subjects below. Returns null when the header is not conventional
+// (an emoji prefix never matches), '' for a present-but-empty scope.
+const scopeOf = (header) => {
+  const m = /^\w+(?:\(([^)]*)\))?!?:\s/.exec(header);
+  if (m === null) return null;
+  return m[1] === undefined ? '' : m[1];
+};
+
+const scopeRule = (cfg.rules && cfg.rules['scope-empty']) || [];
+const scopeRequired = scopeRule[0] === 2 && scopeRule[1] === 'never';
+
+const EMOJI = '\u{1F680}';
+const cases = [
+  // Human scopeless subject: must FAIL (scope-empty [2, 'never']).
+  { name: "human scopeless 'fix: x' FAILS", msg: 'fix: x\n', want: 'FAIL' },
+  // Human emoji prefix without bot markers: must FAIL (bot-only exemption).
+  {
+    name: 'human emoji prefix FAILS',
+    msg: `${EMOJI} feat(scope): x\n`,
+    want: 'FAIL',
+  },
+  // Human emoji + human co-author trailer: still no [bot] marker, must FAIL.
+  {
+    name: 'human emoji + human co-author FAILS',
+    msg: `${EMOJI} feat(scope): x\n\nCo-authored-by: Bob <bob@example.com>\n`,
+    want: 'FAIL',
+  },
+  // Bot-authored emoji (Co-authored-by trailer ending in [bot]): ignored, PASSes.
+  {
+    name: 'bot emoji via [bot] co-author PASSes',
+    msg: `${EMOJI} feat(scope): x\n\nCo-authored-by: copilot[bot] <1067927+copilot@users.noreply.github.com>\n`,
+    want: 'PASS',
+  },
+  // Bot-authored emoji (dependabot sign-off): ignored, PASSes.
+  {
+    name: 'bot emoji via dependabot sign-off PASSes',
+    msg: `${EMOJI} chore(deps): x\n\nSigned-off-by: dependabot[bot] <support@github.com>\n`,
+    want: 'PASS',
+  },
+  // Scoped human subject: must PASS.
+  { name: "scoped human 'fix(ci): x' PASSes", msg: 'fix(ci): x\n', want: 'PASS' },
+];
+
+let bad = 0;
+for (const c of cases) {
+  const ignored = isIgnored(c.msg);
+  const header = c.msg.split('\n')[0];
+  const scope = scopeOf(header);
+  let verdict = 'PASS';
+  if (!ignored) {
+    if (scope === null) verdict = 'FAIL';
+    else if (scope === '' && scopeRequired) verdict = 'FAIL';
+  }
+  const ok = verdict === c.want;
+  console.log(`${ok ? '  ✓' : '  ✗'} ${c.name}: got ${verdict}`);
+  if (!ok) bad += 1;
+}
+process.exit(bad > 0 ? 1 : 0);
+EOF
+    then
+        printf "✓ commitlint verdict cases pass\n"
+    else
+        printf "✗ Error: commitlint verdict cases failed\n" >&2
+        exit 1
+    fi
+else
+    printf "node not found, skipping verdict cases.\n"
 fi
 
 exit 0

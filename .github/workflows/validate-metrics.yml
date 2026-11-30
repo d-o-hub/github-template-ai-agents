@@ -15,60 +15,15 @@ permissions:
 jobs:
   validate-metrics:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Validate per-agent metrics entries
-        run: |
-          python3 - <<'EOF'
-          import json, sys, glob, os
-
-          errors = []
-          total_entries = 0
-          metrics_files = glob.glob(".agents/metrics/metrics-*.jsonl")
-          if not metrics_files:
-              print("No per-agent metrics files found (directory empty)")
-              sys.exit(0)
-
-          for metrics_file in sorted(metrics_files):
-              print(f"Checking {metrics_file}...")
-              with open(metrics_file) as f:
-                  for i, line in enumerate(f, 1):
-                      line = line.strip()
-                      if not line:
-                          continue
-                      total_entries += 1
-                      try:
-                          entry = json.loads(line)
-                      except json.JSONDecodeError as e:
-                          errors.append(f"{metrics_file} line {i}: invalid JSON: {e}")
-                          continue
-
-                      # Required fields for all entries
-                      for field in ("timestamp", "agent", "task"):
-                          if field not in entry:
-                              errors.append(f"{metrics_file} line {i}: missing required field '{field}'")
-
-                      # Abstention-specific validation
-                      if entry.get("abstained") is True:
-                          for field in ("abstention_reason", "stopped_at_step", "infeasibility_signals"):
-                              if field not in entry:
-                                  errors.append(f"{metrics_file} line {i}: abstained=true requires field '{field}'")
-                          if "stopped_at_step" in entry:
-                              if not isinstance(entry["stopped_at_step"], int) or entry["stopped_at_step"] < 0:
-                                  errors.append(f"{metrics_file} line {i}: stopped_at_step must be integer >= 0")
-                          if "infeasibility_signals" in entry:
-                              if not isinstance(entry["infeasibility_signals"], list):
-                                  errors.append(f"{metrics_file} line {i}: infeasibility_signals must be an array")
-
-          if errors:
-              print("metrics validation FAILED:")
-              for e in errors:
-                  print(f"  {e}")
-              sys.exit(1)
-          else:
-              print(f"metrics validation PASSED ({total_entries} entries across {len(metrics_files)} files)")
-          EOF
+        # Single validation authority, shared with the local quality gate
+        # (scripts/quality_gate.sh): scripts/lib/validate_metrics.py, so CI
+        # and local verdicts cannot drift apart.
+        run: python3 scripts/lib/validate_metrics.py .agents/metrics
 
       - name: Report abstention summary
         if: always()
