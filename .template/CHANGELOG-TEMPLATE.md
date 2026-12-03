@@ -24,6 +24,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - harness trigger scoping: the sensor-contract run fires on contract changes
   only instead of every push (#1147).
+- harness pin bumped from `v0.6.0` to `v0.7.0` (no breaking changes upstream)
+  (#1154).
+- wave-1 CI lessons distilled into the skills: Codacy counts each new Rust
+  `unsafe` expression even under a module-level `allow(unsafe_code)`, and
+  parallel atomic PRs are checked for shared paths before they are opened
+  (#1155).
 - skill consolidation continued per the audit distillation: `codacy`,
   `docs-hook`, and document-rendering-and-locators folded into their
   successors (#1132); migration-refactoring references consolidated into one
@@ -32,6 +38,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - web-doc-resolver extracted from the skill into `tools/` as a standalone
   application; research scripts call the resolver CLI entrypoint instead of
   the library module (#1126, #1136).
+
+### Removed
+
+- deprecated `dynamic-catalog.sh` shim deleted; the canonical generator
+  `scripts/generate-skill-catalog.sh` is the only catalog entry point (#1156).
 
 ### Fixed
 

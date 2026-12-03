@@ -1,6 +1,6 @@
 ---
 name: git-github-workflow
-version: "0.3.0"
+version: "0.4.0"
 description: >-
   Orchestrates the full git-to-merge lifecycle: validate → commit → check issues → create PR → monitor ALL GitHub Actions
   (including pre-existing failures) → fix via swarm/web research → merge with strategy selection → post-merge validate. Use this
@@ -55,6 +55,7 @@ Orchestrates complete code submission as a state machine with **swarm agent coor
 - Create comprehensive PR with commit summary and context
 - Link related issues in PR body
 - Auto-detect existing PR for the branch
+- Before opening a batch of parallel atomic PRs, compare `git diff --name-only main...<branch>` across the branches: independently mergeable PRs that touch the same file (e.g. each appending to `CHANGELOG.md` or the same test module) still conflict after the first merge, forcing a rebase and a full CI re-run. Sequence PRs on shared paths or combine inseparable changes into one PR.
 
 ### Phase 4: MONITOR ALL ACTIONS (Agent: monitor-agent)
 
@@ -73,7 +74,7 @@ Orchestrates complete code submission as a state machine with **swarm agent coor
 ### Phase 5: ISSUE RESOLUTION (Agent: fix-agent) [Conditional]
 
 If ANY check fails:
-- Trigger web research (web-search-researcher + doc-resolver)
+- Trigger web research: web-search-researcher → query failure → do-web-doc-resolver → official docs → apply fix → re-run checks (default max 3 retries)
 - Use available skills to fix issues
 - Re-run checks after fixes
 - Retry up to N times (configurable)
@@ -179,10 +180,6 @@ bash .agents/skills/git-github-workflow/run.sh --validate-main-only
 If pre-existing failures found: document → web research → apply fix → re-run checks → merge only when ALL green.
 
 **NON-STRICT (`--no-strict-validation`):** Distinguishes pre-existing vs new issues. New failures block merge; only pre-existing can merge. Reports all issues clearly.
-
-## Web Research Integration
-
-On ANY failure: launch web-search-researcher → query failure → do-web-doc-resolver → get official docs → apply fix → re-run checks → retry (default max 3).
 
 ## Post-Merge Validation
 

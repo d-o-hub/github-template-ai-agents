@@ -68,9 +68,9 @@ env:
   # https://github.com/d-o-hub/do-harness tracks `main`, which would contradict
   # this repository's rule that every executed dependency is pinned. A release
   # tag plus a SHA-256 digest is the equivalent guarantee for a binary.
-  DO_HARNESS_TAG: v0.6.0
-  DO_HARNESS_ASSET: do-harness-v0.6.0-x86_64-unknown-linux-musl.tar.gz
-  DO_HARNESS_SHA256: 61a66d0936f6dd2dce8536eadcf345d791e4a93d1e8c7de29e950b8ad04838e9
+  DO_HARNESS_TAG: v0.7.0
+  DO_HARNESS_ASSET: do-harness-v0.7.0-x86_64-unknown-linux-musl.tar.gz
+  DO_HARNESS_SHA256: f38d51147a1e0311df3f422b54f9191e251e92b10f05a959d9c39d9442191798
 
 jobs:
   contract:
