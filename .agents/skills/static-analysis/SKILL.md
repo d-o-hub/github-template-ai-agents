@@ -1,12 +1,12 @@
 ---
 name: static-analysis
-version: 1.1.0
+version: 1.2.0
 category: code-quality
 description: Triage and fix static analysis findings across any programming language, including Codacy local analysis and Codacy Cloud queries. Use this skill when running linters (ruff, eslint, clippy, shellcheck), running the Codacy Analysis CLI on staged or PR-scoped changes, or querying Codacy Cloud for remote issues, security findings, and PR results — even if they just say "run the linter", "fix the lint warnings", or "triage the Codacy findings". Trigger on "lint", "static analysis", "triage warnings", "fix findings". Not for code-review-assistant, security-code-auditor.
 license: MIT
 metadata:
   author: opencode
-  lastUpdated: "2026-11-25"
+  lastUpdated: "2026-12-02"
 ---
 
 # Static Analysis & Linter Triage
@@ -110,6 +110,7 @@ codacy-analysis analyze --staged --output-format json | jq '[.issues[] | select(
 The Codacy CLI reference (absorbed from codacy, per ADR-038) covers cloud queries: repository reanalysis, issue and security-finding lists, PR summaries with quality gate and coverage deltas, pattern enable/disable, and config import.
 
 - **Read PR Comments**: Codacy posts findings as PR comments. Treat these as blocking if they are categorized as "Issues".
+- **Rust `unsafe` findings count each expression**: Codacy's security pattern reports every new `unsafe` usage as a high-severity finding, even inside a test module already carrying `#![allow(unsafe_code)]` — a module-level allow is not a waiver. Avoid introducing `unsafe` for test boilerplate; prefer existing `SAFETY`-commented blocks. Fetch the exact findings from the check run with `gh api repos/{owner}/{repo}/check-runs/<id>/annotations`.
 - **Triage via CLI**: fetch PR data and ignore false positives with the Cloud CLI; CLI ignores require the numeric `resultDataId`, never the issue `hash`.
 - **Cloud data lags HEAD**: issue lists, coverage, and findings reflect the last analyzed commit; configuration changes apply only after reanalysis (`--reanalyze-and-wait`).
 - **Configuration**: check the repo's Codacy YAML config for project-specific rules; local config reaches the cloud only through the documented import flow.

@@ -83,8 +83,7 @@ This scans `.agents/skills/` and regenerates the skill registry with:
 - Skill names and full descriptions (1024-char budget, `Not for` guards retained)
 - Categories, with a per-category index
 
-Regenerate after adding, renaming, or removing a skill. The previous
-`dynamic-catalog.sh` entry point is a deprecated shim that delegates here.
+Regenerate after adding, renaming, or removing a skill.
 
 ## Skill Selection Examples
 
