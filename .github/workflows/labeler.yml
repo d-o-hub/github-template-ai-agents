@@ -3,7 +3,7 @@
 name: Pull Request Labeler
 
 on:  # yamllint disable-line rule:truthy
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened]
 
 permissions:
@@ -12,6 +12,11 @@ permissions:
 
 jobs:
   labeler:
+    # `pull_request` replaces the default-blocked `pull_request_target` trigger
+    # (official guidance: avoid the privileged trigger when it is not needed).
+    # Fork PRs get a read-only GITHUB_TOKEN, so they cannot be labeled; skip
+    # them explicitly rather than failing the workflow with a 403.
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
