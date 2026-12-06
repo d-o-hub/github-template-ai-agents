@@ -145,7 +145,7 @@ about the allowlist.
 | Script | Role |
 |--------|------|
 | `scripts/update-ci-status.py` | Producer: derives the artifact and `ci-summary.md`; `--check` is the fail-closed gate |
-| `scripts/persist-ci-status.sh` | Commits the artifacts and opens the automerge PR |
+| `scripts/persist-ci-status.sh` | Commits the artifacts, opens the automerge PR, and publishes the required `CI Success` status for a validated artifact |
 | `scripts/check_ci_status_freshness.sh` | Consumer: schema, coherence, freshness, and `gh run list` parity |
 | `scripts/cleanup-ci-status-prs.sh` | Janitor: closes stale Actions bot PRs; `--dry-run` uses the identical selector without mutation |
 
@@ -154,6 +154,24 @@ non-`passing` `status` is only a **warning** — the validator checks honesty, n
 greenness. The run list it compares against is injectable via
 `CI_STATUS_GH_RUNS_JSON`, and the artifact under test via `CI_STATUS_PATH`, so
 the parity branch is covered by a deterministic test instead of live state.
+
+### Artifact PR certification
+
+Artifact PRs are created with `GITHUB_TOKEN`, so GitHub suppresses their
+`pull_request` workflows. The main ruleset still requires `CI Success`, which
+means a bot artifact PR cannot receive a check run from a PR-triggered CI run.
+Checks from a manually dispatched run do not help either: GitHub only evaluates
+workflow-job checks for `push`, `pull_request`, `pull_request_review`,
+`pull_request_target`, `deployment`, and `deployment_status` events
+([docs](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks)).
+
+After pushing the artifact branch, `persist-ci-status.sh` therefore publishes a
+`CI Success` commit status on the artifact head SHA. It only does so when the
+generated artifact says `status: passing` and `validated: true`; the status
+`target_url` is the run that produced the artifact. A red main run publishes
+nothing, so the artifact PR stays blocked rather than falsely certified. This
+satisfies the same required context; it is not a ruleset bypass and does not
+need a PAT or GitHub App token.
 
 ### Stale automated PR cleanup
 
@@ -196,6 +214,7 @@ have partially succeeded, so inspect PR and branch state before retrying.
 | `status: unknown` with `unallowed_skips` non-empty | A required job was skipped by its `if:` — `test` no longer is, so this now means `quality-gate` path-filtered both jobs out, or a job was skipped some other way | Confirm the real state with `gh run view`; decide whether the skip is deliberate, then set `CI_STATUS_ALLOWED_SKIPS` |
 | `self-contradictory CI status` from the validator | Artifact hand-edited or produced by a stale producer | Re-run the producer; do not hand-edit the JSON |
 | `CI status is stale` | The persist loop has not converged | See ADR-034; check the automerge PR and the janitor |
+| Artifact PR is `BLOCKED` with no visible checks | The `CI Success` status was not published, or the artifact was non-passing | Inspect the persist step log; a non-passing artifact intentionally publishes nothing. Fix the red run first, then confirm the status on the artifact head SHA. |
 
 ## Rationalizations
 

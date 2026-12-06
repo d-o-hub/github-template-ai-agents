@@ -116,3 +116,34 @@ disproved:
 Precondition reaffirmed and still unmet: do not re-add the required check until
 Codacy demonstrably ingests a bot-authored artifact PR. Re-adding it on 2026-09-28
 without that evidence is what re-blocked the loop.
+
+## Amendment (2026-12-05): publish the required aggregate for artifact PRs
+
+ADR-040 later made `CI Success` the ruleset's required status check
+(10252573, `strict_required_status_checks_policy: true`). Decision 1's
+self-armed auto-merge no longer converged: the artifact PR is created with
+`GITHUB_TOKEN`, GitHub suppresses its `pull_request` workflows, and the PR
+therefore never receives a counted `CI Success`. #1160 sat BLOCKED until the
+missing context was posted by hand.
+
+Decision: after pushing the artifact branch, `persist-ci-status.sh` publishes
+a `CI Success` commit status on the artifact head SHA. It does so only when
+the producer wrote `status: passing` and `validated: true`; the status
+`target_url` is the run that produced the artifact. The `ci-success` job gains
+`statuses: write`. This satisfies the existing required context with the same
+evidence the artifact records; it does not bypass the ruleset, and a red main
+run publishes nothing.
+
+Rejected alternatives:
+
+- A PAT or GitHub App token so the artifact PR triggers normal
+  `pull_request` CI. That adds a long-lived credential and re-runs the full
+  suite on a commit that only changes generated metadata.
+- A ruleset bypass for `ci/ci-status-update`. A bypass removes the required
+  check instead of satisfying it.
+- `gh pr merge --admin`. Explicitly forbidden by the working agreement.
+
+Verification: `tests/test-persist-ci-status.bats` covers the published status,
+the non-validated (no status) case, API failure (warn, persist still
+succeeds), and the unchanged-artifact no-op. The first post-merge main run is
+the live convergence check.
