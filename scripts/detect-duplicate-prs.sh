@@ -17,7 +17,7 @@
 set -euo pipefail
 
 MARKER="<!-- duplicate-pr-guard -->"
-NOISE_REGEX='^(\.jules/|plans/|\.agents/skills/README\.md$)'
+NOISE_REGEX='^(plans/|\.agents/skills/README\.md$)'
 OVERLAP_THRESHOLD=0.7
 DRY_RUN="${DRY_RUN:-false}"
 LABEL="superseded-candidate"
