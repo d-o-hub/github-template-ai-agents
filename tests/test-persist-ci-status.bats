@@ -14,6 +14,8 @@ setup() {
     GIT_LOG="$BATS_TEST_TMPDIR/git.log"
     REAL_GIT="$(command -v git)"
     export GH_LOG GIT_LOG REAL_GIT
+    export CI_STATUS_MERGE_TIMEOUT_SECONDS=0
+    export CI_STATUS_MERGE_POLL_SECONDS=1
 
     mkdir -p "$WORK/.github/ci-status" "$MOCK_BIN"
     : > "$GH_LOG"
@@ -37,7 +39,9 @@ printf '%s\n' "$*" >> "$GH_LOG"
 case "$1 $2" in
     'pr list') ;;
     'pr create') printf 'https://github.com/owner/repo/pull/42\n' ;;
-    'pr edit'|'pr merge') ;;
+    'pr edit') ;;
+    'pr view') printf 'OPEN\t%s\n' "${MOCK_MERGE_STATE:-CLEAN}" ;;
+    'pr merge') ;;
     'api --method')
         if [[ "${MOCK_STATUS_FAIL:-false}" == "true" ]]; then
             printf 'HTTP 403: Resource not accessible by integration\n' >&2
@@ -89,6 +93,16 @@ JSON
     grep -Fq "context=CI Success" "$GH_LOG"
     grep -Fq "target_url=https://example.test/actions/runs/123" "$GH_LOG"
     [[ "$output" == *"Published CI Success status for ${head_sha:0:12}"* ]]
+    [[ "$output" == *"Merged CI status PR #42."* ]]
+
+    # Arm first, satisfy the required status second, merge third. The ordering
+    # is what gives GitHub a completion event to act on.
+    auto_line="$(grep -nFx "pr merge 42 --squash --auto" "$GH_LOG" | cut -d: -f1 | head -1)"
+    status_line="$(grep -nF "api --method POST" "$GH_LOG" | cut -d: -f1 | head -1)"
+    merge_line="$(grep -nFx "pr merge 42 --squash" "$GH_LOG" | cut -d: -f1 | head -1)"
+    [ -n "$auto_line" ] && [ -n "$status_line" ] && [ -n "$merge_line" ]
+    [ "$auto_line" -lt "$status_line" ]
+    [ "$status_line" -lt "$merge_line" ]
 }
 
 @test "non-validated artifact does not publish CI Success" {
@@ -97,7 +111,10 @@ JSON
     run "$SCRIPT"
     [ "$status" -eq 0 ]
     [[ "$output" == *"CI status artifact is not validated; not publishing CI Success."* ]]
+    [[ "$output" == *"Artifact PR #42 stays blocked until a validated run publishes CI Success."* ]]
     run grep -Fq "api --method POST" "$GH_LOG"
+    [ "$status" -ne 0 ]
+    run grep -Fxq "pr merge 42 --squash" "$GH_LOG"
     [ "$status" -ne 0 ]
 }
 
@@ -109,6 +126,21 @@ JSON
     [ "$status" -eq 0 ]
     [[ "$output" == *"WARNING: could not publish CI Success status"* ]]
     [[ "$output" == *"Auto-merge enabled for PR #42."* ]]
+    [[ "$output" == *"Artifact PR #42 stays blocked until a validated run publishes CI Success."* ]]
+    run grep -Fxq "pr merge 42 --squash" "$GH_LOG"
+    [ "$status" -ne 0 ]
+}
+
+@test "validated PR that never turns CLEAN keeps auto-merge armed" {
+    write_artifact passing true
+    export MOCK_MERGE_STATE=BLOCKED
+    export CI_STATUS_MERGE_TIMEOUT_SECONDS=1
+
+    run "$SCRIPT"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"WARNING: PR #42 did not reach CLEAN within 1s; auto-merge stays armed."* ]]
+    run grep -Fxq "pr merge 42 --squash" "$GH_LOG"
+    [ "$status" -ne 0 ]
 }
 
 @test "unchanged artifacts do not republish a status" {
