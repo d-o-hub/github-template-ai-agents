@@ -57,9 +57,11 @@ Edit `.template/CHANGELOG-TEMPLATE.md` directly and add the release heading:
    `## [Unreleased]`.
 2. Update the `README.md` version badge to match — it is the only doc that shows
    one.
-3. Update `sonar.projectVersion` in `sonar-project.properties`. SonarCloud uses it
-   to anchor the new-code period, so a stale value silently keeps the window
-   open and stops resetting.
+3. Reset the SonarCloud new-code period in the project settings if this release
+   should start a new window. Automatic analysis ignores
+   `sonar.projectVersion`; that property is only read by CI-based analysis, so
+   keep it current for a future migration but do not expect it to reset the
+   automatic-analysis window.
 4. Leave `VERSION` at `0.0.0`.
 
 Do **not** use `scripts/bump_patch_version.sh` here. It is a downstream-consumer
