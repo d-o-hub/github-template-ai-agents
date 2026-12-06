@@ -124,7 +124,7 @@ When suppressing a linter finding (e.g., via `eslint-disable`, `noqa`, or `# she
 **Example:**
 
 ```bash
-# shellcheck disable=SC2034: Variable is used in sourced lib -- Jules (2026-11-25)
+# shellcheck disable=SC2034: Variable is used in sourced lib -- code-reviewer (2026-11-25)
 UNUSED_VAR="internal"
 ```
 

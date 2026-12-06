@@ -9,9 +9,9 @@
 #   * "explicit" = a deliberate --threshold override, proving the flag path.
 #                  0.04 stands in for "a caller with a stricter opinion";
 #                  0.99 for "unreachable".
-# Never assume the real corpus has findings: it does not. The 54-skill / 1431-pair
-# catalog has a noise floor of 0.0267 (shared template boilerplate) and no
-# verbatim duplication, so the default threshold is silent by design.
+# Never assume the real corpus has findings: it does not. The canonical
+# catalog has a noise floor well below the default (shared template
+# boilerplate) and no verbatim duplication, so the default is silent by design.
 
 setup() {
     FIXTURE_DIR="$(mktemp -d)"

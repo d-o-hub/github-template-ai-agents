@@ -190,7 +190,7 @@ retain only what review needs.
 Good: `evals.json contains at least 3 cases with unique integer IDs` or
 `The answer identifies a missing fixture by path and reports behavioral NOT_RUN`.
 
-Bad: `The output is good`, `The skill feels smart`, or `The answer mentions Jules`.
+Bad: `The output is good`, `The skill feels smart`, or `The answer name-drops a tool`.
 Every scored assertion needs evidence; definition review does not score behavior.
 
 ## Output Format

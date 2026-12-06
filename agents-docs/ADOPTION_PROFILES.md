@@ -117,7 +117,7 @@ claim that every listed skill is unlinked by the current setup script.
 ### Optional packs (select when needed)
 
 Every skill in the canonical inventory belongs to exactly one row below, so an
-adopter pruning the template can tell "core" from "optional" without reading 53
+adopter pruning the template can tell "core" from "optional" without reading 52
 directories. Adding a skill without a pack row is drift.
 
 | Pack | Skills |
@@ -125,7 +125,7 @@ directories. Adding a skill without a pack row is drift.
 | **Cloudflare / edge** | `durable-objects`, `cloudflare-worker-api` |
 | **Turso / LibSQL** | `turso-db` (upstream sync workflow is a separate choice) |
 | **Reader product** | `reader-ui-ux`, `pwa-offline-sync` |
-| **Compliance / vendors** | `eu-ai-act-compliance`, `codeberg-api`, `local-context-sanitization`, `jules-delegator` |
+| **Compliance / vendors** | `eu-ai-act-compliance`, `codeberg-api`, `local-context-sanitization` |
 | **Research / browser** | `web-search-researcher`, `do-web-doc-resolver`, `agent-browser`, `dogfood` |
 | **UI specialization** | `ui-ux-optimize`, `accessibility-auditor`, `css-render-performance` |
 | **Planning & analysis** | `triz-solver`, `iterative-refinement`, `agentic-abstention`, `memory-context` |
@@ -172,7 +172,7 @@ the separate generators cover the reference and canonical skills README.
 Refresh affected diagrams/registries too. Then run inventory, links, Markdown,
 and retained skill/config checks. If these generators/checks were pruned from a
 Minimal product, update its remaining inventory and references directly instead.
-The current template keeps all 54 canonical skills; the coordinating maintainer
+The current template keeps all 52 canonical skills; the coordinating maintainer
 handles shared generated outputs during scoped parallel work.
 
 ## Process modes

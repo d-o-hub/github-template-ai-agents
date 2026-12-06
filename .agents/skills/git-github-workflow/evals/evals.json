@@ -117,7 +117,7 @@
    "expected_output": "Bot commit subjects normalized to conventional format, pushed, and monitoring resumed on new SHA",
    "files": [],
    "assertions": [
-    "normalize-commits.sh is used for bot commits",
+    "bot commit subjects are normalized to conventional format",
     "force-with-lease push is used",
     "monitoring restarts after push"
    ]
