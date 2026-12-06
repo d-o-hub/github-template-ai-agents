@@ -47,7 +47,6 @@
     "**/target/**",
     "**/vendor/**",
     ".git/**",
-    ".jules/**",
     "**/*-workspace/**",
     "**/skills-evaluation/**",
     ".windsurf/**",
