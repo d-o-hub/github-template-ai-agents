@@ -231,6 +231,12 @@ SENSITIVE_PREFIXES = (
     "api_key",
     "api-key",
     "apikey",
+    "app_token",
+    "app-token",
+    "apptoken",
+    "api_token",
+    "api-token",
+    "apitoken",
     "id_token",
     "id-token",
     "idtoken",
@@ -249,6 +255,7 @@ SENSITIVE_PREFIXES = (
     "privkey",
     "password",
     "passwd",
+    "passcode",
     # NOTE: `secret_key`/`secret-key` intentionally omitted: already covered by
     # the `secret` prefix above (see #879 precedent); listing them would be dead config.
 )
