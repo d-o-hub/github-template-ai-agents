@@ -64,6 +64,13 @@
     sed -n '/ci-success:/,/^  [a-z]/p' .github/workflows/ci.yml | grep -q "contents: write"
 }
 
+@test "ci-success can publish the required status for artifact PRs" {
+    local job
+    job=$(sed -n '/ci-success:/,/^  [a-z]/p' .github/workflows/ci.yml)
+    grep -q "statuses: write" <<< "$job"
+    grep -q "publish_validated_status" scripts/persist-ci-status.sh
+}
+
 @test "status artifacts are always written on main (all-skipped records unknown)" {
     # ADR-033 deferred the write when every job was skipped to protect a green.
     # The fail-closed producer now records `unknown` instead, so the guard is

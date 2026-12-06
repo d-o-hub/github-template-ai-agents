@@ -351,6 +351,10 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      # persist-ci-status.sh publishes the required `CI Success` commit status
+      # on the artifact branch: GITHUB_TOKEN-created PRs never run
+      # `pull_request` workflows, so no check run can satisfy the ruleset.
+      statuses: write
     env:
       # Allowlist (never denylist) of job ids whose skip is tolerated. Empty by
       # default: a required job must actually run to be certified green. GitHub
