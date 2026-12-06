@@ -192,11 +192,14 @@ PY
 # --- Corpus ----------------------------------------------------------------
 
 @test "generated catalog documents its own description budget" {
-    run ./scripts/generate-skill-catalog.sh
+    # Write to the fixture directory, not the tracked catalog. The generator
+    # stamps the current date, so the default output mutates a tracked file and
+    # invalidates harness evidence recorded over the run (inputs_changed).
+    OUTPUT_FILE="$FIXTURE_DIR/catalog.md" run ./scripts/generate-skill-catalog.sh
     [ "$status" -eq 0 ]
     [[ "$output" == *"chars"* ]]
 
-    budget="$(read_budget "$SKILLS_DIR/intent-classifier/references/skill-catalog.md")"
+    budget="$(read_budget "$FIXTURE_DIR/catalog.md")"
     [ "$budget" -gt "$LEGACY_DESCRIPTION_BUDGET" ]
 }
 
