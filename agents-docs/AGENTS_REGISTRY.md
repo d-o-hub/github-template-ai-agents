@@ -1,7 +1,7 @@
 # Agents Registry
 
 > Auto-generated registry of all sub-agents in this repository.
-> Last updated: 2026-11-25 20:00 UTC
+> Last updated: 2026-12-06 14:37 UTC
 
 This file provides a centralized discovery mechanism for all available sub-agents.
 Agents are organized by CLI tool and purpose.
@@ -55,7 +55,6 @@ See [Creating or Updating Skills](../CONTRIBUTING.md#creating-or-updating-skills
 | `implementer` | `.agents/skills/implementer` | Execution agent skill focused on implementing changes based |
 | `intent-classifier` | `.agents/skills/intent-classifier` | Classify user intents and route to appropriate skills, |
 | `iterative-refinement` | `.agents/skills/iterative-refinement` | Execute iterative refinement workflows with validation |
-| `jules-delegator` | `.agents/skills/jules-delegator` | Use this skill to delegate complex coding tasks by creating |
 | `learn` | `.agents/skills/learn` | Extract non-obvious session learnings, patterns, and |
 | `lifecycle-management` | `.agents/skills/lifecycle-management` | Manage application lifecycle, error handling, and resource |
 | `local-context-sanitization` | `.agents/skills/local-context-sanitization` | Sanitize sensitive repository context, credentials, and PII |
@@ -71,7 +70,7 @@ See [Creating or Updating Skills](../CONTRIBUTING.md#creating-or-updating-skills
 | `secure-invite-and-access` | `.agents/skills/secure-invite-and-access` | Implement access control, authentication, and authorization |
 | `security-code-auditor` | `.agents/skills/security-code-auditor` | Perform security audits on code to identify |
 | `shell-script-quality` | `.agents/skills/shell-script-quality` | Lint and test shell scripts using ShellCheck and BATS. Use |
-| `skill-creator` | `.agents/skills/skill-creator` | Create new skills, modify and improve existing skills, and |
+| `skill-creator` | `.agents/skills/skill-creator` | Create new skills and modify or improve existing skills, |
 | `skill-evaluator` | `.agents/skills/skill-evaluator` | Reusable skill for evaluating other skills with static |
 | `static-analysis` | `.agents/skills/static-analysis` | Triage and fix static analysis findings across any |
 | `testing-strategy` | `.agents/skills/testing-strategy` | Design and implement comprehensive testing strategies for |

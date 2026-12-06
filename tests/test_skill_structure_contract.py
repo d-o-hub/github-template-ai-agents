@@ -273,7 +273,7 @@ def test_real_canonical_corpus_passes_static_contract():
     assert not failures, failures
 
 
-@pytest.mark.parametrize("name", ["skill-creator", "jules-delegator", "voice-profiles"])
+@pytest.mark.parametrize("name", ["skill-creator", "voice-profiles"])
 def test_reviewed_eval_sets_have_minimum_assertion_counts_and_buckets(name):
     data = json.loads((SKILLS_ROOT / name / "evals" / "evals.json").read_text(encoding="utf-8"))
     assert all(len(case["assertions"]) >= 3 for case in data["evals"])

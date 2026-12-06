@@ -181,7 +181,7 @@ do not inherit them or copied telemetry as product policy.
 
 | Category | Skills |
 |----------|--------|
-| **Agent** | `agentic-abstention`, `delegate`, `implementer`, `intent-classifier`, `jules-delegator` |
+| **Agent** | `agentic-abstention`, `delegate`, `implementer`, `intent-classifier` |
 | **Analysis** | `triz-solver` (solve + audit modes, TRIZ contradiction analysis) |
 | **Code Quality** | `code-review-assistant`, `css-render-performance`, `debugger`, `iterative-refinement`, `migration-refactoring`, `shell-script-quality`, `static-analysis` |
 | **Compliance** | `eu-ai-act-compliance` |

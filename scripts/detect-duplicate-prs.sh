@@ -123,9 +123,8 @@ main() {
   local -A pr_hash=()
   local -A pr_files=()
   local -A pr_patch_hash=()
-  local -A pr_task=()
   local -A CLOSED_SET=()
-  local num created diff_text sections ph fpath body head_ref task_id
+  local num created diff_text sections ph fpath
   while IFS=$'\t' read -r num created; do
     [[ "$num" =~ ^[0-9]+$ ]] || continue
     pr_created["$num"]="$created"
@@ -138,22 +137,6 @@ main() {
     while IFS=$'\t' read -r ph fpath; do
       [[ -n "$fpath" ]] && pr_patch_hash["$num:$fpath"]="$ph"
     done <<< "$sections"
-    # Jules task id: task URL in the body first, branch-name id as fallback.
-    # perf: Replace multiple external command subshells (grep, head, tr) with native bash regex matching
-    # to significantly reduce process fork overhead per loop iteration
-    body="$(gh pr view "$num" --json body --jq '.body' 2>/dev/null || true)"
-    if [[ "$body" =~ jules\.google\.com/task/([0-9]+) ]]; then
-      task_id="${BASH_REMATCH[1]}"
-    else
-      task_id=""
-    fi
-    if [[ -z "$task_id" ]]; then
-      head_ref="$(gh pr view "$num" --json headRefName --jq '.headRefName' 2>/dev/null || true)"
-      if [[ "$head_ref" =~ (^|-)([0-9]{15,})(-|$) ]]; then
-        task_id="${BASH_REMATCH[2]}"
-      fi
-    fi
-    pr_task["$num"]="$task_id"
   done < <(printf '%s\n' "$pr_rows")
 
   # --- EXACT duplicates: identical diff hashes, keep the newest. ---
@@ -301,27 +284,6 @@ main() {
           "overlaps #$b"
       fi
     done
-  done
-
-  # --- TASK SIBLINGS: several open PRs created by the same Jules task ---
-  # (matched via the task URL in the PR body, else the numeric task id embedded
-  # in the branch name). One task yields one PR; re-runs supersede earlier
-  # attempts even when file overlap is below the near-duplicate threshold.
-  # Flag-only: a semantic signal, never proof of change containment.
-  local -A task_survivor=()
-  local task_id
-  for ((i = total - 1; i >= 0; i--)); do
-    a="${ordered[$i]}"
-    [[ -z "${CLOSED_SET[$a]:-}" ]] || continue
-    task_id="${pr_task[$a]:-}"
-    [[ -n "$task_id" ]] || continue
-    if [[ -n "${task_survivor[$task_id]:-}" ]]; then
-      flag_superseded "$a" "${task_survivor[$task_id]}" \
-        "this PR was created by the same Jules task as newer PR #${task_survivor[$task_id]}" \
-        "same Jules task as #${task_survivor[$task_id]}"
-    else
-      task_survivor["$task_id"]="$a"
-    fi
   done
 
   printf 'Done. closed=%d flagged=%d (DRY_RUN=%s)\n' "$CLOSED_COUNT" "$FLAGGED_COUNT" "$DRY_RUN"

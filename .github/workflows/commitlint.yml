@@ -71,7 +71,7 @@ jobs:
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
-          # Defends against bots (Jules, Dependabot, Copilot) that bypass
+          # Defends against bots (Dependabot, Copilot) that bypass
           # local commit-msg hooks. The PR title is the squash-merge subject
           # for the merged commit; it MUST be a valid conventional commit.
           # See ADR-008 (PR #505 run 27086771117).

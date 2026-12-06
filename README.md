@@ -7,7 +7,7 @@
 [![Template Version](https://img.shields.io/badge/version-0.2.16-blue)](.template/CHANGELOG-TEMPLATE.md)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
-**Best for:** maintainers who use Claude Code, Gemini CLI, OpenCode, Qwen Code, Jules,
+**Best for:** maintainers who use Claude Code, Gemini CLI, OpenCode, Qwen Code,
 Windsurf, Cursor, Copilot Chat, or mixed agent stacks in the same repository.
 
 **Adopter default:** choose Minimal or Standard and use Light process mode.
@@ -86,7 +86,7 @@ flowchart TD
     C --> D[".claude/skills<br/>per-skill symlinks"]
     C --> E[".qwen/skills<br/>per-skill symlinks"]
     C --> F[".windsurf/skills<br/>directory symlink"]
-    C --> G["Gemini / OpenCode / Jules / CommandCode<br/>direct reads"]
+    C --> G["Gemini / OpenCode / CommandCode<br/>direct reads"]
     B --> H[".cursorrules<br/>Cursor adapter"]
     A --> I["Scripts & hooks"]
     I --> J["pre-commit quality gate<br/>scripts/quality_gate.sh"]
@@ -258,7 +258,7 @@ AGENTS.md → Single source of truth
 ### Skills with Progressive Disclosure
 
 Skills live canonically in `.agents/skills/`. Claude Code and Qwen Code use per-skill
-symlinks; Windsurf uses a directory symlink; Gemini CLI, OpenCode, and Jules read
+symlinks; Windsurf uses a directory symlink; Gemini CLI and OpenCode read
 directly from `.agents/skills/`:
 
 ```text
