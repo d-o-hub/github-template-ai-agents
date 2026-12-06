@@ -13,6 +13,9 @@
 # validated artifact, publish that context as a commit status on the artifact head
 # SHA, linked to the CI run that produced it. A non-passing artifact publishes
 # nothing, so a red main run leaves the artifact PR blocked rather than false-green.
+# Once the status is published, poll for the ruleset's CLEAN verdict and merge;
+# auto-merge armed while CodeQL is still scanning is not always re-evaluated when
+# the scan clears, so relying on it alone can leave the artifact PR untouched.
 set -euo pipefail
 
 BRANCH="${CI_STATUS_SYNC_BRANCH:-ci/ci-status-update}"
@@ -20,6 +23,15 @@ LABEL="${CI_STATUS_SYNC_LABEL:-automerge}"
 TITLE="${CI_STATUS_TITLE:-ci: update ci status artifacts [skip ci]}"
 BODY="${CI_STATUS_BODY:-Automated CI status artifacts update. Merged by the template automerge workflow.}"
 readonly REQUIRED_CHECK_CONTEXT="CI Success"
+
+# Native auto-merge is armed while the PR is blocked (the required status is
+# published moments later and CodeQL is still scanning). GitHub has been
+# observed not to re-evaluate that request when the remaining gate clears: the
+# artifact PR sits CLEAN with auto-merge enabled indefinitely (#1169, #1171).
+# Poll the merge box and issue a normal squash merge once the ruleset says
+# CLEAN, keeping the armed auto-merge as the fallback.
+readonly MERGE_TIMEOUT_SECONDS="${CI_STATUS_MERGE_TIMEOUT_SECONDS:-180}"
+readonly MERGE_POLL_SECONDS="${CI_STATUS_MERGE_POLL_SECONDS:-10}"
 
 # GitHub suppresses workflow triggers for events caused by GITHUB_TOKEN, so
 # auto-merge-non-deps.yml never fires for PRs this script creates and native
@@ -32,6 +44,49 @@ enable_automerge() {
   else
     printf 'WARNING: could not enable auto-merge for PR #%s; it will be re-pointed on the next CI run.\n' "$pr" >&2
   fi
+}
+
+# Merge the artifact PR once every rule is satisfied. `gh pr merge` re-checks
+# the ruleset server-side, so a CLEAN report is a precondition, never a bypass.
+# A PR that does not converge keeps its armed auto-merge and is retried by the
+# next main run; the janitor remains the last resort.
+merge_when_ready() {
+  local pr="$1"
+  local deadline=$((SECONDS + MERGE_TIMEOUT_SECONDS))
+  local state status
+
+  while (( SECONDS <= deadline )); do
+    if ! read -r state status < <(
+      gh pr view "$pr" --json state,mergeStateStatus \
+        --jq '[.state, .mergeStateStatus] | @tsv' 2>/dev/null
+    ); then
+      sleep "$MERGE_POLL_SECONDS"
+      continue
+    fi
+
+    case "$state" in
+      MERGED)
+        printf 'PR #%s is already merged.\n' "$pr"
+        return 0
+        ;;
+      CLOSED)
+        printf 'WARNING: PR #%s closed before it could merge.\n' "$pr" >&2
+        return 0
+        ;;
+    esac
+
+    if [[ "$status" == "CLEAN" ]]; then
+      if gh pr merge "$pr" --squash >/dev/null 2>&1; then
+        printf 'Merged CI status PR #%s.\n' "$pr"
+        return 0
+      fi
+    fi
+    sleep "$MERGE_POLL_SECONDS"
+  done
+
+  printf 'WARNING: PR #%s did not reach CLEAN within %ss; auto-merge stays armed.\n' \
+    "$pr" "$MERGE_TIMEOUT_SECONDS" >&2
+  return 0
 }
 
 # Certify the artifact commit only when the producer marked the source run as
@@ -51,7 +106,7 @@ if artifact.get("status") != "passing" or artifact.get("validated") is not True:
 print(artifact.get("workflow_url", ""))
 ')"; then
     printf 'CI status artifact is not validated; not publishing %s.\n' "$REQUIRED_CHECK_CONTEXT"
-    return 0
+    return 1
   fi
 
   local args=(
@@ -69,6 +124,7 @@ print(artifact.get("workflow_url", ""))
   else
     printf 'WARNING: could not publish %s status for %s; the artifact PR stays blocked until the next validated run.\n' \
       "$REQUIRED_CHECK_CONTEXT" "${head_sha:0:12}" >&2
+    return 1
   fi
 }
 
@@ -93,23 +149,31 @@ printf 'Direct push to main rejected by branch ruleset; opening an automerge PR 
 git push --force origin "HEAD:$BRANCH" 2>&1 | sed 's/^/  /'
 
 head_sha="$(git rev-parse HEAD)"
-publish_validated_status "$head_sha"
 
 pr_number="$(gh pr list --base main --head "$BRANCH" --state open --json number --jq '.[0].number // empty' 2>/dev/null || true)"
 if [[ -n "$pr_number" ]]; then
   gh pr edit "$pr_number" --title "$TITLE" --body "$BODY" --add-label "$LABEL" >/dev/null 2>&1 || true
   printf 'Updated existing CI status PR #%s.\n' "$pr_number"
-  enable_automerge "$pr_number"
-  exit 0
-fi
-
-pr_url="$(gh pr create --base main --head "$BRANCH" --title "$TITLE" --body "$BODY" --label "$LABEL" 2>/dev/null || true)"
-if [[ -n "$pr_url" ]]; then
+else
+  pr_url="$(gh pr create --base main --head "$BRANCH" --title "$TITLE" --body "$BODY" --label "$LABEL" 2>/dev/null || true)"
+  if [[ -z "$pr_url" ]]; then
+    printf 'WARNING: could not create/update CI status PR for branch %s.\n' "$BRANCH" >&2
+    exit 1
+  fi
   # perf: replace external basename subshell with native bash expansion
   pr_number="${pr_url##*/}"
   printf 'Created CI status PR #%s.\n' "$pr_number"
-  enable_automerge "$pr_number"
-else
-  printf 'WARNING: could not create/update CI status PR for branch %s.\n' "$BRANCH" >&2
-  exit 1
 fi
+
+# Arm auto-merge first: the PR cannot be clean yet without the required status,
+# and publishing the validated status afterwards gives GitHub a completion event
+# to act on.
+enable_automerge "$pr_number"
+
+if ! publish_validated_status "$head_sha"; then
+  printf 'Artifact PR #%s stays blocked until a validated run publishes %s.\n' \
+    "$pr_number" "$REQUIRED_CHECK_CONTEXT" >&2
+  exit 0
+fi
+
+merge_when_ready "$pr_number"

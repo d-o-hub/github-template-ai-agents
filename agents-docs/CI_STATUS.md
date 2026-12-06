@@ -145,7 +145,7 @@ about the allowlist.
 | Script | Role |
 |--------|------|
 | `scripts/update-ci-status.py` | Producer: derives the artifact and `ci-summary.md`; `--check` is the fail-closed gate |
-| `scripts/persist-ci-status.sh` | Commits the artifacts, opens the automerge PR, and publishes the required `CI Success` status for a validated artifact |
+| `scripts/persist-ci-status.sh` | Commits the artifacts, opens the automerge PR, publishes the required `CI Success` status for a validated artifact, and merges it once the ruleset reports `CLEAN` |
 | `scripts/check_ci_status_freshness.sh` | Consumer: schema, coherence, freshness, and `gh run list` parity |
 | `scripts/cleanup-ci-status-prs.sh` | Janitor: closes stale Actions bot PRs; `--dry-run` uses the identical selector without mutation |
 
@@ -172,6 +172,15 @@ generated artifact says `status: passing` and `validated: true`; the status
 nothing, so the artifact PR stays blocked rather than falsely certified. This
 satisfies the same required context; it is not a ruleset bypass and does not
 need a PAT or GitHub App token.
+
+Auto-merge alone is not sufficient. GitHub has been observed not to re-evaluate
+an auto-merge request armed while CodeQL was still scanning: #1169 and #1171
+both sat `CLEAN` with `auto_squash_enabled` and never merged until the request
+was re-issued. The script therefore arms auto-merge first, publishes the
+required status second, then polls the merge box and issues a normal
+`gh pr merge --squash` once GitHub reports `CLEAN`. Every rule is re-evaluated
+server-side; a PR that does not converge keeps auto-merge armed and is retried
+by the next main run or cleaned up by the janitor.
 
 ### Stale automated PR cleanup
 
@@ -206,6 +215,8 @@ have partially succeeded, so inspect PR and branch state before retrying.
 | `CI_STATUS_MAX_AGE_SECONDS` | `86400` | Freshness window for `last_run` |
 | `CI_STATUS_BRANCH` | `main` | Branch compared by the freshness validator |
 | `CI_STATUS_RUN_LIMIT` | `5` | Runs fetched by the freshness validator |
+| `CI_STATUS_MERGE_TIMEOUT_SECONDS` | `180` | Maximum poll time for the artifact PR to reach `CLEAN` before the merge attempt is deferred |
+| `CI_STATUS_MERGE_POLL_SECONDS` | `10` | Interval between merge-box polls |
 
 ## Troubleshooting
 
@@ -215,6 +226,7 @@ have partially succeeded, so inspect PR and branch state before retrying.
 | `self-contradictory CI status` from the validator | Artifact hand-edited or produced by a stale producer | Re-run the producer; do not hand-edit the JSON |
 | `CI status is stale` | The persist loop has not converged | See ADR-034; check the automerge PR and the janitor |
 | Artifact PR is `BLOCKED` with no visible checks | The `CI Success` status was not published, or the artifact was non-passing | Inspect the persist step log; a non-passing artifact intentionally publishes nothing. Fix the red run first, then confirm the status on the artifact head SHA. |
+| Artifact PR is `CLEAN` with auto-merge enabled but unmerged | GitHub did not re-evaluate an auto-merge armed before CodeQL finished | The persist script now polls and merges explicitly; if it still happens, check the `WARNING: PR #... did not reach CLEAN` line and the janitor. Re-arming `gh pr merge --auto` also merges a CLEAN PR immediately. |
 
 ## Rationalizations
 

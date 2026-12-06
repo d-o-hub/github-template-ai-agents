@@ -147,3 +147,31 @@ Verification: `tests/test-persist-ci-status.bats` covers the published status,
 the non-validated (no status) case, API failure (warn, persist still
 succeeds), and the unchanged-artifact no-op. The first post-merge main run is
 the live convergence check.
+
+## Amendment (2026-12-06): merge explicitly once the ruleset says CLEAN
+
+The 2026-12-05 change made the artifact PR *satisfiable*, but not convergent.
+PRs #1169 and #1171 were both created with `auto_squash_enabled`, reached
+`mergeStateStatus: CLEAN` with every required check green, and then sat
+unmerged for minutes. Running `gh pr merge --auto` again on the CLEAN PR merged
+it immediately, so the request was still stored; GitHub simply never
+re-evaluated an auto-merge armed while the code-scanning gate was pending. The
+same ordering (required status published before the PR was armed) reproduced on
+both PRs.
+
+Decision: `persist-ci-status.sh` now creates/updates the PR, arms auto-merge
+while the required status is still missing, publishes the validated `CI Success`
+status, and then polls the merge box (`CI_STATUS_MERGE_TIMEOUT_SECONDS`, default
+180s; `CI_STATUS_MERGE_POLL_SECONDS`, default 10s). Once GitHub reports
+`CLEAN`, it issues a normal `gh pr merge --squash`.
+
+This is not `--admin` and not a bypass: GitHub re-evaluates every required
+check, review, and code-scanning condition server-side. A PR that does not
+converge leaves auto-merge armed and falls back to the next main run and the
+janitor, unchanged. A non-validated artifact publishes no status, so it is never
+polled or merged. The artifact commit stays `[skip ci]`.
+
+Verification: `tests/test-persist-ci-status.bats` asserts the
+arm → status → merge ordering, the direct merge on CLEAN, the blocked-timeout
+warning, and that the no-status paths never merge. Live convergence is checked
+on the first post-merge main run.
