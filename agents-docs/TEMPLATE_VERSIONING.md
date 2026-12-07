@@ -16,6 +16,7 @@
 README.md              →  only doc with a template version badge
 VERSION                →  consumer-side default (0.0.0 for templates,
                           project version for downstream consumers)
+CHANGELOG.md           →  consumer placeholder; never edited for template changes
 scripts/propagate-version.sh
                        →  reads VERSION, propagates to README + CHANGELOG.md
                        →  general-purpose; works for any consumer project
@@ -26,7 +27,13 @@ scripts/bump_patch_version.sh
                           their own CHANGELOG.md, not .template/CHANGELOG-TEMPLATE.md
 ```
 
-**Key rule:** scripts are primary. They are designed for downstream consumer codebases and must keep their `VERSION`-based design unchanged. The template's *own* version lives in `.template/CHANGELOG-TEMPLATE.md`; the scripts and the template version are decoupled by design.
+**Key rule:** scripts are primary. They are designed for downstream consumer
+codebases and must keep their `VERSION`-based design unchanged. The template's
+*own* version and changelog live in `.template/CHANGELOG-TEMPLATE.md`; the
+scripts and the template version are decoupled by design. Release automation in
+this repository must not regenerate root `CHANGELOG.md`; that file belongs to
+the adopting product (ADR-047). The release-drafter workflow only drafts GitHub
+Releases.
 
 ## Required Inputs
 
@@ -99,6 +106,12 @@ This catches stale badges, broken version references, and any propagation drift.
   template release by editing `.template/CHANGELOG-TEMPLATE.md`, the `README.md`
   badge and `sonar.projectVersion` by hand, and leave `VERSION` at `0.0.0`.
   Fixing this *inside* the script is the wrong move — see the next pitfall.
+- **Automating root `CHANGELOG.md` in this repository.** A workflow that runs
+  `conventional-changelog` against the template checkout replaces the adopter
+  placeholder with template commits. That is a product changelog, not template
+  history. Keep generation in consumer repositories; template entries go to
+  `.template/CHANGELOG-TEMPLATE.md`. `tests/test-template-changelog-boundary.bats`
+  enforces this (ADR-047).
 - **Adding a "Template Version" badge to a new doc file.** `README.md` is the only one. Link to `README.md` or `.template/CHANGELOG-TEMPLATE.md` instead.
 - **Modifying `scripts/propagate-version.sh` or `bump_patch_version.sh` to read from `.template/CHANGELOG-TEMPLATE.md`.** They are general-purpose utilities for downstream consumers. Keep their `VERSION`-based design.
 - **Guarding a template-only hazard inside a consumer script.** A template
@@ -113,6 +126,7 @@ This catches stale badges, broken version references, and any propagation drift.
 - `template-versioning/version-flow.md` — Detailed flow diagram of version propagation
 - `template-versioning/scripts-inventory.md` — Inventory of version-related scripts
 - `.template/CHANGELOG-TEMPLATE.md` — Canonical template release history
+- `plans/adr-047-template-changelog-boundary.md` — Root changelog boundary
 - `agents-docs/VERSION.md` — Version management documentation (template + consumer)
 - `scripts/propagate-version.sh`, `scripts/bump_patch_version.sh` — General-purpose consumer utilities
 - `.github/workflows/version-propagation.yml` — CI workflow on `VERSION` changes

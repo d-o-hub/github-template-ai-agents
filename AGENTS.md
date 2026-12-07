@@ -88,9 +88,10 @@ and local checks for their language and package manager. Session context uses
 
 ## Version Management
 
-Here `VERSION=0.0.0` is the consumer placeholder; template releases are recorded
-in `.template/CHANGELOG-TEMPLATE.md`. Downstream `VERSION` is the product's
-source of truth. The bump script does not reset it. See
+Here `VERSION=0.0.0` and `CHANGELOG.md` are consumer placeholders; template
+releases are recorded only in `.template/CHANGELOG-TEMPLATE.md`. Downstream
+`VERSION` is the product's source of truth. The bump script does not reset it.
+Never automate root `CHANGELOG.md` here (ADR-047); see
 `agents-docs/template-versioning/version-flow.md` before using release tooling.
 
 ## Quality Gate (Required Before Commit)

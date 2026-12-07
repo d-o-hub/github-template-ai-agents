@@ -43,13 +43,15 @@ git commit -m "chore: bump version to 0.3.0"
 
 The pre-commit hook detects the VERSION change and runs `propagate-version.sh`, which updates:
 - `README.md` - version badge (single source of truth for the template version)
-- `CHANGELOG.md` - adds `[Unreleased]` section if missing
+- `CHANGELOG.md` - adds `[Unreleased]` section if missing; in a template this is
+  a consumer utility, not a template-history writer
 
 For the template's own version history (the human-readable record of
-template releases), edit `.template/CHANGELOG-TEMPLATE.md` directly or run
-`./scripts/bump_patch_version.sh`. `QUICKSTART.md` and
-`agents-docs/MIGRATION.md` do **not** display a template version
-badge — `README.md` is the only one.
+template releases), edit `.template/CHANGELOG-TEMPLATE.md` directly. Do **not**
+run `./scripts/bump_patch_version.sh` here; it is a downstream-consumer utility
+(see `TEMPLATE_VERSIONING.md`). Root `CHANGELOG.md` remains the adopter
+placeholder (ADR-047). `QUICKSTART.md` and `agents-docs/MIGRATION.md` do **not**
+display a template version badge — `README.md` is the only one.
 
 ## Manual Propagation
 
@@ -63,8 +65,8 @@ badge — `README.md` is the only one.
 |------|---------|------------|
 | `VERSION` | `0.0.0` (template) or project version (consumer) | Manual edit |
 | `README.md` | `version-X.Y.Z` badge | propagate-version.sh |
-| `.template/CHANGELOG-TEMPLATE.md` | template release history | bump_patch_version.sh / manual |
-| `CHANGELOG.md` | `[Unreleased]` section | propagate-version.sh (if missing) |
+| `.template/CHANGELOG-TEMPLATE.md` | template release history | Manual edit in this repository |
+| `CHANGELOG.md` | `[Unreleased]` section | Consumer placeholder; do not edit for template changes |
 
 ## CI Workflow
 

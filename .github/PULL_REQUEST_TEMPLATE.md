@@ -99,7 +99,8 @@
 - [ ] **Code Comments**: Complex logic is explained with comments
 - [ ] **Public APIs**: All public functions/classes have docstrings
 - [ ] **README**: User-facing changes reflected in README/docs
-- [ ] **Changelog**: Significant changes added to CHANGELOG.md
+- [ ] **Changelog**: Template changes added to `.template/CHANGELOG-TEMPLATE.md`
+      (root `CHANGELOG.md` stays the adopter placeholder; ADR-047)
 - [ ] **ADR**: Architectural decisions documented (if applicable)
 
 ### Review Requirements
