@@ -61,7 +61,10 @@ jobs:
                     state
                     isDraft
                     mergeStateStatus
-                    author { login }
+                    # GraphQL returns bot logins without the REST-style
+                    # "[bot]" suffix (observed: "dependabot", __typename
+                    # "Bot"), so match the type plus either login shape.
+                    author { login __typename }
                     autoMergeRequest { enabledAt }
                   }
                 }
@@ -70,10 +73,19 @@ jobs:
 
             const { repository } = await github.graphql(prQuery, { owner, repo, number: pullNumber });
             const pr = repository.pullRequest;
-            const author = pr.author && pr.author.login;
+            const author = pr.author || {};
+            // GraphQL represents bots differently from REST/webhooks: the
+            // login may be "dependabot" instead of "dependabot[bot]". The
+            // __typename check keeps the exemption bot-only.
+            const isDependabot =
+              author.__typename === 'Bot' &&
+              /(^|\/)dependabot(\[bot\])?$/.test(author.login || '');
 
-            if (author !== 'dependabot[bot]') {
-              console.log(`PR #${pullNumber} is authored by ${author}; only Dependabot PRs are handled.`);
+            if (!isDependabot) {
+              console.log(
+                `PR #${pullNumber} is authored by ${author.login || 'unknown'}; ` +
+                  'only Dependabot PRs are handled.'
+              );
               return;
             }
             if (pr.state !== 'OPEN' || pr.isDraft) {
