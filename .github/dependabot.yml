@@ -22,6 +22,11 @@ updates:
       - "github-actions"
     commit-message:
       prefix: "ci"
+      # commitlint enforces type(scope): subject (scope-empty = never) and
+      # lints PR titles because they become squash-merge subjects. Include the
+      # dependency scope so Dependabot opens titles like "ci(deps): bump ..."
+      # instead of the scopeless "ci: bump ..." that fails required checks.
+      include: "scope"
     groups:
       github-actions:
         patterns:
