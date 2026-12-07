@@ -36,6 +36,15 @@ setup() {
     grep -q "vars.MAINTAINER_AUTOMATION == 'true'" "$WORKFLOW_FILE"
 }
 
+@test "auto-merge workflow recognises GraphQL Dependabot author shape" {
+    # GraphQL returns bots with __typename "Bot" and a login that may omit
+    # the REST-style "[bot]" suffix (observed "dependabot" on PR #1178).
+    # A bare "dependabot[bot]" comparison silently skipped the auto-merge.
+    grep -q "author { login __typename }" "$WORKFLOW_FILE"
+    grep -q "author.__typename === 'Bot'" "$WORKFLOW_FILE"
+    ! grep -q "author !== 'dependabot" "$WORKFLOW_FILE"
+}
+
 @test "auto-merge workflow uses github.graphql (not REST API)" {
     # Native auto-merge requires GraphQL, direct REST pulls.merge
     # can't satisfy required_linear_history with Dependabot tokens
