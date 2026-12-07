@@ -22,6 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- template changelog boundary enforced: the release-drafter changelog job is
+  removed, so root `CHANGELOG.md` stays the adopter placeholder and template
+  history is recorded only here (ADR-047).
 - harness trigger scoping: the sensor-contract run fires on contract changes
   only instead of every push (#1147).
 - harness pin bumped from `v0.6.0` to `v0.7.0` (no breaking changes upstream)
