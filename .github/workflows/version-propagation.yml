@@ -9,8 +9,10 @@ on:  # yamllint disable-line rule:truthy
       - main
 
 permissions:
+  actions: write
   contents: write
   pull-requests: write
+  statuses: write
 
 jobs:
   propagate-version:
@@ -56,11 +58,7 @@ jobs:
             NEW_PR=$(gh pr view "$PR_URL" --json number --jq '.number')
             echo "Created PR #$NEW_PR"
           fi
-          if gh pr merge "$NEW_PR" \
-            --squash \
-            --subject "chore: propagate version $VERSION to all files" \
-            --delete-branch=false; then
-            echo "Auto-merged PR #$NEW_PR"
-          else
-            echo "WARNING: Auto-merge failed for PR #$NEW_PR" >&2
-          fi
+          # GITHUB_TOKEN-created PRs never receive `pull_request` workflows, so
+          # the helper dispatches CI on the branch and merges once CLEAN.
+          ./scripts/merge_automation_pr.sh "$NEW_PR" "$BRANCH" \
+            "chore: propagate version $VERSION to all files"

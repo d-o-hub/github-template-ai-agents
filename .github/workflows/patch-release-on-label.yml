@@ -6,8 +6,10 @@ on:  # yamllint disable-line rule:truthy
     branches: [main]
 
 permissions:
+  actions: write
   contents: write
   pull-requests: write
+  statuses: write
 
 jobs:
   release:
@@ -98,12 +100,10 @@ jobs:
             PR_NUMBER="${PR_URL##*/}"
             echo "Created PR #$PR_NUMBER for $BRANCH"
           fi
-          # GITHUB_TOKEN-created PRs do not trigger auto-merge-non-deps.yml
-          # (GitHub suppresses workflow triggers for token-caused events), so
-          # enable native auto-merge here, mirroring scripts/persist-ci-status.sh.
-          if ! gh pr merge "$PR_NUMBER" --squash --auto >/dev/null 2>&1; then
-            echo "WARNING: could not enable auto-merge for PR #$PR_NUMBER" >&2
-          fi
+          # GITHUB_TOKEN-created PRs do not receive `pull_request` workflows, so
+          # the helper dispatches CI on the branch and merges once CLEAN.
+          ./scripts/merge_automation_pr.sh "$PR_NUMBER" "$BRANCH" \
+            "chore(release): bump VERSION to v${VERSION}"
           gh release create "v${VERSION}" \
             --title "v${VERSION}" \
             --generate-notes

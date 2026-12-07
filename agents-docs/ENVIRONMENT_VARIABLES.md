@@ -178,6 +178,10 @@ persistence helper.
 | `CI_STATUS_ALLOWED_SKIPS` | *(empty)* | `scripts/update-ci-status.py` | Allowlist of job ids whose skip is tolerated; a skipped required job otherwise yields `unknown` |
 | `CI_STATUS_TIMESTAMP` | *(run time)* | `scripts/update-ci-status.py` | ISO-8601 run completion time written as `last_run` when backfilling provenance |
 | `CI_STATUS_SYNC_BRANCH` | `ci/ci-status-update` | `scripts/persist-ci-status.sh` | Branch used for the ruleset-safe status artifact PR |
+| `AUTOMATION_CI_WORKFLOW` | `ci.yml` | `scripts/merge_automation_pr.sh` | Workflow dispatched on the generated branch before merging |
+| `AUTOMATION_CI_TIMEOUT_SECONDS` | `600` | `scripts/merge_automation_pr.sh` | Max wait for the dispatched run to appear and finish |
+| `AUTOMATION_MERGE_TIMEOUT_SECONDS` | `300` | `scripts/merge_automation_pr.sh` | Max wait for the PR merge box to report `CLEAN` |
+| `AUTOMATION_POLL_SECONDS` | `10` | `scripts/merge_automation_pr.sh` | Poll interval for run and merge state |
 
 ---
 
