@@ -59,7 +59,7 @@ three `VERSION` validation failures, and a guard against re-introducing GNU-only
 - Writes new version to `VERSION`
 - Runs `propagate-version.sh`
 
-**Template-repo behavior:** Reads `VERSION=0.0.0`, computes `0.0.1`, inserts new entry, writes `0.0.1` to `VERSION`, then resets via `propagate-version.sh` reading the new value.
+**Template-repo behavior:** Reads `VERSION=0.0.0`, computes `0.0.1`, inserts new entry, writes `0.0.1` to `VERSION`, then resets via `propagate-version.sh` reading the new value. **Do not run this in the template repository**: it corrupts the advertised template version and appends a bogus entry. Cut template releases by editing `.template/CHANGELOG-TEMPLATE.md` directly (see `agents-docs/TEMPLATE_VERSIONING.md`).
 
 **Consumer-repo behavior:** Reads consumer `VERSION`, appends to consumer's `CHANGELOG.md` (note: consumer would rename `.template/CHANGELOG-TEMPLATE.md` to `CHANGELOG.md` per the bootstrap flow).
 

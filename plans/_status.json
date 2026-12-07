@@ -1,7 +1,7 @@
 {
   "nextAvailable": {
     "plan": "001",
-    "adr": "adr-047"
+    "adr": "adr-048"
   },
   "active_plan": null,
   "phases": [],
@@ -106,6 +106,10 @@
     "adr-046-deterministic-bounded-gates.md": {
       "status": "accepted",
       "date": "2026-11-27"
+    },
+    "adr-047-template-changelog-boundary.md": {
+      "status": "accepted",
+      "date": "2026-12-07"
     }
   }
 }
