@@ -146,6 +146,7 @@ about the allowlist.
 |--------|------|
 | `scripts/update-ci-status.py` | Producer: derives the artifact and `ci-summary.md`; `--check` is the fail-closed gate |
 | `scripts/persist-ci-status.sh` | Commits the artifacts, opens the automerge PR, publishes the required `CI Success` status for a validated artifact, and merges it once the ruleset reports `CLEAN` |
+| `scripts/merge_automation_pr.sh` | Certifies other bot-created PRs by dispatching CI, waiting for it to pass, publishing `CI Success`, and merging once `CLEAN` |
 | `scripts/check_ci_status_freshness.sh` | Consumer: schema, coherence, freshness, and `gh run list` parity |
 | `scripts/cleanup-ci-status-prs.sh` | Janitor: closes stale Actions bot PRs; `--dry-run` uses the identical selector without mutation |
 
@@ -181,6 +182,18 @@ required status second, then polls the merge box and issues a normal
 `gh pr merge --squash` once GitHub reports `CLEAN`. Every rule is re-evaluated
 server-side; a PR that does not converge keeps auto-merge armed and is retried
 by the next main run or cleaned up by the janitor.
+
+### Other automation PRs
+
+`update-llms-txt.yml`, `version-propagation.yml`, and
+`patch-release-on-label.yml` also open PRs with `GITHUB_TOKEN`. A dispatched
+job check is not evaluated for required status checks either, so these
+workflows delegate to `scripts/merge_automation_pr.sh`. The helper dispatches
+`ci.yml` on the generated branch, waits for that run to succeed, publishes the
+required `CI Success` commit status on the PR head SHA, and merges only once
+the ruleset reports `CLEAN`. A failed or timed-out run publishes nothing, so
+the PR stays blocked rather than false-green; the next trigger force-pushes the
+branch and retries.
 
 ### Stale automated PR cleanup
 

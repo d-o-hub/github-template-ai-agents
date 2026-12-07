@@ -49,6 +49,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- bot-created automation PRs no longer strand: the llms, version-propagation,
+  and patch-release workflows dispatch CI on the generated branch and publish
+  the required `CI Success` status only after that run passes before merging.
 - template gates made deterministic and bounded (#1143).
 - dependabot gate fixes: dependency-bot PRs unblocked from template-side
   gates (#1138) and auto-merge allowed to run once checks finish (#1140).

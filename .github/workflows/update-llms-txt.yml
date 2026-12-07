@@ -13,14 +13,18 @@ on:  # yamllint disable-line rule:truthy
   workflow_dispatch:
 
 permissions:
+  actions: write
   contents: write
   pull-requests: write
+  statuses: write
 
 jobs:
   update-llms:
     name: Regenerate llms.txt and llms-full.txt
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # The helper waits for a dispatched CI run (quality gate + tests) before it
+    # certifies and merges, so this job needs room for that nested run.
+    timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -54,17 +58,11 @@ jobs:
             NEW_PR=$(gh pr view "$PR_URL" --json number --jq '.number')
             printf "Created PR #%s\n" "$NEW_PR"
           fi
-          # Auto-merge via squash; --auto enables GitHub native auto-merge
-          # which waits for required checks then merges automatically.
-          # [skip ci] prevents the merge commit from re-triggering this workflow.
-          if gh pr merge "$NEW_PR" --auto --squash \
-            --subject "ci: regenerate llms.txt and llms-full.txt [skip ci]" \
-            --delete-branch=false; then
-            printf "Auto-merge enabled for PR #%s\n" "$NEW_PR"
-          else
-            EXIT_CODE=$?
-            printf "WARNING: Auto-merge failed for PR #%s (exit %d)\n" \
-              "$NEW_PR" "$EXIT_CODE" >&2
-          fi
+          # GITHUB_TOKEN-created PRs never receive `pull_request` workflows, so
+          # the required `CI Success` check would never appear. The helper
+          # dispatches CI on the branch and merges only once the ruleset says
+          # CLEAN. [skip ci] prevents the merge from re-triggering this workflow.
+          ./scripts/merge_automation_pr.sh "$NEW_PR" "$BRANCH" \
+            "ci: regenerate llms.txt and llms-full.txt [skip ci]"
         env:
           GH_TOKEN: ${{ github.token }}

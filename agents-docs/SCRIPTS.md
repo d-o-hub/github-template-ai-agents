@@ -14,6 +14,7 @@
 | `minimal_quality_gate.sh` | Fast-path quality gate for CI debugging | `./scripts/minimal_quality_gate.sh` |
 | `setup-skills.sh` | Create symlinks from `.agents/skills/` to CLI dirs (prunes dangling/orphan/`*-workspace` links) | `./scripts/setup-skills.sh` |
 | `persist-ci-status.sh` | Commit the CI status artifacts, converge them onto the default branch, and publish `CI Success` for a validated artifact PR | `./scripts/persist-ci-status.sh` |
+| `merge_automation_pr.sh` | Dispatch CI for a `GITHUB_TOKEN`-created PR, certify the passing run, and merge once the ruleset reports `CLEAN` | `./scripts/merge_automation_pr.sh <pr> <branch> [subject]` |
 | `install-bats.sh` | Ensure `bats` exists: apt first, else the pinned bats-core release, failing loudly when neither works | `./scripts/install-bats.sh` |
 | `update-all-docs.sh` | Orchestrate documentation regeneration and command verification (`--dry-run` supported) | `./scripts/update-all-docs.sh [--dry-run]` |
 

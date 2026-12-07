@@ -10,7 +10,7 @@
 }
 
 @test "llms-txt workflow uses skip ci in merge subject" {
-    grep -q 'subject "ci: regenerate llms.txt and llms-full.txt \[skip ci\]"' .github/workflows/update-llms-txt.yml
+    grep -q '"ci: regenerate llms.txt and llms-full.txt \[skip ci\]"' .github/workflows/update-llms-txt.yml
 }
 
 @test "llms-txt workflow reuses existing PR" {
@@ -18,11 +18,11 @@
     grep -q "Reusing existing PR" .github/workflows/update-llms-txt.yml
 }
 
-@test "llms-txt workflow performs auto-merge" {
-    grep -q 'gh pr merge "$NEW_PR"' .github/workflows/update-llms-txt.yml
-    grep -q "\-\-auto" .github/workflows/update-llms-txt.yml
-    grep -q "\-\-squash" .github/workflows/update-llms-txt.yml
-    grep -q "\-\-delete-branch=false" .github/workflows/update-llms-txt.yml
+@test "llms-txt workflow delegates merge to the CI-dispatching helper" {
+    # GITHUB_TOKEN-created PRs never receive pull_request workflows, so the
+    # helper dispatches ci.yml on the branch and merges once CLEAN.
+    grep -q 'merge_automation_pr.sh "$NEW_PR" "$BRANCH"' .github/workflows/update-llms-txt.yml
+    grep -q "actions: write" .github/workflows/update-llms-txt.yml
 }
 
 @test "llms-txt workflow uses force push to fixed branch" {
