@@ -49,6 +49,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Dependabot PR titles satisfy the mandatory `type(scope): subject` rule:
+  `commit-message.include: "scope"` makes them `ci(deps): ...` instead of
+  `ci: ...`, so title lint no longer blocks dependency updates (#1178).
 - bot-created automation PRs no longer strand: the llms, version-propagation,
   and patch-release workflows dispatch CI on the generated branch and publish
   the required `CI Success` status only after that run passes before merging.
