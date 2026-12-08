@@ -2,9 +2,9 @@
 
 Latest CI status: **passing**
 
-- **Last Run:** 2026-12-07T12:33:33.445970Z
+- **Last Run:** 2026-12-08T10:44:48.106480Z
 - **Schema Version:** 3
-- **Workflow URL:** [https://github.com/d-o-hub/github-template-ai-agents/actions/runs/47819795581](https://github.com/d-o-hub/github-template-ai-agents/actions/runs/47819795581)
+- **Workflow URL:** [https://github.com/d-o-hub/github-template-ai-agents/actions/runs/48041541289](https://github.com/d-o-hub/github-template-ai-agents/actions/runs/48041541289)
 
 ## Job Status
 
