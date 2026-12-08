@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.17] - 2026-12-08
+
 ### Added
 
 - pinned do-harness sensor contract adopted by CI as the harness evidence
@@ -14,11 +16,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - executable-invariants registry `plans/invariants.json` with canonical
   checker `scripts/check-invariants.sh`, integrated into the ADR compliance
   gate (#1039).
+- forbidden-path and CLI-parity gate validators with shared helpers and
+  deduplicated test suites (#1125, #1123).
 - opt-in paired behavioral evaluation runner (`scripts/behavioral-eval.py`)
   with a versioned adapter contract, redacted machine-readable artifacts, a
   `workflow_dispatch`-only workflow, and an explicit reviewed
   baseline-blessing path. Default quality gates remain offline and
   credential-free (#1073).
+- portable `nested-build-isolation` skill for diagnosing nested build and test
+  subprocesses under coverage or instrumentation (#1042).
+- optional `do-context-shield` privacy guidance with eval coverage (#1062).
 
 ### Changed
 
@@ -41,11 +48,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - web-doc-resolver extracted from the skill into `tools/` as a standalone
   application; research scripts call the resolver CLI entrypoint instead of
   the library module (#1126, #1136).
+- `turso-db` synced with Turso docs v0.8.4 (#1149); `memory-context` retrieves
+  source text and verifies freshness through the CSM contract (#1047).
+- web research migrated to the Firecrawl v2 SDK and diagnostic endpoint, with
+  a vendored contract test guarding the request shape.
+- maintainer-audit batch applied across secrets, hooks, cleanup, Make targets,
+  and skill routing (#1120); repository-specific workflow state removed.
 
 ### Removed
 
 - deprecated `dynamic-catalog.sh` shim deleted; the canonical generator
   `scripts/generate-skill-catalog.sh` is the only catalog entry point (#1156).
+- retired `jules-delegator` skill and the Jules journal directory removed
+  (#1170, #1165).
 
 ### Fixed
 
@@ -64,6 +79,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - workflow version-pin tests now recognise the codeql-action `v4.39.1` and
   actionlint `v1.80.6` SHAs pinned by the Dependabot bump in #1065, which had
   left `main` with two false test failures.
+- sensitive-path validation extended to more credential prefixes and suffixes:
+  access keys, client secrets, workload identity, service accounts,
+  encryption/master keys, and passcode/API app tokens (#1030, #1054, #1061,
+  #1070, #1088, #1092, #1166).
+- SSRF URL validation normalizes shorthand IPv4 forms (#1079).
+- gate output reports skipped checks explicitly and skill validation runs
+  faster (#1080).
+- commitlint confines workflow-skip markers to the subject line (#1152).
+- security workflows no longer depend on blocked `pull_request_target`
+  triggers (#1159).
 
 ## [0.2.16] - 2026-10-20
 
