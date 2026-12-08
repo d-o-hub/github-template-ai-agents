@@ -1,7 +1,7 @@
 {
   "schema_version": 3,
   "status": "passing",
-  "last_run": "2026-12-07T12:33:33.445970Z",
+  "last_run": "2026-12-08T10:44:48.106480Z",
   "validated": true,
   "failing_jobs": [],
   "skipped_jobs": [],
@@ -15,5 +15,5 @@
     "test"
   ],
   "advisory_only": true,
-  "workflow_url": "https://github.com/d-o-hub/github-template-ai-agents/actions/runs/47819795581"
+  "workflow_url": "https://github.com/d-o-hub/github-template-ai-agents/actions/runs/48041541289"
 }
