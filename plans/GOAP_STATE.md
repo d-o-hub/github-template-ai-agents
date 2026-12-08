@@ -358,21 +358,21 @@ already updated.
 
 ## Current reality
 
-- Skills: **53** canonical directories under `.agents/skills/` (Round 12
+- Skills: **52** canonical directories under `.agents/skills/` (Round 12
   recorded 54; the ADR-038 distillation folds executed in #1132 absorbed
   `codacy` → `static-analysis`, `docs-hook` → `learn`, and
-  `document-rendering-and-locators` → `reader-ui-ux`).
+  `document-rendering-and-locators` → `reader-ui-ux`; `nested-build-isolation`
+  was added afterwards).
 - Root `AGENTS.md`: **199 lines** (cap `MAX_LINES_AGENTS_MD=200`).
-- Completed rounds recorded in this file: 3, 4, 5, 6, 7, 8, 9, and 12, plus the
-  paired behavioral spot checks that followed Round 12. Round 11 is recorded as
-  ADR-042; rounds before 3 predate this log.
-- Template version: 0.2.16 (2026-10-20); post-0.2.16 work is backfilled under
-  `[Unreleased]` in `.template/CHANGELOG-TEMPLATE.md`.
+- Completed rounds recorded in this file: 3, 4, 5, 6, 7, 8, 9, 12, and 13,
+  plus the paired behavioral spot checks that followed Round 12. Round 11 is
+  recorded as ADR-042; rounds before 3 predate this log.
+- Template version: 0.2.17 (2026-12-08); the post-0.2.16 batch is recorded
+  under `## [0.2.17]` in `.template/CHANGELOG-TEMPLATE.md`.
 
 ## Status
 
-**IN PROGRESS** on branch `ci/harness-trigger-scope` (merged with
-`origin/main`). Parallel agents own disjoint file sets; coordination contracts
-fix the `scripts/lib/validate_metrics.py` CLI, the new label set, the
-commitlint rules suite, and the unified `.yamllint.yml` authority. Changes stay
-uncommitted in the working tree; no commit, push, or PR without authorization.
+**COMPLETED** (2026-12-08). The audit batch shipped through the post-0.2.16
+PRs (including #1145, #1147, and #1154-#1157); `ci/harness-trigger-scope` is
+no longer present locally, the working tree is clean, and no changes remained
+uncommitted.
