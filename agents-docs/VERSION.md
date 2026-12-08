@@ -4,20 +4,19 @@
 >
 > **Template note:** in a template repository, `VERSION` is intentionally
 > pinned to `0.0.0`. The template's own release history is tracked in
-> `.template/CHANGELOG-TEMPLATE.md`, and `README.md` is the only doc that displays a
-> template version badge.
+> `.template/CHANGELOG-TEMPLATE.md`; `README.md` links to that file and does not
+> display a version badge.
 
 ## Overview
 
-Version propagation is fully automated. You only edit the `VERSION` file — everything else updates automatically.
+Version propagation is fully automated for consumer repositories. You only edit the `VERSION` file — everything else updates automatically.
 
 In a **template** repository, `VERSION` is intentionally pinned to
 `0.0.0`. The template's own release history lives in
-`.template/CHANGELOG-TEMPLATE.md`; the only version badge the template displays
-is in `README.md`, and `scripts/propagate-version.sh` keeps it in sync
-with the value of `VERSION` at the time it was last run. Downstream
-consumer repositories reset `VERSION` to their own version on first
-use.
+`.template/CHANGELOG-TEMPLATE.md`; a template release edits only that file.
+`README.md` links to the changelog and does not display a version badge, so
+there is no badge to keep in sync with `VERSION`. Downstream consumer
+repositories reset `VERSION` to their own version on first use.
 
 ## How It Works
 
@@ -41,17 +40,18 @@ git add VERSION
 git commit -m "chore: bump version to 0.3.0"
 ```
 
-The pre-commit hook detects the VERSION change and runs `propagate-version.sh`, which updates:
-- `README.md` - version badge (single source of truth for the template version)
+In a consumer repository, the pre-commit hook detects the VERSION change and
+runs `propagate-version.sh`, which updates:
+- `README.md` - version badge (consumer repositories; this template has none)
 - `CHANGELOG.md` - adds `[Unreleased]` section if missing; in a template this is
   a consumer utility, not a template-history writer
 
 For the template's own version history (the human-readable record of
-template releases), edit `.template/CHANGELOG-TEMPLATE.md` directly. Do **not**
-run `./scripts/bump_patch_version.sh` here; it is a downstream-consumer utility
-(see `TEMPLATE_VERSIONING.md`). Root `CHANGELOG.md` remains the adopter
-placeholder (ADR-047). `QUICKSTART.md` and `agents-docs/MIGRATION.md` do **not**
-display a template version badge — `README.md` is the only one.
+template releases), edit `.template/CHANGELOG-TEMPLATE.md` directly. A template
+release changes only that file. Do **not** run `./scripts/bump_patch_version.sh`
+here; it is a downstream-consumer utility (see `TEMPLATE_VERSIONING.md`). Root
+`CHANGELOG.md` remains the adopter placeholder (ADR-047). Do not add template
+version badges to docs; link to `.template/CHANGELOG-TEMPLATE.md` instead.
 
 ## Manual Propagation
 
@@ -64,7 +64,7 @@ display a template version badge — `README.md` is the only one.
 | File | Pattern | Updated By |
 |------|---------|------------|
 | `VERSION` | `0.0.0` (template) or project version (consumer) | Manual edit |
-| `README.md` | `version-X.Y.Z` badge | propagate-version.sh |
+| `README.md` | `version-X.Y.Z` badge (consumer repos) | propagate-version.sh |
 | `.template/CHANGELOG-TEMPLATE.md` | template release history | Manual edit in this repository |
 | `CHANGELOG.md` | `[Unreleased]` section | Consumer placeholder; do not edit for template changes |
 
