@@ -11,12 +11,11 @@ an inferred downstream release policy.
 | Template release history | `.template/CHANGELOG-TEMPLATE.md` (`## [X.Y.Z]` headings) | Human-readable record; humans edit it |
 | Consumer placeholder here | Root `VERSION`, currently `0.0.0` | Starting value for adopters; not the template release number |
 | Consumer product version | Downstream root `VERSION` | Product source of truth once the team sets its version policy |
-| Template display | `README.md` template-version badge | Displays the template release, independently of the placeholder |
+| Template release surface | `.template/CHANGELOG-TEMPLATE.md` only | A release commit changes no other file |
 
-The template's release history is in `.template/CHANGELOG-TEMPLATE.md`; its
-README badge currently reflects that history, not `VERSION=0.0.0`. There is no
-automatic changelog-to-badge synchronization in the scripts below. Maintainers
-must keep template release history/display consistent deliberately.
+The template's release history is in `.template/CHANGELOG-TEMPLATE.md`. A
+template release edits only that file: there is no README version badge or
+Sonar version to keep in sync. `README.md` links to the changelog instead.
 
 ## Actual Patch-Bump Path
 
@@ -50,10 +49,11 @@ all project manifests or synchronize a package registry version. It does not
 rewrite numbered release headings; for root `CHANGELOG.md` it only adds an
 `## [Unreleased]` heading if absent.
 
-Running propagation here with the placeholder can overwrite the template badge
-with `0.0.0`; that is a script side effect, **not** the intended template release
-display. Inspect diffs before an authorized release, and do not propagate the
-consumer placeholder to “fix” a template badge.
+Running propagation here with the placeholder can write `0.0.0` into consumer
+version targets; that is a script side effect, **not** a template release step.
+This template's README has no version badge, so there is nothing to propagate for
+display. Inspect diffs before running these commands, and do not propagate the
+consumer placeholder to “fix” a template version.
 
 ## Hook Behavior
 
