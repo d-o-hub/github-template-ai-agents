@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Validates markdown link targets in every skill document, the top-level docs, agents-docs,
-# and llms*.txt files.
+# Validates markdown link targets in every skill document, root-level docs (including the
+# agent instruction files), .github/*.md, agents-docs, and llms*.txt files.
 # Checks that all markdown links point to existing files.
 # Exit 0 if all links valid, non-zero if broken links or format errors found.
 # shellcheck disable=SC2094
@@ -220,14 +220,17 @@ fi # end of SKILL_FILES processing
 # reference format rules. We only check that link targets exist.
 # ============================================================================
 
-# Collect top-level markdown files
+# Collect root-level markdown files and .github/*.md. A fixed list silently missed
+# CONTRIBUTING.md and the agent instruction files, which is exactly where stale relative
+# links (../../README.md) accumulated.
 TOPLEVEL_FILES=()
-for toplevel_name in README.md QUICKSTART.md AGENTS.md; do
-    toplevel_path="$REPO_ROOT/$toplevel_name"
+shopt -s nullglob
+for toplevel_path in "$REPO_ROOT"/*.md "$REPO_ROOT"/.github/*.md; do
     if [[ -f "$toplevel_path" ]]; then
         TOPLEVEL_FILES+=("$toplevel_path")
     fi
 done
+shopt -u nullglob
 
 # Collect llms*.txt files
 LLMS_FILES=()

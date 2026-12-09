@@ -261,6 +261,42 @@ run_validator() {
     [ "$status" -eq 0 ]
 }
 
+# ---------------------------------------------------------------------------------------------
+# Root and .github scope.
+#
+# The docs scan used to hardcode README.md, QUICKSTART.md, and AGENTS.md. CONTRIBUTING.md was
+# outside it, which is how eleven ../../ links survived in the contribution guide.
+# ---------------------------------------------------------------------------------------------
+
+@test "a broken link in CONTRIBUTING.md is caught" {
+    make_repo contributing
+    printf '# Contributing\n\nSee [the guide](docs/gone.md).\n' > "$REPO/CONTRIBUTING.md"
+    run_validator
+    echo "$output"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"in: $REPO/CONTRIBUTING.md"* ]]
+}
+
+@test "a broken link in a .github document is caught" {
+    make_repo github-doc
+    mkdir -p "$REPO/.github"
+    printf '# Security\n\nSee [the guide](GONE.md).\n' > "$REPO/.github/SECURITY.md"
+    run_validator
+    echo "$output"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"in: $REPO/.github/SECURITY.md"* ]]
+}
+
+@test ".github links resolve from the .github directory" {
+    make_repo github-relative
+    mkdir -p "$REPO/.github"
+    printf '# Contributing\n' > "$REPO/CONTRIBUTING.md"
+    printf '# Security\n\nSee [contributing](../CONTRIBUTING.md).\n' > "$REPO/.github/SECURITY.md"
+    run_validator
+    echo "$output"
+    [ "$status" -eq 0 ]
+}
+
 @test "companion files are really in scope in this repository" {
     # Guards the gap itself: if the file list narrows back to SKILL.md, the pass/fail below
     # stops being reported and the suite catches the regression rather than the gate looking green.

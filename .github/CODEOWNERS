@@ -1,0 +1,24 @@
+# CODEOWNERS - default review ownership
+# Code owner review is advisory: the main-branch ruleset requires the CI
+# Success status check, not a code-owner approval. Keep this file in sync with
+# the paths that carry security or release impact.
+
+* @d-o-hub
+
+# CI/CD, hooks, and the local quality gate
+/.github/workflows/ @d-o-hub
+/.githooks/ @d-o-hub
+/scripts/quality_gate.sh @d-o-hub
+/scripts/validate-*.sh @d-o-hub
+/commitlint.config.cjs @d-o-hub
+
+# Secret scanning and release boundaries
+/.gitleaks.toml @d-o-hub
+/.secretlintrc.json @d-o-hub
+/.secretlintignore @d-o-hub
+/VERSION @d-o-hub
+/CHANGELOG.md @d-o-hub
+/.template/CHANGELOG-TEMPLATE.md @d-o-hub
+
+# Agent contract
+/AGENTS.md @d-o-hub

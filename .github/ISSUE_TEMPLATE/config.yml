@@ -2,5 +2,8 @@
 blank_issues_enabled: true
 contact_links:
   - name: Questions & Discussions
-    url: https://github.com/discussions
-    about: Please ask and answer general questions here.
+    url: https://github.com/d-o-hub/github-template-ai-agents/discussions
+    about: Ask and answer general questions here.
+  - name: Report a security vulnerability
+    url: https://github.com/d-o-hub/github-template-ai-agents/security/advisories/new
+    about: Use a private advisory instead of a public issue.
