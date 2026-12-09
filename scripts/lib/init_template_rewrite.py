@@ -194,5 +194,3 @@ def rewrite_file(path: Path, root: Path, args: argparse.Namespace) -> None:
 
     if text != original:
         path.write_text(text, encoding="utf-8")
-
-
