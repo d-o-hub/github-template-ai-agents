@@ -34,6 +34,16 @@ teardown() {
     grep -q "2 merges" "$FIXTURE_DIR/agents-docs/dora-reports/2026-09.md"
 }
 
+@test "counts rounds in archived GOAP state files" {
+    mkdir -p "$FIXTURE_DIR/plans/archive"
+    printf '## Round 3 final\n## Round 4 final\n' \
+        > "$FIXTURE_DIR/plans/archive/goap-state-rounds-3-4.md"
+    run python3 "$GEN" --month 2026-09
+    [ "$status" -eq 0 ]
+    grep -q "| GOAP Rounds Completed | 3 |" \
+        "$FIXTURE_DIR/agents-docs/dora-reports/2026-09.md"
+}
+
 @test "counts revert commits as failures" {
     run python3 "$GEN" --month 2026-09
     [ "$status" -eq 0 ]
