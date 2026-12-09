@@ -4,8 +4,14 @@
 > delivery with shared instructions, quality gates, and low-context-rot workflows.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![CI](https://github.com/d-o-hub/github-template-ai-agents/actions/workflows/ci.yml/badge.svg)](https://github.com/d-o-hub/github-template-ai-agents/actions/workflows/ci.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/d-o-hub/github-template-ai-agents/badge)](https://scorecard.dev/viewer/?uri=github.com/d-o-hub/github-template-ai-agents)
 [![Template Changelog](https://img.shields.io/badge/template-changelog-blue)](.template/CHANGELOG-TEMPLATE.md)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+
+> **Use this template:** [create a repository from this template](https://github.com/d-o-hub/github-template-ai-agents/generate),
+> then run `./scripts/init_template.sh --profile minimal|standard|full --repo <owner>/<repo>`
+> once to set identity, version state, and the adopter profile.
 
 **Best for:** maintainers who use Claude Code, Gemini CLI, OpenCode, Qwen Code,
 Windsurf, Cursor, Copilot Chat, or mixed agent stacks in the same repository.

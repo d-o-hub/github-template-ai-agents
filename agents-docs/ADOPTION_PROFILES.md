@@ -5,6 +5,12 @@ This repository itself uses **Full maintainer** policy and retains its history,
 telemetry, workflows, and complete skill inventory. The cleanup below is not an
 instruction to delete those artifacts here.
 
+For a new repository created from the template, prefer
+`./scripts/init_template.sh --profile minimal|standard|full --repo <owner>/<repo>`
+and then use this page to review or extend what the initializer kept. The
+checklist below remains the manual path for existing repositories and for
+deliberate follow-up cleanup.
+
 ## Profiles
 
 | Profile | Default process | Keep |
