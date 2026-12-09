@@ -134,6 +134,11 @@ def test_slug_parsing_accepts_github_remote_forms():
     assert init_template.slug_from_origin("https://example.com/acme/widgets") == ""
 
 
+def test_bash_executable_honors_override(monkeypatch):
+    monkeypatch.setenv("INIT_TEMPLATE_BASH", "/opt/custom/bash")
+    assert init_template.bash_executable() == "/opt/custom/bash"
+
+
 def test_refuses_template_source_without_dry_run(repo: Path):
     subprocess.run(
         [

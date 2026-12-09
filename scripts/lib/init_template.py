@@ -37,6 +37,25 @@ def fail(message: str) -> None:
     raise SystemExit(1)
 
 
+def bash_executable() -> str:
+    """Return a real Bash executable, not WSL's launcher on Windows.
+
+    ``bash`` on a Windows PATH resolves to ``C:\\Windows\\System32\\bash.exe``
+    (the WSL launcher) before Git for Windows' ``bin\\bash.exe``. Git Bash is
+    already required for this repository's scripts, so derive it from ``git``.
+    """
+    override = os.environ.get("INIT_TEMPLATE_BASH")
+    if override:
+        return override
+    if os.name == "nt":
+        git = shutil.which("git")
+        if git:
+            candidate = Path(git).resolve().parent.parent / "bin" / "bash.exe"
+            if candidate.is_file():
+                return str(candidate)
+    return "bash"
+
+
 def run(cmd: list[str], cwd: Path) -> None:
     result = subprocess.run(cmd, cwd=cwd, text=True, capture_output=True, check=False)
     if result.returncode != 0:
@@ -194,10 +213,11 @@ def prune_skills(root: Path) -> None:
 
 
 def regenerate_docs(root: Path) -> None:
+    bash = bash_executable()
     generators = (
         (["python3", "scripts/generate-skills-readme.py"], True),
-        (["bash", "scripts/generate-skills-reference.sh"], True),
-        (["bash", "scripts/generate-available-skills.sh"], True),
+        ([bash, "scripts/generate-skills-reference.sh"], True),
+        ([bash, "scripts/generate-available-skills.sh"], True),
     )
     for command, required in generators:
         script = root / command[1]
@@ -207,8 +227,8 @@ def regenerate_docs(root: Path) -> None:
             continue
         run(command, root)
     if (root / ".agents/skills/intent-classifier").is_dir():
-        run(["bash", "scripts/generate-skill-catalog.sh"], root)
-    run(["bash", "scripts/generate-llms-txt.sh"], root)
+        run([bash, "scripts/generate-skill-catalog.sh"], root)
+    run([bash, "scripts/generate-llms-txt.sh"], root)
 
 
 def profile_removals(root: Path, profile: str) -> None:
