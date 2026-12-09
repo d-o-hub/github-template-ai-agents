@@ -10,7 +10,6 @@ regenerations.
 
 import argparse
 import datetime
-import json
 import os
 import re
 import subprocess
@@ -57,12 +56,21 @@ def collect_agentic(repo_root):
             if name.endswith(".jsonl"):
                 with open(os.path.join(metrics_dir, name), encoding="utf-8") as handle:
                     entries += sum(1 for line in handle if line.strip())
-    rounds = 0
-    state_path = os.path.join(repo_root, "plans", "GOAP_STATE.md")
-    if os.path.isfile(state_path):
+    state_paths = [os.path.join(repo_root, "plans", "GOAP_STATE.md")]
+    archive_dir = os.path.join(repo_root, "plans", "archive")
+    if os.path.isdir(archive_dir):
+        state_paths.extend(
+            os.path.join(archive_dir, name)
+            for name in sorted(os.listdir(archive_dir))
+            if name.startswith("goap-state") and name.endswith(".md")
+        )
+    rounds = set()
+    for state_path in state_paths:
+        if not os.path.isfile(state_path):
+            continue
         with open(state_path, encoding="utf-8") as handle:
-            rounds = len(set(re.findall(r"(?m)^## Round (\d+)", handle.read())))
-    return entries, rounds
+            rounds.update(re.findall(r"(?m)^## Round (\d+)", handle.read()))
+    return entries, len(rounds)
 
 
 def analyst_notes(filepath):
