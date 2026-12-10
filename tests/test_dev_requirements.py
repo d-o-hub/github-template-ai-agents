@@ -1,4 +1,4 @@
-"""Drift guards for the shared Python dev manifest and its CI consumers."""
+"""Drift guards for the shared Python dev manifest, lockfile, and CI consumers."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ import yaml
 
 REPO_ROOT = Path(__file__).parent.parent
 DEV_REQUIREMENTS = REPO_ROOT / "requirements-dev.txt"
+DEV_LOCK = REPO_ROOT / "requirements-dev.lock"
 CI_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "ci.yml"
 DEPENDABOT = REPO_ROOT / ".github" / "dependabot.yml"
 
@@ -22,6 +23,10 @@ REQUIRED_PACKAGES = {
 }
 
 PIN_PATTERN = re.compile(r"^([A-Za-z0-9_.-]+)==([A-Za-z0-9_.+-]+)$")
+LOCK_REQUIREMENT_PATTERN = re.compile(
+    r"^([A-Za-z0-9_.-]+)==([A-Za-z0-9_.+-]+)(?:\s*;[^\\]*)?\s*\\$"
+)
+HASH_PATTERN = re.compile(r"^\s*--hash=sha256:[0-9a-f]{64}(?:\s*\\)?$")
 
 
 def requirement_lines() -> list[str]:
@@ -30,6 +35,28 @@ def requirement_lines() -> list[str]:
         for line in DEV_REQUIREMENTS.read_text(encoding="utf-8").splitlines()
         if line.strip() and not line.strip().startswith("#")
     ]
+
+
+def lock_blocks() -> list[dict[str, object]]:
+    """Return each hash-locked requirement and its inline hash lines."""
+    blocks: list[dict[str, object]] = []
+    current: dict[str, object] | None = None
+    for line in DEV_LOCK.read_text(encoding="utf-8").splitlines():
+        if line and not line[0].isspace() and not line.startswith("#"):
+            current = {"requirement": line, "hashes": []}
+            blocks.append(current)
+        elif current is not None and line.strip().startswith("--hash=sha256:"):
+            current["hashes"].append(line.strip())
+    return blocks
+
+
+def lock_versions() -> dict[str, str]:
+    versions: dict[str, str] = {}
+    for block in lock_blocks():
+        match = LOCK_REQUIREMENT_PATTERN.match(str(block["requirement"]))
+        assert match, f"malformed lock requirement: {block['requirement']}"
+        versions[match.group(1).lower()] = match.group(2)
+    return versions
 
 
 def test_dev_requirements_exist_and_are_fully_pinned():
@@ -46,16 +73,48 @@ def test_required_tooling_is_present_and_unique():
     assert not missing, f"missing shared tooling: {sorted(missing)}"
 
 
-def test_ci_uses_the_shared_manifest_in_both_jobs():
+def test_lockfile_is_hash_locked_and_matches_manifest():
+    assert DEV_LOCK.is_file(), "requirements-dev.lock must be committed"
+    blocks = lock_blocks()
+    assert blocks, "requirements-dev.lock has no requirements"
+    for block in blocks:
+        requirement = str(block["requirement"])
+        assert LOCK_REQUIREMENT_PATTERN.match(requirement), (
+            f"unpinned or malformed lock requirement: {requirement}"
+        )
+        hashes = block["hashes"]
+        assert hashes, f"missing hash for {requirement}"
+        assert all(HASH_PATTERN.match(hash_line) for hash_line in hashes), (
+            f"malformed hash for {requirement}"
+        )
+
+    versions = lock_versions()
+    for line in requirement_lines():
+        match = PIN_PATTERN.match(line)
+        assert match, f"unpinned manifest requirement: {line}"
+        name, version = match.group(1).lower(), match.group(2)
+        assert name in versions, f"{name} is missing from requirements-dev.lock"
+        assert versions[name] == version, (
+            f"{name} lock version {versions[name]} does not match manifest {version}"
+        )
+
+
+def test_ci_uses_the_hash_locked_manifest_in_both_jobs():
     text = CI_WORKFLOW.read_text(encoding="utf-8")
-    assert text.count("-r requirements-dev.txt") == 2, (
-        "quality-gate and test jobs must both install requirements-dev.txt"
+    assert text.count("-r requirements-dev.lock") == 2, (
+        "quality-gate and test jobs must both install requirements-dev.lock"
+    )
+    assert text.count("--require-hashes") == 2, (
+        "both Python installs must enforce the lockfile hashes"
+    )
+    assert "-r requirements-dev.txt" not in text, (
+        "install the hash-locked requirements-dev.lock instead of the manifest"
     )
     assert "pip install ruff black pytest" not in text, (
-        "replace the unpinned inline install with requirements-dev.txt"
+        "replace the unpinned inline install with requirements-dev.lock"
     )
     assert "'pytest==9.1.1' 'pyyaml==6.0.3' 'jsonschema==4.19.2'" not in text, (
-        "remove the second inline pin block; requirements-dev.txt is canonical"
+        "remove the second inline pin block; requirements-dev.lock is canonical"
     )
 
 
