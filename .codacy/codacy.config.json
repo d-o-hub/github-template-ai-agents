@@ -37,7 +37,6 @@
     ".qwen/skills/**",
     "tools/web-doc-resolver/scripts/providers/docling.py",
     ".agents/skills/skill-creator/scripts/run_loop.py",
-    ".agents/skills/pr-triage/scripts/webhook-receiver.mjs",
     "tools/web-doc-resolver/tests/integration/**",
     "tools/web-doc-resolver/tests/test_optional_visual_dependencies.py",
     "tests/test_update_ci_status.py",
