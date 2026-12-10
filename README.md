@@ -45,12 +45,12 @@ Most AI coding setups break down in one of three ways:
 
 This template addresses each problem with an opinionated default:
 
-- ✓ **Multi-Agent Support**: Works with 7+ AI coding tools simultaneously
-- ✓ **Skills System**: Reusable knowledge modules in canonical location
-- ✓ **Quality Gates**: Automatic lint, test, format before commits
-- ✓ **Optional CI State Artifacts**: `.github/ci-status/ci-status.json` and `.github/ci-status/ci-summary.md` provide advisory CI health for agents
-- ✓ **Context Discipline**: Prevents context rot with sub-agents and hooks
-- ✓ **Dependabot Integration**: Automated security and version updates
+- **Multi-Agent Support**: Works with 7+ AI coding tools simultaneously
+- **Skills System**: Reusable knowledge modules in canonical location
+- **Quality Gates**: Automatic lint, test, format before commits
+- **Optional CI State Artifacts**: `.github/ci-status/ci-status.json` and `.github/ci-status/ci-summary.md` provide advisory CI health for agents
+- **Context Discipline**: Prevents context rot with sub-agents and hooks
+- **Dependabot Integration**: Automated security and version updates
 
 | Problem | Typical setup | This template |
 |---|---|---|
@@ -329,7 +329,3 @@ We welcome contributions! See our [Contributing Guide](CONTRIBUTING.md) for:
 
 This project is licensed under the [MIT License](LICENSE) — see the LICENSE file
 for details.
-
----
-
-**Built with AI agents. Maintained by humans.**
