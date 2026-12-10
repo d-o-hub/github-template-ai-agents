@@ -22,7 +22,7 @@
   "tools": [
     {
       "toolId": "shellcheck",
-      "localConfigurationFile": "/workspaces/github-template-ai-agents/.shellcheckrc",
+      "localConfigurationFile": ".shellcheckrc",
       "useLocalConfigurationFile": true,
       "patterns": []
     }
