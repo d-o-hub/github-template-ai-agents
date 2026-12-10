@@ -185,6 +185,16 @@ function signatureValid(provided, raw) {
   return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
+function wakeWaiters(event, index) {
+  for (const waiter of [...waiters]) {
+    if (waiter.since <= index && waiter.filter.has(event)) {
+      waiters.delete(waiter);
+      clearTimeout(waiter.timer);
+      send(waiter.res, 200, `{"cursor":${received},"woke":true}`, "application/json");
+    }
+  }
+}
+
 function handlePost(req, res) {
   const chunks = [];
   let size = 0;
@@ -249,16 +259,6 @@ function handlePost(req, res) {
     wakeWaiters(event, index);
     send(res, 202, '{"ok":true}', "application/json");
   });
-}
-
-function wakeWaiters(event, index) {
-  for (const waiter of [...waiters]) {
-    if (waiter.since <= index && waiter.filter.has(event)) {
-      waiters.delete(waiter);
-      clearTimeout(waiter.timer);
-      send(waiter.res, 200, `{"cursor":${received},"woke":true}`, "application/json");
-    }
-  }
 }
 
 function handleWait(url, res) {

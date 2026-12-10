@@ -41,7 +41,7 @@ upstream = "d-o-hub/do-harness"
 upstream_path = ".agents/skills/pr-triage"
 version = "0.10.0"
 commit = "2d476430dd62b9c63a77af18c7d92798e9e36742"
-content_sha256 = "e80a05ada6c85150693eba420bd6b767cc87064d35e5937a673184366ed3e0ff"
+content_sha256 = "58e79f56c57a19a62f974ff73a4f8efd9c3c6fd209fb3f3c8d38339fcb96cf27"
 
 [[skills]]
 name = "skill-distiller"
