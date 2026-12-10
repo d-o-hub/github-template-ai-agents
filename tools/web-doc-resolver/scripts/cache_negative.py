@@ -11,7 +11,7 @@ logger = logging.getLogger(__name__)
 def should_skip_from_negative_cache(cache, key: str, provider: str) -> bool:
     if cache is None:
         return False
-    # Check if the cache has a get method (diskcache.Cache does)
+    # Check if the cache has a get method (the SQLite cache does)
     if not hasattr(cache, "get"):
         return False
     entry_dict = cache.get(f"neg:{provider}:{key}")
@@ -20,7 +20,7 @@ def should_skip_from_negative_cache(cache, key: str, provider: str) -> bool:
     expires_at = entry_dict.get("expires_at")
     if not expires_at:
         return False
-    # diskcache can return strings or dicts depending on serialization
+    # Cached payloads are JSON-decoded before reaching this check
     try:
         dt = datetime.fromisoformat(expires_at)
         if dt.tzinfo is None:

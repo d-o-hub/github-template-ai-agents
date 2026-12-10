@@ -241,3 +241,31 @@ teardown() {
     [ "$status" -eq 1 ]
     [[ "$output" == *"sensitive prefix"* ]]
 }
+
+@test "vendored resolver manifests are reviewed dependency-update paths" {
+    # ADR-044: tools/web-doc-resolver is vendored application space. Its
+    # packaging manifests are the normal place for security updates, so these
+    # two exact paths are exempt from the forbidden-basename rule.
+    mkdir -p "$SANDBOX/tools/web-doc-resolver"
+    printf '[project]\nname = "resolver"\n' > "$SANDBOX/tools/web-doc-resolver/pyproject.toml"
+    printf 'requests>=2.34.2\n' > "$SANDBOX/tools/web-doc-resolver/requirements.txt"
+    git -C "$SANDBOX" add tools/web-doc-resolver/pyproject.toml \
+        tools/web-doc-resolver/requirements.txt
+
+    run bash "$SCRIPT"
+
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"✓ 2 changed file(s) clean"* ]]
+}
+
+@test "the manifest exemption is path-scoped, not basename-wide" {
+    mkdir -p "$SANDBOX/tools/other-tool"
+    printf '[project]\nname = "other"\n' > "$SANDBOX/tools/other-tool/pyproject.toml"
+    git -C "$SANDBOX" add tools/other-tool/pyproject.toml
+
+    run bash "$SCRIPT"
+
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"tools/other-tool/pyproject.toml"* ]]
+    [[ "$output" == *"forbidden path"* ]]
+}

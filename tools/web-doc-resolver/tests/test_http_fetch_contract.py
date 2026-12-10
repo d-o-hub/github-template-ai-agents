@@ -7,7 +7,6 @@ from contextlib import ExitStack
 
 import httpx
 import pytest
-from diskcache import Cache
 
 import scripts._cascade_async as cascade_async
 import scripts._url_resolve_async as async_resolver
@@ -20,6 +19,7 @@ from scripts.models import Profile, ProviderType
 from scripts.routing_memory import RoutingMemory
 from scripts.utils import cache as cache_utils
 from scripts.utils import http as http_utils
+from scripts.utils.cache import SQLiteCache as Cache
 from scripts.utils.fetch import fetch_llms_txt, fetch_url_content
 
 PUBLIC_HOST = "docs.example.com"
