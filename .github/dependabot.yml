@@ -2,6 +2,7 @@
 version: 2
 # Dependabot is configured only for ecosystems that exist in this repo:
 #   - github-actions: SHA-pinned actions in .github/workflows/
+#   - pip: root requirements-dev.txt
 # Ecosystems previously configured (docker, docker-compose, terraform)
 # were removed because the repo has no Dockerfiles, no docker-compose files,
 # and no Terraform manifests — Dependabot was failing weekly with
@@ -29,6 +30,29 @@ updates:
       include: "scope"
     groups:
       github-actions:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
+  # Root Python development/test dependencies
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 5
+    labels:
+      - "deps"
+      - "python"
+    commit-message:
+      prefix: "ci"
+      include: "scope"
+    groups:
+      python:
         patterns:
           - "*"
         update-types:
