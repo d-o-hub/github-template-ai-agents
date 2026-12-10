@@ -71,7 +71,7 @@ def report_failure(
 
 
 def run_bash(args: list[str], cwd: Path) -> None:
-    result = subprocess.run(  # nosec B603,B607 - fixed argv, trusted local scripts
+    result = subprocess.run(  # nosec B603 B607 - fixed argv, trusted local scripts
         ["bash", *args],
         cwd=cwd,
         executable=bash_executable(),
@@ -83,7 +83,7 @@ def run_bash(args: list[str], cwd: Path) -> None:
 
 
 def run_python_generator(root: Path) -> None:
-    result = subprocess.run(  # nosec B603,B607 - static argv, trusted local generator
+    result = subprocess.run(  # nosec B603 B607 - static argv, trusted local generator
         ["python3", "scripts/generate-skills-readme.py"],
         cwd=root,
         executable=sys.executable,
@@ -95,7 +95,7 @@ def run_python_generator(root: Path) -> None:
 
 
 def git_origin(root: Path) -> str:
-    result = subprocess.run(  # nosec B603,B607 - fixed git argv, no shell
+    result = subprocess.run(  # nosec B603 B607 - fixed git argv, no shell
         ["git", "-C", str(root), "remote", "get-url", "origin"],
         text=True,
         capture_output=True,
@@ -134,7 +134,7 @@ def iter_text_files(root: Path):
 
 
 def git_status(root: Path) -> str:
-    result = subprocess.run(  # nosec B603,B607 - fixed git argv, no shell
+    result = subprocess.run(  # nosec B603 B607 - fixed git argv, no shell
         ["git", "-C", str(root), "status", "--porcelain"],
         text=True,
         capture_output=True,
@@ -144,7 +144,7 @@ def git_status(root: Path) -> str:
 
 
 def is_git_repo(root: Path) -> bool:
-    result = subprocess.run(  # nosec B603,B607 - fixed git argv, no shell
+    result = subprocess.run(  # nosec B603 B607 - fixed git argv, no shell
         ["git", "-C", str(root), "rev-parse", "--is-inside-work-tree"],
         text=True,
         capture_output=True,
