@@ -85,11 +85,12 @@ duplicated instructions.
 
 ```mermaid
 flowchart TD
-    A["AGENTS.md<br/>canonical instructions"] --> B["Tool overrides<br/>CLAUDE.md"]
+    A["AGENTS.md<br/>canonical instructions"] --> B["CLAUDE.md<br/>Claude-only overrides"]
+    A --> G["Gemini CLI / Qwen Code<br/>read AGENTS.md directly"]
     A --> C[".agents/skills/<br/>canonical skills"]
     C --> D[".claude/skills<br/>per-skill symlinks"]
     C --> E[".qwen/skills<br/>per-skill symlinks"]
-    C --> G["Gemini / OpenCode / CommandCode<br/>direct reads"]
+    C --> F["OpenCode / CommandCode<br/>direct reads"]
     A --> I["Scripts & hooks"]
     I --> J["pre-commit quality gate<br/>scripts/quality_gate.sh"]
     I --> K["CI workflows<br/>.github/workflows/"]
