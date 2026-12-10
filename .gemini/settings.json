@@ -31,8 +31,7 @@
   },
   "context": {
     "fileName": [
-      "AGENTS.md",
-      ".gemini/config.yaml"
+      "AGENTS.md"
     ],
     "includeDirectories": [],
     "loadFromIncludeDirectories": true,

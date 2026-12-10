@@ -17,8 +17,6 @@ skills:
           - '.agents/skills/**/*'
           - '.claude/skills/**/*'
           - '.qwen/skills/**/*'
-          - '.cursor/skills/**/*'
-          - '.windsurf/skills/**/*'
 
 # Script changes
 scripts:
@@ -40,8 +38,6 @@ config:
       - any-glob-to-any-file:
           - 'AGENTS.md'
           - 'CLAUDE.md'
-          - 'GEMINI.md'
-          - 'QWEN.md'
           - '**/*.json'
           - '**/*.yaml'
           - '**/*.yml'

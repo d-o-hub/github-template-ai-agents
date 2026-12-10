@@ -25,7 +25,7 @@ This template provides a **unified harness for AI coding agents** that enables c
 - [Gemini CLI](https://github.com/google-gemini/gemini-cli)
 - [OpenCode](https://opencode.ai/)
 - [Qwen Code](https://github.com/QwenLM/Qwen-Coder)
-- Windsurf, Cursor, Copilot Chat
+- Copilot Chat
 
 ---
 
@@ -222,21 +222,30 @@ cat > your-project/.claude/CLAUDE.md << 'EOF'
 EOF
 ```
 
-For Gemini CLI:
+For Gemini CLI and Qwen Code, point the tool at the shared `AGENTS.md` instead
+of creating a second instruction file.
+
+Gemini CLI (`your-project/.gemini/settings.json`):
+
+```json
+{
+  "context": {
+    "fileName": ["AGENTS.md"]
+  }
+}
+```
+
+Qwen Code (`your-project/.qwen/settings.json`):
+
+```json
+{
+  "context": {
+    "fileName": ["AGENTS.md"]
+  }
+}
+```
 
 ```bash
-mkdir -p your-project/.gemini
-cat > your-project/.gemini/GEMINI.md << 'EOF'
-@AGENTS.md
-
-# Gemini-Specific Overrides
-
-## Additional Context
-
-- Gemini CLI is the secondary agent for this project
-- Use `gemini` command for research tasks
-EOF
-
 # Create commands directory (Gemini CLI uses TOML schema)
 mkdir -p your-project/.gemini/commands
 ```
