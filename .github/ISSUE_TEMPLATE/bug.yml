@@ -1,0 +1,77 @@
+---
+# yamllint disable-line rule:truthy
+name: Bug report
+description: Report a defect in the template, its scripts, skills, or workflows
+title: "[bug] "
+labels: ["bug", "status: needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Search existing issues first, and include enough
+        detail to reproduce the problem. Security issues belong in a private
+        advisory, not here.
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What happened?
+      description: A clear description of the defect.
+      placeholder: Tell us what you see.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What should have happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Exact commands, inputs, and observed output.
+      placeholder: |
+        1. Run `./scripts/bootstrap.sh`
+        2. Run `./scripts/quality_gate.sh`
+        3. Observe the failure
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, agent tool, template version, and checkout SHA.
+      placeholder: e.g. Linux 6.8, Claude Code, v0.2.17, 9a31e7f5
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Skills
+        - Workflows or CI
+        - Scripts or quality gate
+        - Documentation
+        - Agent integration
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant output
+      description: Paste the failing command output or logs. Remove secrets first.
+      render: shell
+    validations:
+      required: false
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Pre-submit checks
+      options:
+        - label: I searched existing issues for a duplicate.
+          required: true
+        - label: This is not a security vulnerability (those use a private advisory).
+          required: true

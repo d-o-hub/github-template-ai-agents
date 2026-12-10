@@ -2,8 +2,8 @@
 
 > Building better AI agent workflows together.
 
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](../../README.md)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](../../LICENSE)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](README.md)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 Thank you for your interest in contributing! This guide helps you contribute effectively to this AI agent template.
 
@@ -58,7 +58,7 @@ Do not open a skill PR without completing both steps.
 
 ### 1. Find or Create an Issue
 
-- Check existing [issues](../../issues) for open tasks
+- Check existing [issues](https://github.com/d-o-hub/github-template-ai-agents/issues) for open tasks
 - Look for labels like `good first issue`, `help wanted`, or `priority: high`
 - Create a new issue if you found a bug or have a feature idea
 
@@ -81,12 +81,12 @@ git checkout -b fix/issue-123-bug-description
 ### 3. Make Your Changes
 
 **Before coding:**
-- Read [`AGENTS.md`](../../AGENTS.md) for project standards
-- Check [`agents-docs/SKILLS.md`](../../agents-docs/SKILLS.md) for skill authoring
-- Review [`agents-docs/HARNESS.md`](../../agents-docs/HARNESS.md) for architecture
+- Read [`AGENTS.md`](AGENTS.md) for project standards
+- Check [`agents-docs/SKILLS.md`](agents-docs/SKILLS.md) for skill authoring
+- Review [`agents-docs/HARNESS.md`](agents-docs/HARNESS.md) for architecture
 
 **While coding:**
-- Follow the code style in [`AGENTS.md`](../../AGENTS.md)
+- Follow the code style in [`AGENTS.md`](AGENTS.md)
 - Keep files under 500 lines (split if needed)
 - Write descriptive commit messages (see below)
 - Run `./scripts/quality_gate.sh` before committing
@@ -219,7 +219,7 @@ SKIP_TESTS=true ./scripts/quality_gate.sh
 
 ## Code Style
 
-See [`AGENTS.md`](../../AGENTS.md) for complete style guide. Key points:
+See [`AGENTS.md`](AGENTS.md) for complete style guide. Key points:
 
 **Shell Scripts:**
 - Use `shellcheck` for linting
@@ -294,8 +294,11 @@ Labels help organize issues and PRs:
 
 ## Questions?
 
-- **General questions**: Start a [discussion](../../discussions)
-- **Bugs**: Open an [issue](../../issues)
+- **General questions**: Start a [discussion](https://github.com/d-o-hub/github-template-ai-agents/discussions)
+- **Bugs**: Open an [issue](https://github.com/d-o-hub/github-template-ai-agents/issues)
+- **Security**: Follow the private advisory process in [`.github/SECURITY.md`](.github/SECURITY.md), not a public issue
+- **Community expectations**: Read [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)
+- **Support options**: See [`SUPPORT.md`](SUPPORT.md)
 - **Chat**: Check if there's a community chat link in README
 
 ## Thank You!
@@ -304,4 +307,4 @@ Every contribution makes AI agent workflows better. Whether it's a typo fix or a
 
 ---
 
-**Ready to contribute?** Check out [good first issues](../../issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) to get started!
+**Ready to contribute?** Check out [good first issues](https://github.com/d-o-hub/github-template-ai-agents/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) to get started!
