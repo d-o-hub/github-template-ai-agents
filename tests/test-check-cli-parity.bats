@@ -120,12 +120,12 @@ allowlist_write() {
     add_definitions commands claude commit
     add_definitions commands opencode commit
     add_definitions commands gemini commit
-    allowlist_write 'commit\tcursor\tcursor is not a tracked dialect\n'
+    allowlist_write 'commit\tacme\tacme is not a tracked dialect\n'
 
     run bash "$SCRIPT"
 
     [ "$status" -eq 1 ]
-    [[ "$output" == *"unknown CLI 'cursor'"* ]]
+    [[ "$output" == *"unknown CLI 'acme'"* ]]
 }
 
 @test "the final allowlist row still counts without a trailing newline" {

@@ -20,8 +20,6 @@ FORBIDDEN_PATHS = frozenset({
     ".claude",
     ".qwen",
     ".gemini",
-    ".windsurf",
-    ".cursor",
     ".opencode",
     ".commandcode",
     ".env",

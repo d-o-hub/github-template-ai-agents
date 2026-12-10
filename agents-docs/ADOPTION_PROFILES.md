@@ -151,8 +151,8 @@ The existing default-unlinked set contains six names: `eu-ai-act-compliance`,
 `LINK_OPTIONAL=true`; setup and validation share
 `scripts/lib/optional_skills.sh` as the manifest for this policy.
 Other optional-pack skills can still be linked by default. This is link policy,
-not deletion or an access restriction: canonical readers and Windsurf's
-directory link can still see the skills. An ordinary setup rerun does not remove
+not deletion or an access restriction: canonical readers can still see the
+skills. An ordinary setup rerun does not remove
 already-created optional links merely because `LINK_OPTIONAL` is unset.
 
 ### Pruning skills you do not need

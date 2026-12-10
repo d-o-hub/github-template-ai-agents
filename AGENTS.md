@@ -1,6 +1,6 @@
 # AGENTS.md
 
-<!-- Agent-specific guidance: CLAUDE.md, GEMINI.md, QWEN.md -->
+<!-- Agent-specific guidance: CLAUDE.md; Gemini and Qwen read AGENTS.md -->
 
 ## Named Constants
 
