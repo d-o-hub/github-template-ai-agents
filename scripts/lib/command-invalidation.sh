@@ -15,6 +15,7 @@ DEFAULT_INVALIDATION_RULES=(
     "Cargo.lock:cargo"
     "requirements.txt:pip"
     "requirements-dev.txt:pip"
+    "requirements-dev.lock:pip"
     "pyproject.toml:python"
     "setup.py:python"
     "go.mod:go"

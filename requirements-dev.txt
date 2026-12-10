@@ -3,6 +3,11 @@
 # Shared by the CI quality-gate and test jobs so lint and test tooling resolve
 # from one pinned manifest. Every package publishes wheels; install with
 # `--only-binary=:all:` so CI never builds from an sdist.
+#
+# CI installs the generated requirements-dev.lock with `--require-hashes`.
+# After changing a version below, regenerate the lock:
+#   uv pip compile requirements-dev.txt --universal --generate-hashes \
+#     --python-version 3.11 --output-file requirements-dev.lock
 pytest==9.2.0
 pytest-cov==7.1.0
 PyYAML==6.0.4

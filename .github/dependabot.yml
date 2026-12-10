@@ -2,7 +2,7 @@
 version: 2
 # Dependabot is configured only for ecosystems that exist in this repo:
 #   - github-actions: SHA-pinned actions in .github/workflows/
-#   - pip: root requirements-dev.txt
+#   - pip: root requirements-dev.txt (regenerate requirements-dev.lock after updates)
 # Ecosystems previously configured (docker, docker-compose, terraform)
 # were removed because the repo has no Dockerfiles, no docker-compose files,
 # and no Terraform manifests — Dependabot was failing weekly with
