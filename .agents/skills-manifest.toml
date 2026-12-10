@@ -1,8 +1,7 @@
 # Pinned upstream skills.
 #
 # These four skills are vendored from `d-o-hub/do-harness` at the release the
-# sensor contract is pinned to (`DO_HARNESS_TAG` in
-# `.github/workflows/harness.yml`). `content_sha256` describes the local tree as
+# sensor contract originally used (v0.10.0). `content_sha256` describes the local tree as
 # committed here; the local adaptations relative to upstream are:
 #
 # - every SKILL.md gained the template's required `version:`/`category:`

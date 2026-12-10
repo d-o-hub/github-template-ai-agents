@@ -150,7 +150,7 @@ Four skills are managed from [`d-o-hub/do-harness`](https://github.com/d-o-hub/d
 feedforward/feedback self-correction loop), `pr-triage` (end-to-end GitHub PR
 triage and merge), `issue-to-pr` (open issues and plan tasks to focused PRs), and
 `skill-distiller` (compress verified traces into skills). They are copied from the
-release pinned in `harness.yml`, then adapted to this repository's gates: the
+release recorded in the skills manifest, then adapted to this repository's gates: the
 required `version:`/`category:` frontmatter, the `## Rationalizations` and
 `## Red Flags` sections, a third eval case, and no folded-skill references.
 
@@ -171,12 +171,12 @@ This is deliberately not automated — the adaptations are local.
 ## Keeping the Harness Current
 
 `.github/workflows/track-do-harness-release.yml` runs weekly (and on demand): it
-compares the pinned `DO_HARNESS_TAG` in `harness.yml` against the latest
+compares the tag in `.github/do-harness-pin.json` against the latest
 `d-o-hub/do-harness` release, reads the digest for the musl asset from that
 release's `checksums.txt`, and opens a `ci: bump do-harness pin ...` pull request
-when they differ. The bump is three `env:` lines; the `Harness Sensors` workflow
-still verifies the digest and runs the full `verification` set on the PR before
-it can merge. The vendored skills are not auto-bumped (see above).
+when the upstream version is newer. Enable Actions pull request creation in the
+repository settings. A writer can approve the generated PR workflows in the merge
+box. Harness Sensors verifies the digest and runs the verification set. The vendored skills are not auto-bumped (see above).
 
 ## AGENTS.md Guidelines
 

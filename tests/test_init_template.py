@@ -192,12 +192,15 @@ def test_minimal_profile_scrubs_identity_and_prunes(repo: Path):
     for name in ("init_template.sh", "lib/init_template.py"):
         assert not (repo / "scripts" / name).exists()
 
+    assert not (repo / ".agents/skills-manifest.toml").exists()
+    assert "skills-drift" not in (repo / "do-harness.toml").read_text(encoding="utf-8")
     assert skill_dirs(repo) == sorted(CORE_SKILLS)
     rules = json.loads(
         (repo / ".agents/skills/skill-rules.json").read_text(encoding="utf-8")
     )
     assert {rule["skill"] for rule in rules["rules"]} <= CORE_SKILLS
 
+    assert not (repo / ".github/workflows/track-do-harness-release.yml").exists()
     assert not (repo / ".github/workflows/dora-report.yml").exists()
     assert (repo / ".github/workflows/ci.yml").is_file()
     assert "init_template.sh" not in (
@@ -224,6 +227,7 @@ def test_standard_profile_keeps_skill_catalog(repo: Path):
     assert result.returncode == 0, result.stderr
     assert_identity_scrubbed(repo)
     assert skill_dirs(repo) == skill_dirs(REPO_ROOT)
+    assert not (repo / ".github/workflows/track-do-harness-release.yml").exists()
     assert not (repo / ".github/workflows/dora-report.yml").exists()
     assert (repo / ".github/workflows/ci.yml").is_file()
     assert (repo / "VERSION").read_text(encoding="utf-8").strip() == "0.1.0"
@@ -236,7 +240,12 @@ def test_full_profile_keeps_maintainer_automation(repo: Path):
     assert_identity_scrubbed(repo)
     assert skill_dirs(repo) == skill_dirs(REPO_ROOT)
     assert (repo / ".github/workflows/dora-report.yml").is_file()
-    assert (repo / ".github/workflows/harness.yml").is_file()
+    for workflow in ("harness.yml", "track-do-harness-release.yml"):
+        content = (repo / ".github/workflows" / workflow).read_text(encoding="utf-8")
+        assert "d-o-hub/do-harness/releases" in content
+    assert 'upstream = "d-o-hub/do-harness"' in (
+        repo / ".agents/skills-manifest.toml"
+    ).read_text(encoding="utf-8")
 
 
 def test_uncommitted_changes_require_force(repo: Path):

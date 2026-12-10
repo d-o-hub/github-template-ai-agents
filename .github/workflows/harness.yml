@@ -27,6 +27,7 @@ on:
       - "release/**"
     paths:
       - "do-harness.toml"
+      - ".github/do-harness-pin.json"
       - ".github/workflows/harness.yml"
       - ".agents/skills-manifest.toml"
       - ".agents/skills/harness/**"
@@ -45,6 +46,7 @@ on:
       - develop
     paths:
       - "do-harness.toml"
+      - ".github/do-harness-pin.json"
       - ".github/workflows/harness.yml"
       - ".agents/skills-manifest.toml"
       - ".agents/skills/harness/**"
@@ -72,15 +74,6 @@ permissions:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-
-env:
-  # Pinned on purpose. The upstream installer at
-  # https://github.com/d-o-hub/do-harness tracks `main`, which would contradict
-  # this repository's rule that every executed dependency is pinned. A release
-  # tag plus a SHA-256 digest is the equivalent guarantee for a binary.
-  DO_HARNESS_TAG: v0.10.0
-  DO_HARNESS_ASSET: do-harness-v0.10.0-x86_64-unknown-linux-musl.tar.gz
-  DO_HARNESS_SHA256: 235fa745050849264517e15576e6d6b0ecef3bd60c58fa530b2cba50dd4c83d7
 
 jobs:
   contract:
@@ -121,6 +114,10 @@ jobs:
       - name: Install do-harness (pinned release, checksum verified)
         run: |
           set -euo pipefail
+          pin=.github/do-harness-pin.json
+          DO_HARNESS_TAG=$(jq -er '.tag | select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))' "$pin")
+          DO_HARNESS_SHA256=$(jq -er '.sha256 | select(test("^[a-f0-9]{64}$"))' "$pin")
+          DO_HARNESS_ASSET="do-harness-${DO_HARNESS_TAG}-x86_64-unknown-linux-musl.tar.gz"
           base="https://github.com/d-o-hub/do-harness/releases/download/${DO_HARNESS_TAG}"
           # --proto/--tlsv1.2 pin the transfer to HTTPS rather than trusting the
           # redirect chain, matching the other workflows that fetch a release.

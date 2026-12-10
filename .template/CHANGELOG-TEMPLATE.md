@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `issue-to-pr`, `skill-distiller`), pinned in `.agents/skills-manifest.toml`
   and guarded by the new `skills-drift` sensor (`do-harness skills drift`).
 - `track-do-harness-release.yml`: weekly check that compares the pinned
-  `DO_HARNESS_TAG` against the latest upstream release and opens a pin-bump PR
+  tag in `.github/do-harness-pin.json` against the latest upstream release and opens a pin-bump PR
   with the digest read from the release's `checksums.txt`.
 
 ### Changed

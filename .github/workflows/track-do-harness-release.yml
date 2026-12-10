@@ -1,20 +1,6 @@
 ---
 name: Track do-harness Release
 
-# The harness pin in harness.yml (tag + asset + SHA-256 digest) is the one
-# executed dependency this repository owns that nothing else keeps current. The
-# weekly `Harness Sensors` run only notices a pin that has rotted into
-# unresolvable; this workflow notices a *newer* release while it still installs.
-# It follows the drift-detection pattern of track-gitleaks-release.yml, except
-# that the update is mechanical and safe to automate: the pin bump is three
-# `env:` lines whose digest comes from the release's own `checksums.txt`, and
-# the change ships as a pull request so CI certifies it before merge.
-#
-# Re-vendoring the managed skills (`.agents/skills-manifest.toml`) is NOT
-# automated: the vendored trees carry local adaptations and their pins are
-# content digests, so a release bump there is a reviewed change by design. The
-# PR body says so.
-
 # yamllint disable-line rule:truthy
 on:
   schedule:
@@ -38,11 +24,14 @@ env:
 
 jobs:
   check:
+    if: github.ref_name == github.event.repository.default_branch
     name: Check do-harness Release
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Checkout repository
+        with:
+          fetch-depth: 0
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Compare pinned tag against the latest release
@@ -57,16 +46,17 @@ jobs:
             exit 1
           fi
           echo "latest=$LATEST" >> "$GITHUB_OUTPUT"
-          CURRENT=$(awk '/^  DO_HARNESS_TAG:/ {print $2}' .github/workflows/harness.yml)
+          CURRENT=$(jq -er '.tag' .github/do-harness-pin.json)
           if [[ ! "$CURRENT" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::Could not read the pinned DO_HARNESS_TAG from harness.yml (got: '$CURRENT')"
+            echo "::error::Could not read the pinned DO_HARNESS_TAG from the pin file (got: '$CURRENT')"
             exit 1
           fi
           echo "current=$CURRENT" >> "$GITHUB_OUTPUT"
           echo "Pinned: $CURRENT / Latest: $LATEST"
-          if [[ "$LATEST" == "$CURRENT" ]]; then
+          NEWEST=$(printf '%s\n' "$LATEST" "$CURRENT" | sort -V | tail -1)
+          if [[ "$NEWEST" == "$CURRENT" ]]; then
             echo "up_to_date=true" >> "$GITHUB_OUTPUT"
-            echo "Pin is current."
+            echo "No newer release."
           else
             echo "up_to_date=false" >> "$GITHUB_OUTPUT"
           fi
@@ -88,7 +78,6 @@ jobs:
             echo "::error::checksums.txt has no entry for ${ASSET}"
             exit 1
           fi
-          echo "asset=$ASSET" >> "$GITHUB_OUTPUT"
           echo "sha256=$SHA" >> "$GITHUB_OUTPUT"
           echo "${ASSET} -> ${SHA}"
 
@@ -98,7 +87,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           LATEST: ${{ steps.check.outputs.latest }}
           CURRENT: ${{ steps.check.outputs.current }}
-          ASSET: ${{ steps.digest.outputs.asset }}
           SHA256: ${{ steps.digest.outputs.sha256 }}
         run: |
           set -euo pipefail
@@ -108,29 +96,27 @@ jobs:
             echo "A pin-bump PR for ${LATEST} is already open; nothing to do."
             exit 0
           fi
-          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
-            echo "Branch ${BRANCH} already exists without an open PR; refusing to reuse stale state."
-            exit 1
+          PIN=.github/do-harness-pin.json
+          jq -n --arg tag "$LATEST" --arg sha256 "$SHA256" '{tag: $tag, sha256: $sha256}' > "$PIN"
+          EXISTING=$(git ls-remote --heads origin "refs/heads/$BRANCH")
+          if [[ -n "$EXISTING" ]]; then
+            # A previous run may have pushed successfully before PR creation failed.
+            git fetch --no-tags origin "refs/heads/$BRANCH"
+            BASE=$(git merge-base HEAD FETCH_HEAD)
+            [[ $(git diff --name-only "$BASE" FETCH_HEAD) == "$PIN" ]]
+            git show "FETCH_HEAD:$PIN" | cmp - "$PIN"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git checkout -b "$BRANCH"
+            git add "$PIN"
+            git commit -m "ci: bump do-harness pin from ${CURRENT} to ${LATEST}"
+            git push -u origin "$BRANCH"
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -b "$BRANCH"
-          sed -i \
-            -e "s|^  DO_HARNESS_TAG: .*|  DO_HARNESS_TAG: ${LATEST}|" \
-            -e "s|^  DO_HARNESS_ASSET: .*|  DO_HARNESS_ASSET: ${ASSET}|" \
-            -e "s|^  DO_HARNESS_SHA256: .*|  DO_HARNESS_SHA256: ${SHA256}|" \
-            .github/workflows/harness.yml
-          git diff --exit-code -- .github/workflows/harness.yml && {
-            echo "::error::Pin bump produced no diff; harness.yml layout changed?"
-            exit 1
-          }
-          git add .github/workflows/harness.yml
-          git commit -m "ci: bump do-harness pin from ${CURRENT} to ${LATEST}"
-          git push -u origin "$BRANCH"
           cat > /tmp/pr-body.md <<'__PR_BODY_359d61__'
           ## Summary
 
-          - Automated bump of the pinned do-harness release in `.github/workflows/harness.yml`
+          - Automated bump of the pinned do-harness release in `.github/do-harness-pin.json`
           - New tag, asset name, and SHA-256 digest were read from the release's own `checksums.txt`
           - The `Harness Sensors` workflow verifies the digest before install; this PR lets CI
             confirm the new release still runs the full `verification` set
@@ -144,7 +130,7 @@ jobs:
 
           ## Verification
 
-          - `.github/workflows/harness.yml` (Sensor Contract) on this PR installs the new release
+          - Approve the automated PR workflows when prompted. Sensor Contract on this PR installs the new release
             and runs `do-harness verify --set verification` plus `do-harness lint`
           __PR_BODY_359d61__
           gh pr create \

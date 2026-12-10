@@ -21,7 +21,7 @@
 # Go sources, so no language pack applies and `language` stays "generic".
 #
 # The contract is written against do-harness v0.10.0: the release pinned (and
-# SHA-256 verified) in .github/workflows/harness.yml and auto-tracked by
+# SHA-256 verified) via .github/do-harness-pin.json and auto-tracked by
 # .github/workflows/track-do-harness-release.yml.
 schema-version = 1
 language = "generic"
