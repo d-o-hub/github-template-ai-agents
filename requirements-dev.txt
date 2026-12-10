@@ -1,0 +1,11 @@
+# Root development and test dependencies.
+#
+# Shared by the CI quality-gate and test jobs so lint and test tooling resolve
+# from one pinned manifest. Every package publishes wheels; install with
+# `--only-binary=:all:` so CI never builds from an sdist.
+pytest==9.2.0
+pytest-cov==7.1.0
+PyYAML==6.0.4
+jsonschema==4.26.0
+ruff==0.17.6
+black==26.12.0
