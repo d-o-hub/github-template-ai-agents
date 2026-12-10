@@ -184,7 +184,10 @@ Cargo.lock              linguist-generated=true
 # ---------------------------------------------------------------------------
 # export-ignore — excluded from `git archive` / release tarballs
 # ---------------------------------------------------------------------------
-.github             export-ignore
+# Keep .github in archives: OpenSSF Scorecard scans the default-branch archive,
+# and export-ignore would hide SECURITY.md and the workflows from its
+# Security-Policy, Dangerous-Workflow, Token-Permissions, and Pinned-Dependencies
+# checks.
 .gitattributes      export-ignore
 .gitignore          export-ignore
 .editorconfig       export-ignore
