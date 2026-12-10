@@ -16,10 +16,9 @@ TEST_RESULT = {"source": TEST_SOURCE, "content": "cached fixture"}
 
 
 def test_empty_disk_cache_accepts_its_first_entry(monkeypatch, tmp_path):
-    from diskcache import Cache
-
     from scripts import utils
     from scripts.utils import cache as cache_utils
+    from scripts.utils.cache import SQLiteCache as Cache
 
     with Cache(str(tmp_path / "empty-cache")) as cache:
         assert not cache

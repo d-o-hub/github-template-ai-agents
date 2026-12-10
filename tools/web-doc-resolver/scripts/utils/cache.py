@@ -3,9 +3,12 @@ Cache utilities for the Web Doc Resolver.
 """
 
 import hashlib
+import json
 import logging
 import os
+import sqlite3
 import threading
+import time
 from typing import Any
 
 from scripts.constants import CACHE_DIR, TIERED_TTL
@@ -14,6 +17,90 @@ logger = logging.getLogger(__name__)
 
 _cache = None
 _cache_lock = threading.RLock()
+
+
+class SQLiteCache:
+    """Small JSON-backed key/value cache with per-entry expiry.
+
+    The resolver previously used ``diskcache``, which serializes values with
+    pickle. Reading a cache directory that an attacker can write to therefore
+    allowed arbitrary code execution (PYSEC-2026-2447). JSON keeps the cache
+    data-only while preserving the ``get``/``set``/``delete``/``len`` interface
+    the resolver needs.
+    """
+
+    def __init__(self, directory: str):
+        os.makedirs(directory, exist_ok=True)
+        self._lock = threading.RLock()
+        self._conn = sqlite3.connect(
+            os.path.join(directory, "cache.sqlite3"),
+            check_same_thread=False,
+        )
+        with self._lock:
+            self._conn.execute(
+                "CREATE TABLE IF NOT EXISTS cache ("
+                "key TEXT PRIMARY KEY, "
+                "value TEXT NOT NULL, "
+                "expires_at REAL"
+                ")"
+            )
+            self._conn.commit()
+
+    def get(self, key: str, default: Any = None) -> Any:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT value, expires_at FROM cache WHERE key = ?",
+                (key,),
+            ).fetchone()
+            if row is None:
+                return default
+            value, expires_at = row
+            if expires_at is not None and expires_at <= time.time():
+                self._conn.execute("DELETE FROM cache WHERE key = ?", (key,))
+                self._conn.commit()
+                return default
+        return json.loads(value)
+
+    def set(self, key: str, value: Any, expire: float | None = None) -> None:
+        expires_at = None if expire is None else time.time() + expire
+        payload = json.dumps(value, default=str)
+        with self._lock:
+            self._conn.execute(
+                "INSERT INTO cache (key, value, expires_at) VALUES (?, ?, ?) "
+                "ON CONFLICT(key) DO UPDATE SET "
+                "value = excluded.value, expires_at = excluded.expires_at",
+                (key, payload, expires_at),
+            )
+            self._conn.commit()
+
+    def delete(self, key: str) -> bool:
+        with self._lock:
+            cursor = self._conn.execute("DELETE FROM cache WHERE key = ?", (key,))
+            self._conn.commit()
+            return cursor.rowcount > 0
+
+    def clear(self) -> None:
+        with self._lock:
+            self._conn.execute("DELETE FROM cache")
+            self._conn.commit()
+
+    def close(self) -> None:
+        with self._lock:
+            self._conn.close()
+
+    def __len__(self) -> int:
+        with self._lock:
+            row = self._conn.execute(
+                "SELECT COUNT(*) FROM cache WHERE expires_at IS NULL OR expires_at > ?",
+                (time.time(),),
+            ).fetchone()
+        return int(row[0])
+
+    def __enter__(self) -> "SQLiteCache":
+        return self
+
+    def __exit__(self, *exc_info: object) -> None:
+        self.close()
 
 
 def _cache_key(input_str: str, source: str) -> str:
@@ -37,14 +124,11 @@ def _get_cache_proxy():
     return _cache
 
 
-def get_cache():
+def get_cache() -> SQLiteCache | None:
     try:
-        import diskcache
-
-        os.makedirs(CACHE_DIR, exist_ok=True)
-        return diskcache.Cache(CACHE_DIR)
+        return SQLiteCache(CACHE_DIR)
     except Exception:
-        logger.debug("Failed to initialize diskcache", exc_info=True)
+        logger.debug("Failed to initialize cache", exc_info=True)
         return None
 
 

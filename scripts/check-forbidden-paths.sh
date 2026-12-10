@@ -202,10 +202,22 @@ SCANNER_ALLOWLIST = frozenset({
     "secretlint_gate.sh",
 })
 
+# ADR-044 keeps tools/web-doc-resolver as vendored application space with its
+# own packaging manifests. Dependency security updates must edit those files,
+# so exempt these exact paths -- not the pyproject.toml/requirements.txt
+# basenames everywhere, which would also unguard the repository root and any
+# other tool directory.
+REVIEWED_MANIFESTS = frozenset({
+    "tools/web-doc-resolver/pyproject.toml",
+    "tools/web-doc-resolver/requirements.txt",
+})
+
 with open(paths_path, "r", encoding="utf-8", errors="replace") as handle:
     paths = [line.rstrip("\n") for line in handle if line.strip()]
 
 for path in paths:
+    if path.replace("\\", "/") in REVIEWED_MANIFESTS:
+        continue
     name = os.path.basename(path).lower()
     if name in forbidden:
         print(f"{path}\tforbidden path\t{name}")
