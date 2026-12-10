@@ -13,7 +13,7 @@ import json
 import os
 import re
 import shutil
-import subprocess
+import subprocess  # nosec B404 - runs trusted local generators and git only
 import sys
 from pathlib import Path
 
@@ -37,6 +37,11 @@ def fail(message: str) -> None:
     raise SystemExit(1)
 
 
+def resolve_executable(name: str) -> str:
+    """Return an absolute executable path when available."""
+    return shutil.which(name) or name
+
+
 def bash_executable() -> str:
     """Return a real Bash executable, not WSL's launcher on Windows.
 
@@ -53,19 +58,44 @@ def bash_executable() -> str:
             candidate = Path(git).resolve().parent.parent / "bin" / "bash.exe"
             if candidate.is_file():
                 return str(candidate)
-    return "bash"
+    return resolve_executable("bash")
 
 
-def run(cmd: list[str], cwd: Path) -> None:
-    result = subprocess.run(cmd, cwd=cwd, text=True, capture_output=True, check=False)
+def report_failure(
+    result: subprocess.CompletedProcess[str], description: str
+) -> None:
     if result.returncode != 0:
         print(result.stdout, file=sys.stderr)
         print(result.stderr, file=sys.stderr)
-        fail(f"command failed: {' '.join(cmd)}")
+        fail(f"command failed: {description}")
+
+
+def run_bash(args: list[str], cwd: Path) -> None:
+    result = subprocess.run(  # nosec B603,B607 - fixed argv, trusted local scripts
+        ["bash", *args],
+        cwd=cwd,
+        executable=bash_executable(),
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    report_failure(result, " ".join(["bash", *args]))
+
+
+def run_python_generator(root: Path) -> None:
+    result = subprocess.run(  # nosec B603,B607 - static argv, trusted local generator
+        ["python3", "scripts/generate-skills-readme.py"],
+        cwd=root,
+        executable=sys.executable,
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    report_failure(result, "python3 scripts/generate-skills-readme.py")
 
 
 def git_origin(root: Path) -> str:
-    result = subprocess.run(
+    result = subprocess.run(  # nosec B603,B607 - fixed git argv, no shell
         ["git", "-C", str(root), "remote", "get-url", "origin"],
         text=True,
         capture_output=True,
@@ -104,7 +134,7 @@ def iter_text_files(root: Path):
 
 
 def git_status(root: Path) -> str:
-    result = subprocess.run(
+    result = subprocess.run(  # nosec B603,B607 - fixed git argv, no shell
         ["git", "-C", str(root), "status", "--porcelain"],
         text=True,
         capture_output=True,
@@ -114,7 +144,7 @@ def git_status(root: Path) -> str:
 
 
 def is_git_repo(root: Path) -> bool:
-    result = subprocess.run(
+    result = subprocess.run(  # nosec B603,B607 - fixed git argv, no shell
         ["git", "-C", str(root), "rev-parse", "--is-inside-work-tree"],
         text=True,
         capture_output=True,
@@ -213,22 +243,21 @@ def prune_skills(root: Path) -> None:
 
 
 def regenerate_docs(root: Path) -> None:
-    bash = bash_executable()
-    generators = (
-        (["python3", "scripts/generate-skills-readme.py"], True),
-        ([bash, "scripts/generate-skills-reference.sh"], True),
-        ([bash, "scripts/generate-available-skills.sh"], True),
+    python_generator = "scripts/generate-skills-readme.py"
+    sh_generators = (
+        "scripts/generate-skills-reference.sh",
+        "scripts/generate-available-skills.sh",
     )
-    for command, required in generators:
-        script = root / command[1]
-        if not script.is_file():
-            if required:
-                fail(f"required generator missing: {command[1]}")
-            continue
-        run(command, root)
+    if not (root / python_generator).is_file():
+        fail(f"required generator missing: {python_generator}")
+    run_python_generator(root)
+    for script in sh_generators:
+        if not (root / script).is_file():
+            fail(f"required generator missing: {script}")
+        run_bash([script], root)
     if (root / ".agents/skills/intent-classifier").is_dir():
-        run([bash, "scripts/generate-skill-catalog.sh"], root)
-    run([bash, "scripts/generate-llms-txt.sh"], root)
+        run_bash(["scripts/generate-skill-catalog.sh"], root)
+    run_bash(["scripts/generate-llms-txt.sh"], root)
 
 
 def profile_removals(root: Path, profile: str) -> None:
