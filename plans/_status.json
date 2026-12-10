@@ -1,7 +1,7 @@
 {
   "nextAvailable": {
     "plan": "001",
-    "adr": "adr-048"
+    "adr": "adr-049"
   },
   "active_plan": null,
   "phases": [],
@@ -110,6 +110,10 @@
     "adr-047-template-changelog-boundary.md": {
       "status": "accepted",
       "date": "2026-12-07"
+    },
+    "adr-048-template-initializer.md": {
+      "status": "accepted",
+      "date": "2026-12-09"
     }
   }
 }

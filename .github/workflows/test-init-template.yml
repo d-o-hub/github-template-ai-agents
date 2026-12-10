@@ -1,0 +1,190 @@
+---
+name: Template Initializer Canary
+
+# yamllint disable-line rule:truthy
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/init_template.sh"
+      - "scripts/lib/init_template*.py"
+      - "tests/test_init_template.py"
+      - ".github/workflows/test-init-template.yml"
+      - "AGENTS.md"
+      - "README.md"
+      - "QUICKSTART.md"
+      - "CONTRIBUTING.md"
+      - "agents-docs/ADOPTION_PROFILES.md"
+      - "plans/adr-048-template-initializer.md"
+  push:
+    branches: [main]
+    paths:
+      - "scripts/init_template.sh"
+      - "scripts/lib/init_template*.py"
+      - "tests/test_init_template.py"
+      - ".github/workflows/test-init-template.yml"
+  schedule:
+    # Weekly canary: catches template drift that path filters would miss.
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ubuntu-gate:
+    name: Ubuntu gate (${{ matrix.profile }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: [minimal, standard, full]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.11"
+
+      # The full gate is Bash 4 only. Ubuntu is the canary OS that proves a
+      # generated repository can run bootstrap; macOS/Windows run the narrower
+      # smoke job below instead of pretending Bash 3.2 supports this gate.
+      - name: Install gate tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+          ./scripts/install-bats.sh
+          npm install -g --ignore-scripts markdownlint-cli2@0.23.2
+          pip install --only-binary=:all: 'yamllint==1.38.0'
+
+      - name: Initialize and bootstrap generated repository
+        env:
+          PROFILE: ${{ matrix.profile }}
+        run: |
+          workdir="${RUNNER_TEMP}/init-${PROFILE}"
+          mkdir -p "$workdir"
+          tar -cf - \
+            --exclude=.git \
+            --exclude=.cache \
+            --exclude=node_modules \
+            --exclude=.ruff_cache \
+            --exclude=__pycache__ \
+            --exclude='*.pyc' \
+            . | tar -xf - -C "$workdir"
+          cd "$workdir"
+          git init -q
+          git add -A
+          git -c user.name=canary -c user.email=canary@example.invalid \
+            commit -qm "chore: template fixture"
+          ./scripts/init_template.sh \
+            --profile "$PROFILE" \
+            --repo "canary/${PROFILE}" \
+            --display "Canary ${PROFILE}" \
+            --author "Canary" \
+            --version 0.1.0
+          git add -A
+          git -c user.name=canary -c user.email=canary@example.invalid \
+            commit -qm "chore: initialize from template" --no-verify
+          ./scripts/bootstrap.sh
+
+  portable-smoke:
+    name: ${{ matrix.os }} initializer smoke
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Initialize generated repository
+        shell: bash
+        run: |
+          workdir="${RUNNER_TEMP}/init-smoke"
+          python3 - "$workdir" <<'PY'
+          import shutil
+          import sys
+          from pathlib import Path
+
+          target = Path(sys.argv[1])
+          if target.exists():
+              shutil.rmtree(target)
+          shutil.copytree(
+              Path.cwd(),
+              target,
+              symlinks=False,
+              ignore=shutil.ignore_patterns(
+                  ".git", ".cache", "node_modules", "__pycache__",
+                  ".ruff_cache", ".pytest_cache",
+              ),
+          )
+          PY
+          python3 "$workdir/scripts/lib/init_template.py" \
+            --root "$workdir" \
+            --profile minimal \
+            --repo canary/minimal \
+            --display "Canary Minimal" \
+            --author "Canary" \
+            --version 0.1.0
+
+      - name: Verify generated repository
+        shell: bash
+        run: |
+          workdir="${RUNNER_TEMP}/init-smoke"
+          python3 - "$workdir" <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+
+          root = Path(sys.argv[1])
+          tokens = (
+              "d-o-hub",
+              "github-template-ai-agents",
+              "GitHub Template AI Agents",
+              "AI Agent Template Contributors",
+          )
+          hits = []
+          for path in root.rglob("*"):
+              if not path.is_file() or path.is_symlink():
+                  continue
+              try:
+                  text = path.read_text(encoding="utf-8")
+              except (OSError, UnicodeDecodeError):
+                  continue
+              if any(token in text for token in tokens):
+                  hits.append(path)
+          if hits:
+              print("template identity remains in:")
+              for path in hits:
+                  print(f"  {path.relative_to(root)}")
+              sys.exit(1)
+
+          profiles = (root / "agents-docs" / "ADOPTION_PROFILES.md").read_text(
+              encoding="utf-8"
+          )
+          core = profiles.split("### Core", 1)[1].split("###", 1)[0]
+          expected = set(re.findall(r"`([a-z0-9][a-z0-9-]*)`", core))
+          actual = {
+              path.parent.name
+              for path in (root / ".agents" / "skills").glob("*/SKILL.md")
+          }
+          if actual != expected:
+              print(f"core skills mismatch: expected {sorted(expected)}")
+              print(f"actual: {sorted(actual)}")
+              sys.exit(1)
+          print(f"Smoke check passed: {len(actual)} core skills, no identity tokens")
+          PY

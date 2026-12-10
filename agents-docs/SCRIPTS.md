@@ -9,6 +9,7 @@
 |--------|---------|-------|
 | `agent-toolkit.sh` | Unified CLI — wraps all scripts under one command | `./bin/agent-toolkit help` |
 | `bootstrap.sh` | Single-command first-time setup (skills + hook + validate + gate) | `./scripts/bootstrap.sh` |
+| `init_template.sh` | Scaffold a product repository from the template (identity rewrite, profile cleanup, self-removal) | `./scripts/init_template.sh --profile standard --repo <owner>/<repo>` |
 | `doctor.sh` | Environment diagnostics; missing or broken gate tools fail under `QUALITY_GATE_STRICT_SKIPS` | `./scripts/doctor.sh` |
 | `quality_gate.sh` | Multi-language quality gate (lint, test, format) | `./scripts/quality_gate.sh` |
 | `minimal_quality_gate.sh` | Fast-path quality gate for CI debugging | `./scripts/minimal_quality_gate.sh` |

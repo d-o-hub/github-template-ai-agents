@@ -74,6 +74,21 @@ If you are starting from scratch, click **"Use this template"** on GitHub before
 cloning your own repository. Follow the adopter cleanup path below; do not
 carry the template's historical state into product operations.
 
+### Initialize the generated repository
+
+After cloning your generated repository, run the initializer once. It replaces
+template identity, resets version/changelog state, and applies the profile you
+choose:
+
+```bash
+./scripts/init_template.sh --profile standard --repo <owner>/<repo>
+./scripts/bootstrap.sh
+```
+
+Use `--dry-run` to preview the identity rewrites and removals. The initializer
+refuses to run non-dry-run in the template source checkout, and it removes its
+own scaffolding after a successful run.
+
 ### Start light (recommended)
 
 Minimal and Standard profiles default to **Light** process; Full is the current
