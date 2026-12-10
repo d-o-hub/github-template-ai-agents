@@ -57,12 +57,13 @@ jobs:
           components: rustfmt, clippy
         if: hashFiles('Cargo.toml') != ''
 
-      - name: Setup Python (if requirements.txt or pyproject.toml exists)
+      - name: Setup Python (if Python manifests exist)
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.11"
         if: >-
           hashFiles('requirements.txt') != '' ||
+          hashFiles('requirements-dev.txt') != '' ||
           hashFiles('pyproject.toml') != '' ||
           hashFiles('.agents/skills/*/requirements.txt') != '' ||
           hashFiles('.agents/skills/*/pyproject.toml') != '' ||
@@ -80,15 +81,10 @@ jobs:
         if: hashFiles('package.json') != ''
 
       - name: Install dependencies (Python)
+        # One pinned manifest feeds both jobs. Wheel-only keeps CI off sdists.
         run: |
-          pip install ruff black pytest
-        if: >-
-          hashFiles('requirements.txt') != '' ||
-          hashFiles('pyproject.toml') != '' ||
-          hashFiles('.agents/skills/*/requirements.txt') != '' ||
-          hashFiles('.agents/skills/*/pyproject.toml') != '' ||
-          hashFiles('tools/*/requirements.txt') != '' ||
-          hashFiles('tools/*/pyproject.toml') != ''
+          pip install --only-binary=:all: -r requirements-dev.txt
+        if: hashFiles('requirements-dev.txt') != ''
 
       - name: Install shellcheck and bats
         # The previous inline retry loop ended on its `sleep` branch when every
@@ -265,19 +261,28 @@ jobs:
         run: cargo test --lib
         if: hashFiles('Cargo.toml') != ''
 
-      # Installed last on purpose: the root suite and the corpus BATS tests both
-      # need pytest + PyYAML, and no manifest in this repo guarantees them. A
-      # missing PyYAML made every `import yaml` BATS test fail while the run
-      # still looked like a code failure. See plans/adr-041-ci-test-job-self-contained.md.
+      # The root suite and the corpus BATS tests both need pytest + PyYAML.
+      # `requirements-dev.txt` is committed and pinned so CI does not depend on
+      # an optional product manifest; see plans/adr-041-ci-test-job-self-contained.md.
       - name: Install test dependencies (Python root)
         # Wheel-only + pinned, same convention as yaml-validate.yml: unpinned or
         # sdist-capable installs trip the SonarCloud security rules on new code.
         # jsonschema backs tests/test_handoff_schema.py, whose draft-07 checks
         # otherwise skip and leave the handoff contract unasserted.
-        run: "pip install --only-binary=:all: 'pytest==9.1.1' 'pyyaml==6.0.3' 'jsonschema==4.19.2'"
+        run: |
+          pip install --only-binary=:all: -r requirements-dev.txt
 
       - name: Run tests (Python root)
-        run: pytest tests/ -v
+        run: pytest tests/ -v --cov=scripts --cov-report=xml:coverage.xml --cov-report=term
+
+      - name: Upload Python coverage artifact
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v4
+        with:
+          name: python-coverage
+          path: coverage.xml
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Run tests (Python skills and tools)
         run: |
