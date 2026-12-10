@@ -12,6 +12,9 @@ If you discover a security vulnerability, please report it directly to us via **
 2. Click on **"Security advisories"**.
 3. Click the **"New draft security advisory"** button to start the process.
 
+You can also open the form directly:
+[Create a private security advisory](https://github.com/d-o-hub/github-template-ai-agents/security/advisories/new).
+
 You can collaborate with our maintainers in the private draft advisory to discuss the finding and develop a patch.
 
 ## Best Practices for Writing a Security Advisory
