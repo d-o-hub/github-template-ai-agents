@@ -14,7 +14,7 @@
 > once to set identity, version state, and the adopter profile.
 
 **Best for:** maintainers who use Claude Code, Gemini CLI, OpenCode, Qwen Code,
-Windsurf, Cursor, Copilot Chat, or mixed agent stacks in the same repository.
+Copilot Chat, or mixed agent stacks in the same repository.
 
 **Adopter default:** choose Minimal or Standard and use Light process mode.
 This repository runs the Full **template maintainer** suite; a product does not
@@ -71,12 +71,10 @@ Use this template when you want a repository structure that survives:
 | Tool | Root config | Skills source | Integration style |
 |---|---|---|---|
 | **Claude Code** | `CLAUDE.md` | `.claude/skills/` → individual symlinks to `.agents/skills/` | Override file + per-skill symlinks |
-| **Qwen Code** | `QWEN.md` | `.qwen/skills/` → individual symlinks to `.agents/skills/` | Override file + per-skill symlinks |
-| **Gemini CLI** | `GEMINI.md` + `.gemini/config.yaml` | `.agents/skills/` (direct read) | Override file + direct canonical path |
+| **Qwen Code** | `AGENTS.md` | `.qwen/skills/` → individual symlinks to `.agents/skills/` | Shared instructions via `context.fileName` |
+| **Gemini CLI** | `AGENTS.md` | `.agents/skills/` (direct read) | Shared instructions via `context.fileName` |
 | **OpenCode** | `opencode.json` | `.agents/skills/` (direct read) | JSON config + direct canonical path |
-| **Windsurf** | `.windsurf/` | `.windsurf/skills` → directory symlink to `.agents/skills/` | Directory config + directory symlink |
 | **CommandCode** | `.commandcode/` | `.agents/skills/` (direct read) | Directory config + taste learning |
-| **Cursor** | `.cursorrules` | `.cursor/rules.md` | Override file + rules adapter |
 | **Copilot Chat** | `AGENTS.md` | Via repo docs | Best-effort structured compatibility |
 
 All tools share the same canonical instruction source (`AGENTS.md`) and canonical skills
@@ -87,13 +85,11 @@ duplicated instructions.
 
 ```mermaid
 flowchart TD
-    A["AGENTS.md<br/>canonical instructions"] --> B["Tool overrides<br/>CLAUDE.md / GEMINI.md<br/>QWEN.md"]
+    A["AGENTS.md<br/>canonical instructions"] --> B["Tool overrides<br/>CLAUDE.md"]
     A --> C[".agents/skills/<br/>canonical skills"]
     C --> D[".claude/skills<br/>per-skill symlinks"]
     C --> E[".qwen/skills<br/>per-skill symlinks"]
-    C --> F[".windsurf/skills<br/>directory symlink"]
     C --> G["Gemini / OpenCode / CommandCode<br/>direct reads"]
-    B --> H[".cursorrules<br/>Cursor adapter"]
     A --> I["Scripts & hooks"]
     I --> J["pre-commit quality gate<br/>scripts/quality_gate.sh"]
     I --> K["CI workflows<br/>.github/workflows/"]
@@ -249,23 +245,21 @@ verification steps. If bootstrap fails, run `./scripts/doctor.sh` for diagnostic
 
 ### Single Source of Truth
 
-All agents read from `AGENTS.md` — CLI-specific files (`CLAUDE.md`, `GEMINI.md`,
-`QWEN.md`, `.cursorrules`) contain only overrides.
+All agents read from `AGENTS.md`. The only CLI-specific instruction file is
+`CLAUDE.md`, which contains overrides; Gemini CLI and Qwen Code are configured
+to load `AGENTS.md` directly.
 
 ```text
 AGENTS.md → Single source of truth
 ├── CLAUDE.md → Overrides only (@AGENTS.md)
-├── GEMINI.md → Overrides only (@AGENTS.md)
-├── QWEN.md   → Overrides only (@AGENTS.md)
-├── .cursorrules → Cursor adapter
 └── opencode.json → Configuration
 ```
 
 ### Skills with Progressive Disclosure
 
 Skills live canonically in `.agents/skills/`. Claude Code and Qwen Code use per-skill
-symlinks; Windsurf uses a directory symlink; Gemini CLI and OpenCode read
-directly from `.agents/skills/`:
+symlinks; Gemini CLI, OpenCode, and CommandCode read directly from
+`.agents/skills/`:
 
 ```text
 .agents/skills/           # Canonical source (single location)
@@ -275,7 +269,6 @@ directly from `.agents/skills/`:
 
 .claude/skills/           # Per-skill symlinks → ../../.agents/skills/<skill>
 .qwen/skills/             # Per-skill symlinks → ../../.agents/skills/<skill>
-.windsurf/skills          # Directory symlink → ../.agents/skills
 ```
 
 ### Sub-Agent Patterns

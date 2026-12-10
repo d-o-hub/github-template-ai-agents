@@ -162,7 +162,6 @@ README.md               linguist-documentation=true
 NOTICE                  linguist-documentation=true
 AGENTS.md               linguist-documentation=true
 CLAUDE.md               linguist-documentation=true
-GEMINI.md               linguist-documentation=true
 opencode.json           linguist-documentation=true
 docs/**                 linguist-documentation=true
 agents-docs/**          linguist-documentation=true

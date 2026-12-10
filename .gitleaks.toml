@@ -10,8 +10,8 @@
 #
 # The two ignore lists intentionally do NOT mirror each other, because the
 # two scans see different things:
-# - .secretlintignore alone ignores the CLI skills dirs (.claude, .windsurf,
-#   .cursor, .gemini, .qwen): in the working tree those are symlinks into
+# - .secretlintignore alone ignores the CLI skills dirs (.claude, .gemini,
+#   .qwen): in the working tree those are symlinks into
 #   .agents/skills/ that secretlint follows (duplicate paths over content the
 #   .agents/skills entries already cover), while in git history they are
 #   tracked symlink trees that carry no file content for gitleaks to scan.

@@ -5,5 +5,8 @@
       "Bash(gh *)"
     ]
   },
+  "context": {
+    "fileName": ["AGENTS.md"]
+  },
   "$version": 3
 }
