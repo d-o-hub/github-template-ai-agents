@@ -1,0 +1,153 @@
+---
+name: Track do-harness Release
+
+# The harness pin in harness.yml (tag + asset + SHA-256 digest) is the one
+# executed dependency this repository owns that nothing else keeps current. The
+# weekly `Harness Sensors` run only notices a pin that has rotted into
+# unresolvable; this workflow notices a *newer* release while it still installs.
+# It follows the drift-detection pattern of track-gitleaks-release.yml, except
+# that the update is mechanical and safe to automate: the pin bump is three
+# `env:` lines whose digest comes from the release's own `checksums.txt`, and
+# the change ships as a pull request so CI certifies it before merge.
+#
+# Re-vendoring the managed skills (`.agents/skills-manifest.toml`) is NOT
+# automated: the vendored trees carry local adaptations and their pins are
+# content digests, so a release bump there is a reviewed change by design. The
+# PR body says so.
+
+# yamllint disable-line rule:truthy
+on:
+  schedule:
+    # Thursdays 07:23 UTC, offset off the hour and away from the Monday crons.
+    - cron: "23 7 * * 4"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The asset this repository installs in harness.yml. The tag is substituted
+  # per release below; the digest is read from the release's checksums.txt and
+  # never trusted from anywhere else.
+  DO_HARNESS_ASSET_SUFFIX: x86_64-unknown-linux-musl.tar.gz
+
+jobs:
+  check:
+    name: Check do-harness Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Compare pinned tag against the latest release
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          LATEST=$(gh api repos/d-o-hub/do-harness/releases/latest --jq '.tag_name')
+          if [[ ! "$LATEST" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Failed to fetch a valid do-harness release tag (got: '$LATEST')"
+            exit 1
+          fi
+          echo "latest=$LATEST" >> "$GITHUB_OUTPUT"
+          CURRENT=$(awk '/^  DO_HARNESS_TAG:/ {print $2}' .github/workflows/harness.yml)
+          if [[ ! "$CURRENT" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Could not read the pinned DO_HARNESS_TAG from harness.yml (got: '$CURRENT')"
+            exit 1
+          fi
+          echo "current=$CURRENT" >> "$GITHUB_OUTPUT"
+          echo "Pinned: $CURRENT / Latest: $LATEST"
+          if [[ "$LATEST" == "$CURRENT" ]]; then
+            echo "up_to_date=true" >> "$GITHUB_OUTPUT"
+            echo "Pin is current."
+          else
+            echo "up_to_date=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Read the release digest from checksums.txt
+        if: steps.check.outputs.up_to_date == 'false'
+        id: digest
+        env:
+          LATEST: ${{ steps.check.outputs.latest }}
+          SUFFIX: ${{ env.DO_HARNESS_ASSET_SUFFIX }}
+        run: |
+          set -euo pipefail
+          ASSET="do-harness-${LATEST}-${SUFFIX}"
+          curl -sL --fail --proto '=https' --tlsv1.2 --max-time 60 --retry 3 \
+            "https://github.com/d-o-hub/do-harness/releases/download/${LATEST}/checksums.txt" \
+            -o /tmp/checksums.txt
+          SHA=$(awk -v a="$ASSET" '$2 == a {print $1}' /tmp/checksums.txt)
+          if [[ ! "$SHA" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::checksums.txt has no entry for ${ASSET}"
+            exit 1
+          fi
+          echo "asset=$ASSET" >> "$GITHUB_OUTPUT"
+          echo "sha256=$SHA" >> "$GITHUB_OUTPUT"
+          echo "${ASSET} -> ${SHA}"
+
+      - name: Open a pin-bump pull request
+        if: steps.check.outputs.up_to_date == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LATEST: ${{ steps.check.outputs.latest }}
+          CURRENT: ${{ steps.check.outputs.current }}
+          ASSET: ${{ steps.digest.outputs.asset }}
+          SHA256: ${{ steps.digest.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          BRANCH="chore/do-harness-pin-${LATEST}"
+          OPEN_PRS=$(gh pr list --state open --head "$BRANCH" --json number -q 'length')
+          if [[ "$OPEN_PRS" != "0" ]]; then
+            echo "A pin-bump PR for ${LATEST} is already open; nothing to do."
+            exit 0
+          fi
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
+            echo "Branch ${BRANCH} already exists without an open PR; refusing to reuse stale state."
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          sed -i \
+            -e "s|^  DO_HARNESS_TAG: .*|  DO_HARNESS_TAG: ${LATEST}|" \
+            -e "s|^  DO_HARNESS_ASSET: .*|  DO_HARNESS_ASSET: ${ASSET}|" \
+            -e "s|^  DO_HARNESS_SHA256: .*|  DO_HARNESS_SHA256: ${SHA256}|" \
+            .github/workflows/harness.yml
+          git diff --exit-code -- .github/workflows/harness.yml && {
+            echo "::error::Pin bump produced no diff; harness.yml layout changed?"
+            exit 1
+          }
+          git add .github/workflows/harness.yml
+          git commit -m "ci: bump do-harness pin from ${CURRENT} to ${LATEST}"
+          git push -u origin "$BRANCH"
+          cat > /tmp/pr-body.md <<'__PR_BODY_359d61__'
+          ## Summary
+
+          - Automated bump of the pinned do-harness release in `.github/workflows/harness.yml`
+          - New tag, asset name, and SHA-256 digest were read from the release's own `checksums.txt`
+          - The `Harness Sensors` workflow verifies the digest before install; this PR lets CI
+            confirm the new release still runs the full `verification` set
+
+          ## Follow-up (manual, by design)
+
+          - If the release changed guidance or skill content worth carrying, re-vendor the managed
+            skills and refresh the pins in `.agents/skills-manifest.toml`, then run
+            `do-harness skills drift` to confirm the manifest still matches. The vendored trees
+            carry local adaptations, so this is a reviewed change, not an automated one.
+
+          ## Verification
+
+          - `.github/workflows/harness.yml` (Sensor Contract) on this PR installs the new release
+            and runs `do-harness verify --set verification` plus `do-harness lint`
+          __PR_BODY_359d61__
+          gh pr create \
+            --title "ci: bump do-harness pin from ${CURRENT} to ${LATEST}" \
+            --body-file /tmp/pr-body.md \
+            --head "$BRANCH"

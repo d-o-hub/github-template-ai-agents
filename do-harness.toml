@@ -19,6 +19,10 @@
 #
 # This workspace is shell + Python + Markdown + YAML. It has no Rust, Node or
 # Go sources, so no language pack applies and `language` stays "generic".
+#
+# The contract is written against do-harness v0.10.0: the release pinned (and
+# SHA-256 verified) in .github/workflows/harness.yml and auto-tracked by
+# .github/workflows/track-do-harness-release.yml.
 schema-version = 1
 language = "generic"
 contract_version = "0.1.1"
@@ -48,6 +52,17 @@ argv = ["./scripts/check-skill-references.sh"]
 severity = "error"
 timeout = 60
 when-changed = [".agents/skills/**", "scripts/lib/folded-skills.tsv", "**/*.md"]
+
+# Vendored-skill drift (see .agents/skills-manifest.toml): the four skills
+# managed from d-o-hub/do-harness must still match their pinned digests. Runs
+# inside the do-harness binary itself (offline, check-only), so unlike the
+# shell sensors above it needs no host tooling beyond the binary.
+[[sensors]]
+name = "skills-drift"
+argv = ["do-harness", "skills", "drift"]
+severity = "error"
+timeout = 60
+when-changed = [".agents/skills-manifest.toml", ".agents/skills/harness/**", ".agents/skills/issue-to-pr/**", ".agents/skills/pr-triage/**", ".agents/skills/skill-distiller/**"]
 
 [[sensors]]
 name = "agents-md-skills"
@@ -260,6 +275,7 @@ when-changed = ["**/*.sh", "tests/**"]
 feedback = [
   "skills",
   "skill-references",
+  "skills-drift",
   "agents-md-skills",
   "loc",
   "shellcheck",
@@ -271,6 +287,7 @@ feedback = [
 verification = [
   "skills",
   "skill-references",
+  "skills-drift",
   "agents-md-skills",
   "shellcheck",
   "markdownlint",
@@ -289,6 +306,7 @@ verification = [
 main = [
   "skills",
   "skill-references",
+  "skills-drift",
   "agents-md-skills",
   "shellcheck",
   "markdownlint",
@@ -316,6 +334,7 @@ main = [
 release = [
   "skills",
   "skill-references",
+  "skills-drift",
   "agents-md-skills",
   "shellcheck",
   "markdownlint",

@@ -1,0 +1,9 @@
+{
+  "total_count": 1,
+  "statuses": [
+    {
+      "context": "legacy-ci",
+      "state": "success"
+    }
+  ]
+}

@@ -64,6 +64,20 @@ do-harness status --set verification      # evidence freshness; runs nothing
 do-harness lint                           # read the guides back against the sensors
 ```
 
+The skills CLI is the feedforward half of the same loop — pick guidance without
+reading the whole catalog, and prove the vendored copies still match upstream:
+
+```bash
+do-harness skills suggest --query "review this pull request" --limit 5
+do-harness skills drift                   # vendored skills vs their pinned digests
+do-harness eval --skill pr-triage         # behavioral evals for one skill
+```
+
+`skills suggest` ranks `.agents/skills/*/SKILL.md` by frontmatter metadata only
+(offline, deterministic); read only the selected `SKILL.md` and the references it
+names. Install and pinning follow the rule documented above: pinned release tag
+plus SHA-256 digest, never the upstream `curl | sh` installer.
+
 CI runs the `verification` set plus `lint` in `.github/workflows/harness.yml`. That
 workflow is deliberately **not** part of the `CI Success` aggregate: the harness is a
 developer loop, and `CI` remains the required gate. Promoting it is a separate decision
@@ -128,6 +142,41 @@ absent, so the `bats` sensor runs serially and names `tests/*.bats` exactly as C
   effectiveness. Do not describe an exit 0 as evidence that a skill works.
 - **Add a sensor when a failure escapes**, not when a hypothetical one might. A sensor
   nobody reads is a cost.
+
+## Vendored Upstream Skills
+
+Four skills are managed from [`d-o-hub/do-harness`](https://github.com/d-o-hub/do-harness)
+(the same project whose CLI backs the sensor contract): `harness` (the
+feedforward/feedback self-correction loop), `pr-triage` (end-to-end GitHub PR
+triage and merge), `issue-to-pr` (open issues and plan tasks to focused PRs), and
+`skill-distiller` (compress verified traces into skills). They are copied from the
+release pinned in `harness.yml`, then adapted to this repository's gates: the
+required `version:`/`category:` frontmatter, the `## Rationalizations` and
+`## Red Flags` sections, a third eval case, and no folded-skill references.
+
+`.agents/skills-manifest.toml` pins each managed tree with an upstream commit and
+a `content_sha256` digest. The `skills-drift` sensor in `do-harness.toml` runs
+`do-harness skills drift` (offline, check-only) so a local edit to a vendored
+skill surfaces as drift instead of silently diverging:
+
+```bash
+do-harness skills drift                  # one line per managed skill
+```
+
+Re-vendoring a newer release means copying the four directories again,
+re-applying the adaptations above, refreshing the pins from
+`do-harness skills drift --format json`, and updating the recorded commit.
+This is deliberately not automated — the adaptations are local.
+
+## Keeping the Harness Current
+
+`.github/workflows/track-do-harness-release.yml` runs weekly (and on demand): it
+compares the pinned `DO_HARNESS_TAG` in `harness.yml` against the latest
+`d-o-hub/do-harness` release, reads the digest for the musl asset from that
+release's `checksums.txt`, and opens a `ci: bump do-harness pin ...` pull request
+when they differ. The bump is three `env:` lines; the `Harness Sensors` workflow
+still verifies the digest and runs the full `verification` set on the PR before
+it can merge. The vendored skills are not auto-bumped (see above).
 
 ## AGENTS.md Guidelines
 

@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- four skills vendored from `d-o-hub/do-harness` (`harness`, `pr-triage`,
+  `issue-to-pr`, `skill-distiller`), pinned in `.agents/skills-manifest.toml`
+  and guarded by the new `skills-drift` sensor (`do-harness skills drift`).
+- `track-do-harness-release.yml`: weekly check that compares the pinned
+  `DO_HARNESS_TAG` against the latest upstream release and opens a pin-bump PR
+  with the digest read from the release's `checksums.txt`.
+
+### Changed
+
+- harness pin bumped from `v0.7.0` to `v0.10.0` (no breaking changes upstream).
+
 ## [0.2.17] - 2026-12-08
 
 ### Added
