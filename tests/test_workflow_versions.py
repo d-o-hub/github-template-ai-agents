@@ -351,15 +351,20 @@ class TestSecurityScanWorkflow:
     # --- Workflow permissions ---
 
     def test_security_scan_workflow_permissions(self):
-        """Top-level permissions must include contents:read and security-events:write."""
+        """Top-level must be read-only; SARIF jobs keep security-events:write."""
         doc = _load_yaml(SECURITY_SCAN_WORKFLOW)
         perms = doc.get("permissions", {})
         assert perms.get("contents") == "read", (
             "contents permission must be 'read'"
         )
-        assert perms.get("security-events") == "write", (
-            "security-events permission must be 'write'"
+        assert "security-events" not in perms, (
+            "security-events must be scoped to the jobs that upload SARIF"
         )
+        for job in ("shellcheck-security", "trivy-fs", "iac-scan", "codeql"):
+            job_perms = doc["jobs"][job].get("permissions", {})
+            assert job_perms.get("security-events") == "write", (
+                f"{job} must keep security-events: write"
+            )
 
     # --- Boundary / negative: no unrelated SHA replacements ---
 
@@ -462,9 +467,12 @@ class TestCleanupCIStatusWorkflow:
         )
 
     def test_workflow_permissions_allow_branch_deletion(self):
-        """Must have contents:write for branch deletion in cleanup."""
+        """Top-level stays read-only; the cleanup job gets the writes."""
         doc = _load_yaml(CLEANUP_CI_STATUS_WORKFLOW)
-        perms = doc.get("permissions", {})
+        assert doc.get("permissions", {}).get("contents") == "read", (
+            "top-level contents permission must be 'read'"
+        )
+        perms = doc["jobs"]["cleanup"].get("permissions", {})
         assert perms.get("contents") == "write", (
             "contents permission must be 'write' for branch deletion"
         )

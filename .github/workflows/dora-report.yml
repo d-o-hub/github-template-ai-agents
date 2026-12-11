@@ -5,6 +5,9 @@ on:  # yamllint disable-line rule:truthy
     - cron: '0 0 1 * *'  # First of every month
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   dora-report:
     runs-on: ubuntu-latest
