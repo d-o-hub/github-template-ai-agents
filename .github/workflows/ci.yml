@@ -52,7 +52,7 @@ jobs:
         if: hashFiles('package.json') != ''
 
       - name: Setup Rust (if Cargo.toml exists)
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # stable
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # stable
         with:
           components: rustfmt, clippy
         if: hashFiles('Cargo.toml') != ''
@@ -64,6 +64,7 @@ jobs:
         if: >-
           hashFiles('requirements.txt') != '' ||
           hashFiles('requirements-dev.txt') != '' ||
+          hashFiles('requirements-dev.lock') != '' ||
           hashFiles('pyproject.toml') != '' ||
           hashFiles('.agents/skills/*/requirements.txt') != '' ||
           hashFiles('.agents/skills/*/pyproject.toml') != '' ||
@@ -81,10 +82,10 @@ jobs:
         if: hashFiles('package.json') != ''
 
       - name: Install dependencies (Python)
-        # One pinned manifest feeds both jobs. Wheel-only keeps CI off sdists.
+        # Hash-locked manifest feeds both jobs. Wheel-only keeps CI off sdists.
         run: |
-          pip install --only-binary=:all: -r requirements-dev.txt
-        if: hashFiles('requirements-dev.txt') != ''
+          pip install --only-binary=:all: --require-hashes -r requirements-dev.lock
+        if: hashFiles('requirements-dev.lock') != ''
 
       - name: Install shellcheck and bats
         # The previous inline retry loop ended on its `sleep` branch when every
@@ -209,7 +210,7 @@ jobs:
         if: hashFiles('package.json') != ''
 
       - name: Setup Rust (if Cargo.toml exists)
-        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # stable
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # stable
         if: hashFiles('Cargo.toml') != ''
 
       # Unconditional in the test job: the root suite contains pure-Python
@@ -262,15 +263,16 @@ jobs:
         if: hashFiles('Cargo.toml') != ''
 
       # The root suite and the corpus BATS tests both need pytest + PyYAML.
-      # `requirements-dev.txt` is committed and pinned so CI does not depend on
-      # an optional product manifest; see plans/adr-041-ci-test-job-self-contained.md.
+      # `requirements-dev.lock` is committed and hash-pinned so CI does not
+      # depend on an optional product manifest; see
+      # plans/adr-041-ci-test-job-self-contained.md.
       - name: Install test dependencies (Python root)
-        # Wheel-only + pinned, same convention as yaml-validate.yml: unpinned or
-        # sdist-capable installs trip the SonarCloud security rules on new code.
+        # Hash-locked + wheel-only: SonarCloud S8544 requires verified
+        # dependency versions, and `--only-binary=:all:` keeps CI off sdists.
         # jsonschema backs tests/test_handoff_schema.py, whose draft-07 checks
         # otherwise skip and leave the handoff contract unasserted.
         run: |
-          pip install --only-binary=:all: -r requirements-dev.txt
+          pip install --only-binary=:all: --require-hashes -r requirements-dev.lock
 
       - name: Run tests (Python root)
         run: pytest tests/ -v --cov=scripts --cov-report=xml:coverage.xml --cov-report=term
