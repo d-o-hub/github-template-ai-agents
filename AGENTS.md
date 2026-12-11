@@ -188,7 +188,7 @@ do not inherit them or copied telemetry as product policy.
 | **Compliance** | `eu-ai-act-compliance` |
 | **Database** | `database-devops`, `turso-db` |
 | **DevOps** | `dependency-upgrades`, `dora-report` |
-| **Documentation** | `agents-md`, `architecture-diagram`, `readme-best-practices` |
+| **Documentation** | `agents-md`, `architecture-diagram`, `readme-best-practices`, `template-changelog` |
 | **Knowledge** | `memory-context` |
 | **Knowledge Management** | `learn` |
 | **Platform** | `api-design-first`, `codeberg-api`, `durable-objects` |
