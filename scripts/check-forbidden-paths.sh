@@ -207,9 +207,14 @@ SCANNER_ALLOWLIST = frozenset({
 # so exempt these exact paths -- not the pyproject.toml/requirements.txt
 # basenames everywhere, which would also unguard the repository root and any
 # other tool directory.
+#
+# The CI tools project is the same kind of reviewed manifest: npm requires
+# these exact filenames for `npm ci` to verify .github/ci-tools/package-lock.
 REVIEWED_MANIFESTS = frozenset({
     "tools/web-doc-resolver/pyproject.toml",
     "tools/web-doc-resolver/requirements.txt",
+    ".github/ci-tools/package.json",
+    ".github/ci-tools/package-lock.json",
 })
 
 with open(paths_path, "r", encoding="utf-8", errors="replace") as handle:

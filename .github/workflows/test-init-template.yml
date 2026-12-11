@@ -10,6 +10,7 @@ on:
       - "scripts/lib/init_template*.py"
       - "tests/test_init_template.py"
       - ".github/workflows/test-init-template.yml"
+      - ".github/ci-tools/**"
       - "AGENTS.md"
       - "README.md"
       - "QUICKSTART.md"
@@ -23,6 +24,7 @@ on:
       - "scripts/lib/init_template*.py"
       - "tests/test_init_template.py"
       - ".github/workflows/test-init-template.yml"
+      - ".github/ci-tools/**"
   schedule:
     # Weekly canary: catches template drift that path filters would miss.
     - cron: "17 3 * * 1"
@@ -53,6 +55,11 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: "22"
+
       # The full gate is Bash 4 only. Ubuntu is the canary OS that proves a
       # generated repository can run bootstrap; macOS/Windows run the narrower
       # smoke job below instead of pretending Bash 3.2 supports this gate.
@@ -61,8 +68,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y shellcheck
           ./scripts/install-bats.sh
-          npm install -g --ignore-scripts markdownlint-cli2@0.23.2
-          pip install --only-binary=:all: 'yamllint==1.38.0'
+          npm ci --prefix .github/ci-tools --ignore-scripts --no-audit --no-fund
+          echo "$GITHUB_WORKSPACE/.github/ci-tools/node_modules/.bin" >> "$GITHUB_PATH"
+          pip install --only-binary=:all: --require-hashes -r .github/ci-tools/requirements.lock
 
       - name: Initialize and bootstrap generated repository
         env:

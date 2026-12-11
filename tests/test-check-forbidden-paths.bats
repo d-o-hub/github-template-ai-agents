@@ -269,3 +269,30 @@ teardown() {
     [[ "$output" == *"tools/other-tool/pyproject.toml"* ]]
     [[ "$output" == *"forbidden path"* ]]
 }
+
+@test "CI tools npm manifests are reviewed dependency-update paths" {
+    # npm requires these exact filenames for `npm ci` to verify the lock, so
+    # the hash-locked ci-tools project is exempt by exact path.
+    mkdir -p "$SANDBOX/.github/ci-tools"
+    printf '{"name":"ci-tools"}\n' > "$SANDBOX/.github/ci-tools/package.json"
+    printf '{"lockfileVersion":3}\n' > "$SANDBOX/.github/ci-tools/package-lock.json"
+    git -C "$SANDBOX" add .github/ci-tools/package.json \
+        .github/ci-tools/package-lock.json
+
+    run bash "$SCRIPT"
+
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"✓ 2 changed file(s) clean"* ]]
+}
+
+@test "package.json stays forbidden outside the reviewed CI tools project" {
+    mkdir -p "$SANDBOX/.github/other-tools"
+    printf '{}\n' > "$SANDBOX/.github/other-tools/package.json"
+    git -C "$SANDBOX" add .github/other-tools/package.json
+
+    run bash "$SCRIPT"
+
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"package.json"* ]]
+    [[ "$output" == *"forbidden path"* ]]
+}

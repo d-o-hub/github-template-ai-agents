@@ -40,8 +40,8 @@ jobs:
 
       - name: Install pyyaml
         # yaml is NOT in Python stdlib; the script imports yaml.safe_load.
-        # Pin pyyaml to a known-good version (latest 6.x for Python 3.11).
-        run: "pip install --only-binary=:all: 'pyyaml==6.0.3'"
+        # pyyaml is hash-locked in the shared CI tools manifest.
+        run: "pip install --only-binary=:all: --require-hashes -r .github/ci-tools/requirements.lock"
 
       - name: Run yaml_validate_workflows.py
         run: python3 scripts/yaml_validate_workflows.py
