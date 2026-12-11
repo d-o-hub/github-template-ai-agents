@@ -157,6 +157,9 @@ jobs:
               "GitHub Template AI Agents",
               "AI Agent Template Contributors",
           )
+          # Keep the upstream release source and skill provenance, matching
+          # scripts/lib/init_template.py's has_tokens contract.
+          harness_upstream = re.compile(r"(\bd-o-hub/do-harness(?![\w.-]))")
           hits = []
           for path in root.rglob("*"):
               if not path.is_file() or path.is_symlink():
@@ -165,7 +168,7 @@ jobs:
                   text = path.read_text(encoding="utf-8")
               except (OSError, UnicodeDecodeError):
                   continue
-              if any(token in text for token in tokens):
+              if any(token in harness_upstream.sub("", text) for token in tokens):
                   hits.append(path)
           if hits:
               print("template identity remains in:")

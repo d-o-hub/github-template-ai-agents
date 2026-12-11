@@ -191,6 +191,7 @@ def remove_initializer(root: Path) -> None:
         "scripts/lib/init_template.py",
         "scripts/lib/init_template_data.py",
         "scripts/lib/init_template_rewrite.py",
+        "tests/test_init_template.py",
     ):
         remove_path(root / relative)
 

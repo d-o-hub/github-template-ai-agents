@@ -118,6 +118,9 @@ def assert_identity_scrubbed(repo: Path) -> None:
     assert "create a repository from this template" not in readme
     assert "init_template.sh" not in readme
     assert "**Generated repository:**" in readme
+    # The initializer's own tests import the removed scaffolding, so a generated
+    # repository must not keep them or pytest fails during collection.
+    assert not (repo / "tests" / "test_init_template.py").exists()
 
 
 def test_slug_parsing_accepts_github_remote_forms():
