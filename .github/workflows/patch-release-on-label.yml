@@ -6,10 +6,7 @@ on:  # yamllint disable-line rule:truthy
     branches: [main]
 
 permissions:
-  actions: write
-  contents: write
-  pull-requests: write
-  statuses: write
+  contents: read
 
 jobs:
   release:
@@ -24,6 +21,11 @@ jobs:
        contains(github.event.pull_request.labels.*.name, 'release:major'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+      statuses: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1

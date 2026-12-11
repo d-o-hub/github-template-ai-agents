@@ -19,8 +19,7 @@ on:
 # `workflows` permission and is rightly rejected when trying to push
 # workflow-file changes).
 permissions:
-  contents: write
-  pull-requests: read
+  contents: read
 
 jobs:
   resolve:
@@ -28,6 +27,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     if: github.actor != 'github-actions[bot]'
+    permissions:
+      contents: write
+      pull-requests: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
