@@ -7,6 +7,9 @@
   "dependencies": {
     "@commitlint/cli": "19.8.1",
     "@commitlint/config-conventional": "19.8.1",
-    "markdownlint-cli2": "0.23.2"
+    "markdownlint-cli2": "0.24.2"
+  },
+  "overrides": {
+    "katex": "0.18.11"
   }
 }

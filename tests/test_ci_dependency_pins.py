@@ -144,6 +144,23 @@ def test_node_tools_are_exactly_pinned_and_locked():
     )
 
 
+def test_node_overrides_are_locked():
+    package = json.loads(NODE_PACKAGE.read_text(encoding="utf-8"))
+    overrides = package.get("overrides", {})
+    assert overrides, "security overrides must stay pinned in package.json"
+    lock = json.loads(NODE_LOCK.read_text(encoding="utf-8"))
+    resolved: dict[str, set[str]] = {}
+    for key, meta in lock.get("packages", {}).items():
+        name = key.rsplit("node_modules/", 1)[-1]
+        if key.startswith("node_modules/") and "/node_modules/" not in key:
+            resolved.setdefault(name, set()).add(meta.get("version"))
+    for name, version in overrides.items():
+        versions = resolved.get(name, set())
+        assert versions == {version}, (
+            f"{name} override is {version} but the lock resolves {sorted(versions)}"
+        )
+
+
 def test_workflows_install_the_shared_ci_tools():
     texts = {
         path.name: path.read_text(encoding="utf-8")
