@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   history in `.template/CHANGELOG-TEMPLATE.md`, keeping root `CHANGELOG.md`
   clean for generated products, and cutting changelog-only releases without
   tags or GitHub Releases. The initializer removes the template-only skill from
-  generated repositories.
+  generated repositories (#1219).
 
 ## [0.3.1] - 2026-12-11
 
