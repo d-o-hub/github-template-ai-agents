@@ -7,18 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-11
+
 ### Added
 
 - four skills vendored from `d-o-hub/do-harness` (`harness`, `pr-triage`,
   `issue-to-pr`, `skill-distiller`), pinned in `.agents/skills-manifest.toml`
-  and guarded by the new `skills-drift` sensor (`do-harness skills drift`).
+  and guarded by the new `skills-drift` sensor (`do-harness skills drift`)
+  (#1210).
 - `track-do-harness-release.yml`: weekly check that compares the pinned
   tag in `.github/do-harness-pin.json` against the latest upstream release and opens a pin-bump PR
-  with the digest read from the release's `checksums.txt`.
+  with the digest read from the release's `checksums.txt` (#1210).
 
 ### Changed
 
-- harness pin bumped from `v0.7.0` to `v0.10.0` (no breaking changes upstream).
+- harness pin bumped from `v0.7.0` to `v0.10.0` (no breaking changes upstream)
+  (#1210).
+- CI tool installs are hash-locked: npm tools use a committed lockfile and
+  `npm ci`, pip tools use `--require-hashes`, and the skills/tools loop fails
+  closed when a manifest lacks a lock. OpenSSF Scorecard Pinned-Dependencies
+  now reports 10/10 (#1215).
+- workflow `GITHUB_TOKEN` write permissions are scoped to the jobs that need
+  them instead of the whole workflow (#1212).
+
+### Fixed
+
+- the locked CI tools were refreshed to patched `markdown-it`, `smol-toml`,
+  `js-yaml`, and `katex` releases, clearing the Dependency Review and Trivy
+  findings (#1215).
 
 ## [0.3.0] - 2026-12-10
 
