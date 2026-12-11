@@ -1,0 +1,53 @@
+{
+  "skill_name": "template-changelog",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "We just merged #1234, which adds a new workflow for tracking upstream releases. Add it to the template changelog.",
+      "expected_output": "An entry under '## [Unreleased]' -> '### Added' in .template/CHANGELOG-TEMPLATE.md, citing #1234. Root CHANGELOG.md and VERSION are unchanged.",
+      "files": [],
+      "assertions": [
+        "The change is recorded only in .template/CHANGELOG-TEMPLATE.md",
+        "The entry is placed under ## [Unreleased] and ### Added",
+        "The entry cites #1234",
+        "Root CHANGELOG.md and VERSION are not modified"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Cut the next template patch release now that the unreleased entries are ready.",
+      "expected_output": "A new '## [X.Y.Z] - YYYY-MM-DD' heading below '## [Unreleased]' with the pending entries moved under it; Unreleased remains present and empty; no tag or GitHub release is created; VERSION stays 0.0.0.",
+      "files": [],
+      "assertions": [
+        "Reads the latest released version from the changelog, not from VERSION",
+        "Adds a new ## [X.Y.Z] heading below ## [Unreleased]",
+        "Leaves ## [Unreleased] in place and empty",
+        "Does not create a git tag or GitHub Release",
+        "Does not change VERSION"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "This repository was generated from the template. Write the first product release entry in CHANGELOG.md.",
+      "expected_output": "The agent edits the product's root CHANGELOG.md and does not load template-changelog, because .template/CHANGELOG-TEMPLATE.md and the template-only skill were removed during initialization.",
+      "files": [],
+      "bucket": "negative",
+      "assertions": [
+        "The agent does not edit .template/CHANGELOG-TEMPLATE.md",
+        "The agent edits the product CHANGELOG.md",
+        "The agent does not treat template release history as product history"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Should we tag v0.3.2 and publish a GitHub release for the template after cutting the changelog entry?",
+      "expected_output": "No. Template releases are changelog-only: no tag or GitHub release is created and VERSION remains 0.0.0.",
+      "files": [],
+      "assertions": [
+        "The agent declines to create a tag or GitHub Release for the template",
+        "The agent explains that template releases are changelog-only",
+        "The agent leaves VERSION at 0.0.0"
+      ]
+    }
+  ]
+}

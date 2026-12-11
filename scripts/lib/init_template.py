@@ -26,6 +26,7 @@ from init_template_data import (  # noqa: E402
     TEMPLATE_AUTHOR,
     TEMPLATE_DISPLAY,
     TEMPLATE_NAME,
+    TEMPLATE_ONLY_SKILLS,
     TEMPLATE_OWNER,
     TEMPLATE_SLUG,
 )
@@ -82,16 +83,17 @@ def run_bash(args: list[str], cwd: Path) -> None:
     report_failure(result, " ".join(["bash", *args]))
 
 
-def run_python_generator(root: Path) -> None:
+def run_python(root: Path, script: str, *args: str) -> None:
+    command = ["python3", script, *args]
     result = subprocess.run(  # nosec B603 B607 - static argv, trusted local generator
-        ["python3", "scripts/generate-skills-readme.py"],
+        command,
         cwd=root,
         executable=sys.executable,
         text=True,
         capture_output=True,
         check=False,
     )
-    report_failure(result, "python3 scripts/generate-skills-readme.py")
+    report_failure(result, " ".join(command))
 
 
 def git_origin(root: Path) -> str:
@@ -194,6 +196,9 @@ def remove_initializer(root: Path) -> None:
         "tests/test_init_template.py",
     ):
         remove_path(root / relative)
+    for skill in TEMPLATE_ONLY_SKILLS:
+        for cli in (".agents/skills", ".claude/skills", ".qwen/skills"):
+            remove_path(root / cli / skill)
 
 
 def clear_telemetry(root: Path) -> None:
@@ -264,7 +269,7 @@ def regenerate_docs(root: Path) -> None:
     )
     if not (root / python_generator).is_file():
         fail(f"required generator missing: {python_generator}")
-    run_python_generator(root)
+    run_python(root, python_generator)
     for script in sh_generators:
         if not (root / script).is_file():
             fail(f"required generator missing: {script}")
@@ -272,6 +277,18 @@ def regenerate_docs(root: Path) -> None:
     if (root / ".agents/skills/intent-classifier").is_dir():
         run_bash(["scripts/generate-skill-catalog.sh"], root)
     run_bash(["scripts/generate-llms-txt.sh"], root)
+    diagram_generator = (
+        ".agents/skills/architecture-diagram/scripts/generate_diagram.py"
+    )
+    if (root / diagram_generator).is_file():
+        run_python(
+            root,
+            diagram_generator,
+            "--root",
+            ".",
+            "--out",
+            "docs/architecture.svg",
+        )
 
 
 def profile_removals(root: Path, profile: str) -> None:

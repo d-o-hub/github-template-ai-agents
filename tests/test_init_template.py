@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 import init_template
-from init_template_data import CORE_SKILLS, IDENTITY_TOKENS
+from init_template_data import CORE_SKILLS, IDENTITY_TOKENS, TEMPLATE_ONLY_SKILLS
 
 REPO_ROOT = Path(__file__).parent.parent
 IGNORED_DIRS = {
@@ -121,6 +121,19 @@ def assert_identity_scrubbed(repo: Path) -> None:
     # The initializer's own tests import the removed scaffolding, so a generated
     # repository must not keep them or pytest fails during collection.
     assert not (repo / "tests" / "test_init_template.py").exists()
+    changelog = (repo / "CHANGELOG.md").read_text(encoding="utf-8")
+    assert "## [Unreleased]" in changelog
+    assert "# Changelog (Template)" not in changelog
+    diagram = repo / "docs" / "architecture.svg"
+    if diagram.is_file():
+        content = diagram.read_text(encoding="utf-8")
+        for skill in TEMPLATE_ONLY_SKILLS:
+            assert skill not in content
+    for skill in TEMPLATE_ONLY_SKILLS:
+        assert not (repo / ".agents/skills" / skill).exists()
+        for cli in (".claude/skills", ".qwen/skills"):
+            link = repo / cli / skill
+            assert not link.exists() and not link.is_symlink()
 
 
 def test_slug_parsing_accepts_github_remote_forms():
@@ -229,7 +242,8 @@ def test_standard_profile_keeps_skill_catalog(repo: Path):
 
     assert result.returncode == 0, result.stderr
     assert_identity_scrubbed(repo)
-    assert skill_dirs(repo) == skill_dirs(REPO_ROOT)
+    expected = sorted(set(skill_dirs(REPO_ROOT)) - TEMPLATE_ONLY_SKILLS)
+    assert skill_dirs(repo) == expected
     assert not (repo / ".github/workflows/track-do-harness-release.yml").exists()
     assert not (repo / ".github/workflows/dora-report.yml").exists()
     assert (repo / ".github/workflows/ci.yml").is_file()
@@ -241,7 +255,8 @@ def test_full_profile_keeps_maintainer_automation(repo: Path):
 
     assert result.returncode == 0, result.stderr
     assert_identity_scrubbed(repo)
-    assert skill_dirs(repo) == skill_dirs(REPO_ROOT)
+    expected = sorted(set(skill_dirs(REPO_ROOT)) - TEMPLATE_ONLY_SKILLS)
+    assert skill_dirs(repo) == expected
     assert (repo / ".github/workflows/dora-report.yml").is_file()
     for workflow in ("harness.yml", "track-do-harness-release.yml"):
         content = (repo / ".github/workflows" / workflow).read_text(encoding="utf-8")

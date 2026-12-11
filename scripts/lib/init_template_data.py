@@ -46,6 +46,14 @@ CORE_SKILLS = frozenset(
     }
 )
 
+# Template-maintainer skills with no product meaning. Removed for every profile
+# so generated repositories do not keep dead template-only workflows.
+TEMPLATE_ONLY_SKILLS = frozenset(
+    {
+        "template-changelog",
+    }
+)
+
 # Maintainer automation with no product value for Minimal/Standard. CI-status
 # automation stays because it is embedded in ci.yml and is internally tested.
 NON_FULL_WORKFLOWS = (
