@@ -20,6 +20,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - harness pin bumped from `v0.7.0` to `v0.10.0` (no breaking changes upstream).
 
+## [0.3.0] - 2026-12-10
+
+### Added
+
+- one-time repository initializer (`scripts/init_template.sh`) that sets the
+  repository identity, version state, and adoption profile, with Linux, macOS,
+  and Windows smoke tests (#1194).
+- OpenSSF Scorecard and dependency-review workflows for supply-chain scoring
+  and blocked vulnerable dependency changes (#1193).
+- community health files: `CODE_OF_CONDUCT.md`, `SUPPORT.md`, `CODEOWNERS`,
+  and structured bug/feature issue forms (#1191).
+
+### Changed
+
+- template releases are changelog-only: a release edits only
+  `.template/CHANGELOG-TEMPLATE.md`; `VERSION`, `README.md`, and Sonar
+  properties stay untouched (#1186).
+- README refreshed: decorative checkmarks removed, CI-status artifacts
+  clarified, and the adopter-facing sections tightened.
+- GOAP state archived by round; DORA reporting now counts archived rounds
+  (#1195).
+- Python development tooling is pinned in `requirements-dev.txt` and installed
+  from the hash-locked `requirements-dev.lock`; Dependabot tracks updates and
+  tests guard drift (#1192, #1197, #1205).
+
+### Removed
+
+- Windsurf and Cursor support (`.windsurf/`, `.cursor/`, `.cursorrules`) and
+  the redundant `GEMINI.md`/`QWEN.md` instruction files. Gemini CLI and Qwen
+  Code now load `AGENTS.md` through `context.fileName` (#1202).
+- orphaned PR verification guides and the oversized PR template, replaced by
+  a concise checklist (#1190).
+
+### Fixed
+
+- OpenSSF Scorecard can inspect `SECURITY.md` and the workflows in repository
+  archives; the security policy links directly to the private advisory form
+  (#1203).
+- the vendored `web-doc-resolver` no longer depends on vulnerable Pillow,
+  requests, or pytest releases, and its pickle-based cache is replaced by a
+  JSON-backed SQLite cache; Scorecard's vulnerability scan reports zero
+  findings (#1206).
+
 ## [0.2.17] - 2026-12-08
 
 ### Added
