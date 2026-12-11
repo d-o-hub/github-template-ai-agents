@@ -129,7 +129,9 @@ def assert_identity_scrubbed(repo: Path) -> None:
         content = diagram.read_text(encoding="utf-8")
         for skill in TEMPLATE_ONLY_SKILLS:
             assert skill not in content
+    agents_md = (repo / "AGENTS.md").read_text(encoding="utf-8")
     for skill in TEMPLATE_ONLY_SKILLS:
+        assert skill not in agents_md
         assert not (repo / ".agents/skills" / skill).exists()
         for cli in (".claude/skills", ".qwen/skills"):
             link = repo / cli / skill

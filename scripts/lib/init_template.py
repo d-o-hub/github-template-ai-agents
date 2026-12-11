@@ -186,6 +186,21 @@ def remove_path(path: Path) -> None:
         path.unlink()
 
 
+def remove_template_skill_references(root: Path) -> None:
+    """Drop template-only skill names from hand-curated documentation."""
+    agents_path = root / "AGENTS.md"
+    if not agents_path.is_file():
+        return
+    content = agents_path.read_text(encoding="utf-8")
+    updated = content
+    for skill in TEMPLATE_ONLY_SKILLS:
+        updated = updated.replace(f", `{skill}`", "")
+        updated = updated.replace(f"`{skill}`, ", "")
+        updated = updated.replace(f"`{skill}`", "")
+    if updated != content:
+        agents_path.write_text(updated, encoding="utf-8")
+
+
 def remove_initializer(root: Path) -> None:
     """Drop template-only scaffolding from the generated product repository."""
     for relative in (
@@ -199,6 +214,7 @@ def remove_initializer(root: Path) -> None:
     for skill in TEMPLATE_ONLY_SKILLS:
         for cli in (".agents/skills", ".claude/skills", ".qwen/skills"):
             remove_path(root / cli / skill)
+    remove_template_skill_references(root)
 
 
 def clear_telemetry(root: Path) -> None:
