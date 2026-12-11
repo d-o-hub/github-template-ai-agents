@@ -1,0 +1,139 @@
+---
+name: Track do-harness Release
+
+# yamllint disable-line rule:truthy
+on:
+  schedule:
+    # Thursdays 07:23 UTC, offset off the hour and away from the Monday crons.
+    - cron: "23 7 * * 4"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The asset this repository installs in harness.yml. The tag is substituted
+  # per release below; the digest is read from the release's checksums.txt and
+  # never trusted from anywhere else.
+  DO_HARNESS_ASSET_SUFFIX: x86_64-unknown-linux-musl.tar.gz
+
+jobs:
+  check:
+    if: github.ref_name == github.event.repository.default_branch
+    name: Check do-harness Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        with:
+          fetch-depth: 0
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+      - name: Compare pinned tag against the latest release
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          LATEST=$(gh api repos/d-o-hub/do-harness/releases/latest --jq '.tag_name')
+          if [[ ! "$LATEST" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Failed to fetch a valid do-harness release tag (got: '$LATEST')"
+            exit 1
+          fi
+          echo "latest=$LATEST" >> "$GITHUB_OUTPUT"
+          CURRENT=$(jq -er '.tag' .github/do-harness-pin.json)
+          if [[ ! "$CURRENT" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Could not read the pinned DO_HARNESS_TAG from the pin file (got: '$CURRENT')"
+            exit 1
+          fi
+          echo "current=$CURRENT" >> "$GITHUB_OUTPUT"
+          echo "Pinned: $CURRENT / Latest: $LATEST"
+          NEWEST=$(printf '%s\n' "$LATEST" "$CURRENT" | sort -V | tail -1)
+          if [[ "$NEWEST" == "$CURRENT" ]]; then
+            echo "up_to_date=true" >> "$GITHUB_OUTPUT"
+            echo "No newer release."
+          else
+            echo "up_to_date=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Read the release digest from checksums.txt
+        if: steps.check.outputs.up_to_date == 'false'
+        id: digest
+        env:
+          LATEST: ${{ steps.check.outputs.latest }}
+          SUFFIX: ${{ env.DO_HARNESS_ASSET_SUFFIX }}
+        run: |
+          set -euo pipefail
+          ASSET="do-harness-${LATEST}-${SUFFIX}"
+          curl -sL --fail --proto '=https' --tlsv1.2 --max-time 60 --retry 3 \
+            "https://github.com/d-o-hub/do-harness/releases/download/${LATEST}/checksums.txt" \
+            -o /tmp/checksums.txt
+          SHA=$(awk -v a="$ASSET" '$2 == a {print $1}' /tmp/checksums.txt)
+          if [[ ! "$SHA" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::checksums.txt has no entry for ${ASSET}"
+            exit 1
+          fi
+          echo "sha256=$SHA" >> "$GITHUB_OUTPUT"
+          echo "${ASSET} -> ${SHA}"
+
+      - name: Open a pin-bump pull request
+        if: steps.check.outputs.up_to_date == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LATEST: ${{ steps.check.outputs.latest }}
+          CURRENT: ${{ steps.check.outputs.current }}
+          SHA256: ${{ steps.digest.outputs.sha256 }}
+        run: |
+          set -euo pipefail
+          BRANCH="chore/do-harness-pin-${LATEST}"
+          OPEN_PRS=$(gh pr list --state open --head "$BRANCH" --json number -q 'length')
+          if [[ "$OPEN_PRS" != "0" ]]; then
+            echo "A pin-bump PR for ${LATEST} is already open; nothing to do."
+            exit 0
+          fi
+          PIN=.github/do-harness-pin.json
+          jq -n --arg tag "$LATEST" --arg sha256 "$SHA256" '{tag: $tag, sha256: $sha256}' > "$PIN"
+          EXISTING=$(git ls-remote --heads origin "refs/heads/$BRANCH")
+          if [[ -n "$EXISTING" ]]; then
+            # A previous run may have pushed successfully before PR creation failed.
+            git fetch --no-tags origin "refs/heads/$BRANCH"
+            BASE=$(git merge-base HEAD FETCH_HEAD)
+            [[ $(git diff --name-only "$BASE" FETCH_HEAD) == "$PIN" ]]
+            git show "FETCH_HEAD:$PIN" | cmp - "$PIN"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git checkout -b "$BRANCH"
+            git add "$PIN"
+            git commit -m "ci: bump do-harness pin from ${CURRENT} to ${LATEST}"
+            git push -u origin "$BRANCH"
+          fi
+          cat > /tmp/pr-body.md <<'__PR_BODY_359d61__'
+          ## Summary
+
+          - Automated bump of the pinned do-harness release in `.github/do-harness-pin.json`
+          - New tag, asset name, and SHA-256 digest were read from the release's own `checksums.txt`
+          - The `Harness Sensors` workflow verifies the digest before install; this PR lets CI
+            confirm the new release still runs the full `verification` set
+
+          ## Follow-up (manual, by design)
+
+          - If the release changed guidance or skill content worth carrying, re-vendor the managed
+            skills and refresh the pins in `.agents/skills-manifest.toml`, then run
+            `do-harness skills drift` to confirm the manifest still matches. The vendored trees
+            carry local adaptations, so this is a reviewed change, not an automated one.
+
+          ## Verification
+
+          - Approve the automated PR workflows when prompted. Sensor Contract on this PR installs the new release
+            and runs `do-harness verify --set verification` plus `do-harness lint`
+          __PR_BODY_359d61__
+          gh pr create \
+            --title "ci: bump do-harness pin from ${CURRENT} to ${LATEST}" \
+            --body-file /tmp/pr-body.md \
+            --head "$BRANCH"

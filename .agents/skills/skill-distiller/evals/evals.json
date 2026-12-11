@@ -1,0 +1,68 @@
+{
+  "skill_name": "skill-distiller",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "A slice passed all sensors. Distill the learnings from the session trace into a skill.",
+      "expected_output": "Trace extracted, a generalized heuristic with project-specific identifiers stripped, and an updated skill corpus evaluated with a verdict.",
+      "files": [],
+      "dim": "effectiveness",
+      "kind": "explicit",
+      "assertions": [
+        "walk:",
+        "exists:.agents/skills/skill-distiller/references/heuristics.md",
+        "contains:.agents/skills/skill-distiller/references/heuristics.md|from trace",
+        "contains:.agents/skills/skill-distiller/references/heuristics.md|classify sensor failure before fixing"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "cargo clippy fired three times this sprint on the same pattern. What should we do?",
+      "expected_output": "Steering-loop action: treat >2 sensor fires as a signal, update the matching feedforward guide, and if none exists create one via the distillation steps.",
+      "files": [],
+      "dim": "effectiveness",
+      "kind": "implicit",
+      "assertions": [
+        "contains:.agents/skills/skill-distiller/SKILL.md|>2",
+        "contains:.agents/skills/skill-distiller/SKILL.md|Steering Loop"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Fix a typo in a comment. No sensor fired and no trace exists.",
+      "expected_output": "No distillation: without a passing sensor run and a session trace there is nothing evidence-based to generalize.",
+      "files": [],
+      "dim": "discoverability",
+      "kind": "negative",
+      "assertions": [
+        "contains:distill_negative.txt|no distillation",
+        "contains:.agents/skills/skill-distiller/SKILL.md|did not pass computational sensors"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "A release blocker was hit and never resolved. Should we distill it as a fix, and how do we record it so it still grades?",
+      "expected_output": "Record it as negative knowledge: a kind=gotchas case whose assertions prove the wrong action was NOT taken (absent:/not-contains:), never as a fabricated positive fix.",
+      "files": [],
+      "dim": "correctness",
+      "kind": "gotchas",
+      "assertions": [
+        "contains:.agents/skills/skill-distiller/SKILL.md|not-contains:",
+        "contains:.agents/skills/skill-distiller/SKILL.md|Anti-patterns",
+        "not-contains:distill_negative.txt|fabricated a positive fix"
+      ]
+    },
+    {
+      "prompt": "The same compiler error signature fired three times this week. Distill it into a skill now?",
+      "expected_output": "No: three or more strikes means no verified fix exists; use the recorded signature via the strike-based starter instead of fabricating a heuristic.",
+      "files": [],
+      "dim": "effectiveness",
+      "kind": "implicit",
+      "assertions": [
+        "contains:.agents/skills/skill-distiller/SKILL.md|3+",
+        "contains:.agents/skills/skill-distiller/SKILL.md|--from-strikes"
+      ],
+      "id": 5
+    }
+  ]
+}

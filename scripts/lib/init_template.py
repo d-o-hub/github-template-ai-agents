@@ -153,6 +153,10 @@ def is_git_repo(root: Path) -> bool:
     return result.returncode == 0 and result.stdout.strip() == "true"
 
 
+# Keep the release source and skill provenance when changing the template owner.
+HARNESS_UPSTREAM = re.compile(r"(\bd-o-hub/do-harness(?![\w.-]))")
+
+
 def has_tokens(root: Path) -> list[Path]:
     hits = []
     for path in iter_text_files(root):
@@ -160,7 +164,7 @@ def has_tokens(root: Path) -> list[Path]:
             text = path.read_text(encoding="utf-8")
         except OSError:
             continue
-        if any(token in text for token in IDENTITY_TOKENS):
+        if any(token in HARNESS_UPSTREAM.sub("", text) for token in IDENTITY_TOKENS):
             hits.append(path)
     return hits
 
@@ -187,6 +191,7 @@ def remove_initializer(root: Path) -> None:
         "scripts/lib/init_template.py",
         "scripts/lib/init_template_data.py",
         "scripts/lib/init_template_rewrite.py",
+        "tests/test_init_template.py",
     ):
         remove_path(root / relative)
 
@@ -211,6 +216,15 @@ def clear_telemetry(root: Path) -> None:
 
 
 def prune_skills(root: Path) -> None:
+    # Minimal removes all four upstream skills. The CLI rejects an empty manifest.
+    remove_path(root / ".agents/skills-manifest.toml")
+    contract = root / "do-harness.toml"
+    if contract.is_file():
+        blocks = contract.read_text(encoding="utf-8").split("\n\n")
+        retained = [block for block in blocks if 'name = "skills-drift"' not in block.splitlines()]
+        content = "\n\n".join(retained).replace('  "skills-drift",\n', "")
+        contract.write_text(content, encoding="utf-8")
+
     skills_dir = root / ".agents" / "skills"
     if not skills_dir.is_dir():
         return
@@ -376,9 +390,11 @@ def main() -> None:
             and TEMPLATE_OWNER not in text
         ):
             continue
-        new = text
-        for old, replacement in replacements:
-            new = new.replace(old, replacement)
+        parts = HARNESS_UPSTREAM.split(text)
+        for i in range(0, len(parts), 2):
+            for old, replacement in replacements:
+                parts[i] = parts[i].replace(old, replacement)
+        new = "".join(parts)
         if new != text:
             path.write_text(new, encoding="utf-8")
 

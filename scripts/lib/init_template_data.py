@@ -55,6 +55,7 @@ NON_FULL_WORKFLOWS = (
     "metrics-conflict-resolver.yml",
     "knowledge-cleanup.yml",
     "harness.yml",
+    "track-do-harness-release.yml",
     "track-gitleaks-release.yml",
     "sync-turso-skill.yml",
     "auto-resolve-comments.yml",

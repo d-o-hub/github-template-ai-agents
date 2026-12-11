@@ -52,6 +52,13 @@ exclude_paths:
   - "**/evals/files/**"
   # Shell templates: ${var:?} is standard bash parameter validation.
   - ".agents/skills/agent-browser/templates/**"
+  # webhook-receiver.mjs: vendored from d-o-hub/do-harness and pinned via
+  # .agents/skills-manifest.toml. Codacy's analyzer misreads its JavaScript
+  # argument parser as shell and raises "Non-serializable expression must be
+  # wrapped with $(...)" on the for-loop header. Same treatment as the other
+  # vendored skill scripts excluded above; content changes go through the
+  # skills-drift sensor, not the code analyzers.
+  - ".agents/skills/pr-triage/scripts/webhook-receiver.mjs"
 
 engines:
   duplication:
