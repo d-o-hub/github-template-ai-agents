@@ -45,11 +45,10 @@ jobs:
       - name: Setup skills
         run: ./scripts/setup-skills.sh
 
-      - name: Setup Node.js (if package.json exists)
+      - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
-        if: hashFiles('package.json') != ''
 
       - name: Setup Rust (if Cargo.toml exists)
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # stable
@@ -101,14 +100,13 @@ jobs:
       # The gate runs in strict skip mode below, so every optional linter it
       # looks for must exist here. shellcheck/bats come from apt;
       # markdownlint-cli2 has no apt package, and installing it via npx would not
-      # satisfy the gate's `command -v markdownlint-cli2` probe. Version pinned
-      # to match .github/workflows/markdown-lint.yml; yamllint is wheel-only and
-      # version-pinned to match .github/workflows/harness.yml, so the step below
-      # and the sensor contract run the same linter build.
+      # satisfy the gate's `command -v markdownlint-cli2` probe. Both tools come
+      # from hash-locked manifests so `npm ci` and pip verify every artifact.
       - name: Install markdownlint-cli2 and yamllint
         run: |
-          npm install -g --ignore-scripts markdownlint-cli2@0.23.2
-          pip install --only-binary=:all: 'yamllint==1.38.0'
+          npm ci --prefix .github/ci-tools --ignore-scripts --no-audit --no-fund
+          echo "$GITHUB_WORKSPACE/.github/ci-tools/node_modules/.bin" >> "$GITHUB_PATH"
+          pip install --only-binary=:all: --require-hashes -r .github/ci-tools/requirements.lock
 
       # The sensor contract names this exact command (do-harness.toml, yamllint
       # sensor), so the required gate exercises it instead of leaving it to the
@@ -235,21 +233,27 @@ jobs:
         if: hashFiles('package.json') != ''
 
       - name: Install dependencies (Python root)
-        run: pip install -r requirements.txt
+        # Root manifests must be hash-locked; --require-hashes makes an
+        # unhashed requirement fail instead of silently installing it.
+        run: >-
+          pip install --only-binary=:all: --require-hashes -r requirements.txt
         if: hashFiles('requirements.txt') != ''
 
       - name: Install dependencies (Python skills and tools)
-        # Wheel-only, same convention as the root test dependencies below.
-        # A plain install resolves `lxml>=4.9.4` (via ddgs) to an sdist whenever
-        # a release lands before its wheels do -- as lxml 6.2.1 did on
-        # 2026-11-29, minutes before this step ran -- and the build then dies on
-        # the runner's missing libxml2/libxslt headers. Every package in these
-        # manifests publishes wheels.
+        # Wheel-only and hash-locked, same convention as the root test
+        # dependencies below. A plain install resolves `lxml>=4.9.4` (via ddgs)
+        # to an sdist whenever a release lands before its wheels do -- as lxml
+        # 6.2.1 did on 2026-11-29 -- and the build dies on the runner's missing
+        # libxml2/libxslt headers. A manifest without a committed lock fails
+        # closed instead of installing unverified artifacts.
         run: |
           for dir in .agents/skills/*/ tools/*/; do
-            if [ -f "$dir/requirements.txt" ]; then
-              echo "Installing dependencies for $dir..."
-              pip install --only-binary=:all: -r "$dir/requirements.txt"
+            if [ -f "$dir/requirements.lock" ]; then
+              echo "Installing hash-locked dependencies for $dir..."
+              pip install --only-binary=:all: --require-hashes -r "$dir/requirements.lock"
+            elif [ -f "$dir/requirements.txt" ]; then
+              echo "::error::$dir/requirements.txt is missing a requirements.lock"
+              exit 1
             fi
           done
         if: hashFiles('.agents/skills/*/requirements.txt') != '' || hashFiles('tools/*/requirements.txt') != ''

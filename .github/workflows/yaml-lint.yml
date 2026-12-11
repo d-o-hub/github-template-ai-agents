@@ -40,10 +40,9 @@ jobs:
           python-version: '3.x'
 
       - name: Install yamllint
-        # Wheel-only and version-pinned, same convention as harness.yml and
-        # yaml-validate.yml: an unpinned or sdist-capable install trips the
-        # SonarCloud security rules on new code.
-        run: "pip install --only-binary=:all: 'yamllint==1.38.0'"
+        # Hash-locked, same manifest as ci.yml and harness.yml: pip verifies
+        # every distribution hash and stays off sdists.
+        run: "pip install --only-binary=:all: --require-hashes -r .github/ci-tools/requirements.lock"
 
       - name: Run yamllint
         # .yamllint.yml is the single YAML authority (contract: extends

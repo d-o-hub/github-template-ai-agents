@@ -29,6 +29,7 @@ on:
       - "do-harness.toml"
       - ".github/do-harness-pin.json"
       - ".github/workflows/harness.yml"
+      - ".github/ci-tools/**"
       - ".agents/skills-manifest.toml"
       - ".agents/skills/harness/**"
       - ".agents/skills/issue-to-pr/**"
@@ -48,6 +49,7 @@ on:
       - "do-harness.toml"
       - ".github/do-harness-pin.json"
       - ".github/workflows/harness.yml"
+      - ".github/ci-tools/**"
       - ".agents/skills-manifest.toml"
       - ".agents/skills/harness/**"
       - ".agents/skills/issue-to-pr/**"
@@ -105,11 +107,11 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y shellcheck
-          # Wheel-only and version-pinned, same convention as ci.yml and
-          # yaml-validate.yml: an unpinned or sdist-capable install trips the
-          # SonarCloud security rules on new code.
-          pip install --only-binary=:all: 'yamllint==1.38.0'
-          npm install -g --ignore-scripts markdownlint-cli2@0.23.2
+          # Hash-locked, same manifests as ci.yml: npm ci verifies the
+          # package-lock integrity and pip verifies every distribution hash.
+          npm ci --prefix .github/ci-tools --ignore-scripts --no-audit --no-fund
+          echo "$GITHUB_WORKSPACE/.github/ci-tools/node_modules/.bin" >> "$GITHUB_PATH"
+          pip install --only-binary=:all: --require-hashes -r .github/ci-tools/requirements.lock
 
       - name: Install do-harness (pinned release, checksum verified)
         run: |

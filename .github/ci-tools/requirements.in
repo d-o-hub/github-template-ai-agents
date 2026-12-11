@@ -1,0 +1,9 @@
+# Python CLI tools used by template workflows.
+#
+# CI installs requirements.lock with --require-hashes. After changing a pin
+# below, regenerate the lock with:
+#   uv pip compile .github/ci-tools/requirements.in --universal \
+#     --generate-hashes --python-version 3.11 \
+#     --output-file .github/ci-tools/requirements.lock
+PyYAML==6.0.4
+yamllint==1.38.0

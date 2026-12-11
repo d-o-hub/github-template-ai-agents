@@ -10,6 +10,12 @@
 # meaningful instead of dead.
 extends: default
 
+# `npm ci` installs the hash-locked CI tools under .github/ci-tools, and this
+# config scopes yamllint to all of .github/. The vendored Node packages carry
+# their own example YAML that is not this repository's policy to lint.
+ignore: |
+  .github/ci-tools/node_modules/
+
 rules:
   line-length:
     max: 120

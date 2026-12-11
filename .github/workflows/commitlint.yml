@@ -56,27 +56,29 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
         with:
-          node-version: '20'
+          node-version: '22'
 
       - name: Install commitlint
         run: |
           # The wagoid action's Docker image bundles commitlint + the
-          # config-conventional preset; here we install them via npm so
-          # the same config (commitlint.config.cjs) is available.
-          npm install --ignore-scripts --no-save --no-audit --no-fund \
-              @commitlint/cli@19.8.1 \
-              @commitlint/config-conventional@19.8.1
+          # config-conventional preset; here we install the same versions
+          # from the hash-locked CI tools package so npm verifies every
+          # artifact in package-lock.json.
+          npm ci --prefix .github/ci-tools --ignore-scripts --no-audit --no-fund
 
       - name: Lint PR title against commitlint
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
+          # The preset lives under the hash-locked tools project, so resolve
+          # `@commitlint/config-conventional` from there.
+          NODE_PATH: ${{ github.workspace }}/.github/ci-tools/node_modules
         run: |
           # Defends against bots (Dependabot, Copilot) that bypass
           # local commit-msg hooks. The PR title is the squash-merge subject
           # for the merged commit; it MUST be a valid conventional commit.
           # See ADR-008 (PR #505 run 27086771117).
           printf '%s\n' "$PR_TITLE" > pr-title.txt
-          if ! ./node_modules/.bin/commitlint \
+          if ! .github/ci-tools/node_modules/.bin/commitlint \
                 --config commitlint.config.cjs \
                 --edit pr-title.txt; then
             echo "::error::PR title is not a valid conventional commit."

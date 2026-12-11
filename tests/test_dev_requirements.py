@@ -101,10 +101,13 @@ def test_lockfile_is_hash_locked_and_matches_manifest():
 
 def test_ci_uses_the_hash_locked_manifest_in_both_jobs():
     text = CI_WORKFLOW.read_text(encoding="utf-8")
-    assert text.count("-r requirements-dev.lock") == 2, (
+    installs = [
+        line for line in text.splitlines() if "-r requirements-dev.lock" in line
+    ]
+    assert len(installs) == 2, (
         "quality-gate and test jobs must both install requirements-dev.lock"
     )
-    assert text.count("--require-hashes") == 2, (
+    assert all("--require-hashes" in line for line in installs), (
         "both Python installs must enforce the lockfile hashes"
     )
     assert "-r requirements-dev.txt" not in text, (
