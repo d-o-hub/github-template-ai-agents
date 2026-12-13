@@ -54,19 +54,11 @@
     done
 }
 
-@test "SKILL.md line count produces warning for files over 250 lines" {
-    # Line count >250 is a WARNING (not failure) to allow pre-existing skills
-    # The validate-skills.sh script handles this as a yellow ⚠ warning
-    run bash -c 'for skill_file in .agents/skills/*/SKILL.md; do
+@test "All SKILL.md files stay within the 250-line limit" {
+    # The limit is enforced by validate-skills.sh (see the Python integration
+    # test for the failure case). This keeps the live tree honest.
+    for skill_file in .agents/skills/*/SKILL.md; do
         line_count=$(wc -l < "$skill_file")
-        if [ "$line_count" -gt 250 ]; then
-            # perf: replace external basename and dirname subshells with native bash parameter expansion
-            # Expected Impact: Eliminates process fork overhead per skill file, improving test execution speed.
-            dir="${skill_file%/*}"
-            skill_name="${dir##*/}"
-            echo "WARNING: $skill_name has $line_count lines"
-        fi
-    done'
-    # This test always passes - it just logs warnings
-    [ "$status" -eq 0 ]
+        [ "$line_count" -le 250 ]
+    done
 }
