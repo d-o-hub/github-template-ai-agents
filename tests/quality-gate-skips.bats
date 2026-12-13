@@ -137,6 +137,25 @@ run_lang_checks_without_path() {
     rm -rf "$TEMP_DIR"
 }
 
+@test "make test-py fails when pytest is missing" {
+    command -v make >/dev/null 2>&1 || skip "make not available"
+
+    TEMP_DIR="$(mktemp -d)"
+    mkdir -p "$TEMP_DIR/bin"
+    cp Makefile "$TEMP_DIR/Makefile"
+    ln -s "$(command -v make)" "$TEMP_DIR/bin/make"
+    # A python3 that cannot import pytest, so the target must fail instead of
+    # reporting a green run for a suite it never executed.
+    printf '#!/usr/bin/env bash\nexit 1\n' > "$TEMP_DIR/bin/python3"
+    chmod +x "$TEMP_DIR/bin/python3"
+
+    run env PATH="$TEMP_DIR/bin" make -C "$TEMP_DIR" test-py
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"test-py: FAILED (pytest is not installed"* ]]
+
+    rm -rf "$TEMP_DIR"
+}
+
 # Direct secretlint_gate.sh npx-missing coverage moved to
 # tests/test-secretlint-gate.bats: a scan that never ran must fail the gate
 # (exit 1), with SKIP_SECRETLINT=true as the single sanctioned skip.
