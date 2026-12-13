@@ -34,6 +34,9 @@
 # guard is the stop sign, the reviewer decides. There is no skip variable by
 # design; a change that genuinely must commit a forbidden name needs a human
 # decision (see `scripts/AGENTS.md` "Protected Scripts" for the same spirit).
+# The one exact-path exception is the root `Makefile`: it is the reviewed
+# developer entry point exercised by the clean-checkout `make ci` CI job, not
+# a credential file. A `Makefile` in any other directory stays forbidden.
 #
 # Changed-file semantics mirror scripts/lib/lang-checks.sh `_changed_files_z`:
 #   * a commit is pending (staged changes exist): staged files only — the
@@ -217,11 +220,19 @@ REVIEWED_MANIFESTS = frozenset({
     ".github/ci-tools/package-lock.json",
 })
 
+# The root Makefile is the reviewed developer entry point. The clean-checkout
+# CI job runs `make ci`, so this path is exercised on every run. Exact path
+# only: a Makefile elsewhere still has to pass the reviewer's stop sign.
+REVIEWED_BUILD_FILES = frozenset({
+    "Makefile",
+})
+
 with open(paths_path, "r", encoding="utf-8", errors="replace") as handle:
     paths = [line.rstrip("\n") for line in handle if line.strip()]
 
 for path in paths:
-    if path.replace("\\", "/") in REVIEWED_MANIFESTS:
+    normalized = path.replace("\\", "/")
+    if normalized in REVIEWED_MANIFESTS or normalized in REVIEWED_BUILD_FILES:
         continue
     name = os.path.basename(path).lower()
     if name in forbidden:
