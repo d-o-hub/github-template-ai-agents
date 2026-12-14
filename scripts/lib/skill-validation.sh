@@ -40,8 +40,9 @@ declare -gA SKILL_FRONTMATTER_ISSUES=()
 REPO_VERSION=""
 # Shared variable to return line count without extra subshell
 SKILL_LINE_COUNT=0
-# Shared variable to return the references/ line count for the per-skill report
-SKILL_REFERENCE_LINE_COUNT=0
+# Shared variable to return the references/ line count for the per-skill report.
+# Exported because validate-skills.sh reads it after sourcing this library.
+export SKILL_REFERENCE_LINE_COUNT=0
 # Resolve dependencies beside this library even when REPO_ROOT is a fixture.
 SKILL_VALIDATION_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
