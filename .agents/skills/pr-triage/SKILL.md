@@ -150,8 +150,14 @@ Run these steps in order. Stop the sweep on any escalation and report it.
     `pr ready --expected-receipt`, which recomputes the whole snapshot and
     accepts the file only when nothing moved and its generation-bounded
     lifetime (60-second minimum) has not elapsed; it then requires
-    `MERGE_ALLOWED` and issues exactly
-    `gh pr merge PR --squash --match-head-commit HEAD_SHA`.
+    `MERGE_ALLOWED`, re-reads the live head SHA, base branch, base SHA, state
+    and draft flag once, refuses any of them moving since the receipt (a
+    retarget to another branch at the same commit is still a moved base), and
+    then issues exactly
+    `gh pr merge PR --squash --match-head-commit HEAD_SHA`. The guard is the
+    last read before the call and cannot lock either ref: a base can still
+    advance after it, which is why the merge stays squash-only and
+    `--match-head-commit`-pinned.
     Exit `1` is a known blocker (draft, hold label, not open, `CHANGES_REQUESTED`,
     unresolved thread, needs-triage item, merge state not `CLEAN`/`MERGEABLE`, a
     failed required check, policy drift, an introduced finding) — a hard stop to
@@ -192,8 +198,9 @@ Run these steps in order. Stop the sweep on any escalation and report it.
   decision. `scripts/merge.sh PR REPORT` enforces the stop immediately before
   the merge: it refuses a draft, a hold label, a non-open PR, an armed
   auto-merge request, a head whose mergeability GitHub has not computed, a
-  branch that is `BEHIND` its base, and any receipt that no longer matches the
-  recomputed snapshot.
+  branch that is `BEHIND` its base, a head, base branch or base SHA that moved
+  after the receipt, and any receipt that no longer matches the recomputed
+  snapshot.
 - No auto-merge; `--match-head-commit` always; re-read the head SHA immediately
   before any merge or close. A pre-armed request is disarmed
   (`scripts/auto-merge.sh PR --disable`) before the head is validated: an armed

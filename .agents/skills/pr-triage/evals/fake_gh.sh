@@ -8,7 +8,10 @@
 # the auto-merge request from FAKE_GH_AUTO_MERGE (armed|none) with disarms
 # recorded in FAKE_GH_AUTO_MERGE_LOG. `pr view --json isDraft,…` answers from
 # FAKE_GH_PR_DRAFT (true|false, default false), FAKE_GH_PR_STATE (default OPEN),
-# and FAKE_GH_PR_LABELS (a JSON array of label objects, default []).
+# FAKE_GH_PR_LABELS (a JSON array of label objects, default []),
+# FAKE_GH_PR_HEAD_OID / FAKE_GH_PR_BASE_NAME / FAKE_GH_PR_BASE_OID (live snapshot
+# overrides, defaulting to the PR head and `main` at the receipt fixture's base
+# SHA) and FAKE_GH_PR_OMIT (comma list of fields to leave out).
 # FAKE_GH_CHECKS_SEQUENCE (comma list, e.g. "pending,pass") advances one mode
 # per check-runs call and clamps at the last entry; its cursor lives in
 # FAKE_GH_SEQ_FILE (default: a file under ${TMPDIR:-/tmp}).
@@ -82,11 +85,27 @@ case "$cmd" in
         case "$fields" in
           *isDraft*)
             # Multi-field view used by the merge boundary: `merge.sh` asks for
-            # headRefOid, state and isDraft together and parses it with jq.
-            printf '{"headRefOid":"%s","state":"%s","isDraft":%s,"labels":%s,"mergeable":"%s","mergeStateStatus":"%s"}\n' \
-              "$sha" "${FAKE_GH_PR_STATE:-OPEN}" "${FAKE_GH_PR_DRAFT:-false}" \
-              "${FAKE_GH_PR_LABELS:-[]}" "${FAKE_GH_PR_MERGEABLE:-MERGEABLE}" \
-              "${FAKE_GH_PR_MERGE_STATE:-CLEAN}"
+            # headRefOid, baseRefName, baseRefOid, state and isDraft together
+            # and parses it with jq. FAKE_GH_PR_HEAD_OID, FAKE_GH_PR_BASE_NAME
+            # and FAKE_GH_PR_BASE_OID move the live snapshot without touching
+            # the receipt, and FAKE_GH_PR_OMIT (comma list) drops fields so the
+            # missing-data refusal stays covered. The default base SHA matches
+            # the receipt fixture.
+            jq -cn \
+              --arg head "${FAKE_GH_PR_HEAD_OID:-$sha}" \
+              --arg base_name "${FAKE_GH_PR_BASE_NAME:-main}" \
+              --arg base_oid "${FAKE_GH_PR_BASE_OID:-1111111111111111111111111111111111111111}" \
+              --arg state "${FAKE_GH_PR_STATE:-OPEN}" \
+              --argjson draft "${FAKE_GH_PR_DRAFT:-false}" \
+              --argjson labels "${FAKE_GH_PR_LABELS:-[]}" \
+              --arg mergeable "${FAKE_GH_PR_MERGEABLE:-MERGEABLE}" \
+              --arg merge_state "${FAKE_GH_PR_MERGE_STATE:-CLEAN}" \
+              --arg omit "${FAKE_GH_PR_OMIT:-}" '
+              {headRefOid: $head, baseRefName: $base_name, baseRefOid: $base_oid,
+               state: $state, isDraft: $draft, labels: $labels,
+               mergeable: $mergeable, mergeStateStatus: $merge_state}
+              | reduce ($omit | split(",") | map(select(length > 0))[]) as $field
+                  (. ; del(.[$field]))'
             ;;
           *autoMergeRequest*)
             mode="${FAKE_GH_AUTO_MERGE:-none}"
