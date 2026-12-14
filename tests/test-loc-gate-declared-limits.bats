@@ -93,3 +93,27 @@ teardown_fixture() {
     [[ "$output" != *"ERROR"* ]]
     teardown_fixture
 }
+
+@test "SKILL.md over the 250-line limit fails and reports references" {
+    new_fixture 20
+    mkdir -p .agents/skills/demo-skill/references
+    seq 1 251 | sed 's/^/line /' > .agents/skills/demo-skill/SKILL.md
+    seq 1 7 | sed 's/^/ref /' > .agents/skills/demo-skill/references/guide.md
+    run env MAX_SOURCE_OVERRIDE=500 MAX_SKILL_OVERRIDE=250 bash scripts/loc_gate.sh
+    echo "$output"
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"ERROR"* ]]
+    [[ "$output" == *"references add 7"* ]]
+    teardown_fixture
+}
+
+@test "SKILL.md at 220 lines warns but still passes" {
+    new_fixture 20
+    mkdir -p .agents/skills/demo-skill
+    seq 1 220 | sed 's/^/line /' > .agents/skills/demo-skill/SKILL.md
+    run env MAX_SOURCE_OVERRIDE=500 MAX_SKILL_OVERRIDE=250 bash scripts/loc_gate.sh
+    echo "$output"
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"warn at 220"* ]]
+    teardown_fixture
+}

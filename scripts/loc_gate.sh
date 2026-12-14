@@ -14,6 +14,9 @@ MAX_AGENTS=''
 readonly AGENTS_MD_FILE='AGENTS.md'
 readonly CONFIG_FILE='.agents/config.sh'
 
+# Warn before the SKILL.md limit; the limit itself is a hard failure.
+SKILL_WARN_LINES=${SKILL_WARN_LINES:-220}
+
 # apply_declared_limits - fill only the limits still unset, so calling it on AGENTS.md
 # first gives the documented constants block precedence over .agents/config.sh.
 apply_declared_limits() {
@@ -59,25 +62,34 @@ if [[ -f "$AGENTS_MD_FILE" ]]; then
     fi
 fi
 
-# 2. Check SKILL.md files
-# Optimization: Use xargs wc -l and awk for single-pass validation to avoid per-file process forks
-# Note: SKILL.md line count is a WARNING (not failure) to allow pre-existing skills over the limit
+# 2. Check SKILL.md files.
+# The limit is a hard failure: a warning let SKILL.md drift to 287 lines.
+# Warn 30 lines before the limit (220 at the default 250) so an extraction is
+# planned, not forced. Report references/ lines with each hit so moving text
+# into references does not hide growth.
 if [[ -z "${MAX_SKILL_OVERRIDE:-$MAX_SKILL}" ]]; then
     echo "WARNING: no MAX_LINES_PER_SKILL_MD declared in $AGENTS_MD_FILE or $CONFIG_FILE; skipping the SKILL.md cap" >&2
-elif ! find .agents/skills -name "SKILL.md" -not -path "*/node_modules/*" -print0 | \
-    xargs -0 wc -l -- | \
-    awk -v max="${MAX_SKILL_OVERRIDE:-$MAX_SKILL}" -- '
-    BEGIN { warn = 0; if (max ~ /^0[0-9]+/) max = substr(max, 2) }
-    $NF == "total" { next }
-    $1 + 0 > max + 0 {
-        count = $1
-        $1 = ""
-        sub(/^[[:space:]]+/, "")
-        print "WARNING: " $0 " has " count " lines (max " max ")"
-        warn = 1
-    }
-    END { if (warn) exit(0) }'; then
-    :
+elif [[ ! "${MAX_SKILL_OVERRIDE:-$MAX_SKILL}" =~ ^[0-9]+$ ]] || [[ ! "$SKILL_WARN_LINES" =~ ^[0-9]+$ ]]; then
+    echo "ERROR: SKILL limits must be numeric" >&2
+    FAILED=1
+else
+    SKILL_MAX="${MAX_SKILL_OVERRIDE:-$MAX_SKILL}"
+    while IFS= read -r -d '' skill_file; do
+        skill_lines=$(wc -l < "$skill_file" | tr -d '[:space:]')
+        reference_lines=0
+        reference_dir="${skill_file%/SKILL.md}/references"
+        if [[ -d "$reference_dir" ]]; then
+            while IFS= read -r -d '' reference_file; do
+                reference_lines=$((reference_lines + $(wc -l < "$reference_file")))
+            done < <(find "$reference_dir" -type f -print0 2>/dev/null)
+        fi
+        if (( 10#$skill_lines > 10#$SKILL_MAX )); then
+            echo "ERROR: $skill_file has $skill_lines lines (max $SKILL_MAX); references add $reference_lines" >&2
+            FAILED=1
+        elif (( 10#$skill_lines >= 10#$SKILL_WARN_LINES )); then
+            echo "WARNING: $skill_file has $skill_lines lines (warn at $SKILL_WARN_LINES, max $SKILL_MAX); references add $reference_lines"
+        fi
+    done < <(find .agents/skills -name "SKILL.md" -not -path "*/node_modules/*" -print0 2>/dev/null)
 fi
 
 # 3. Check source files (excluding common artifacts and ignored dirs)

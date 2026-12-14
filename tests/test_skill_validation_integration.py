@@ -203,12 +203,31 @@ def test_optional_link_policy_is_shared_without_demotions(repo):
     assert run(repo).returncode == 0
 
 
-def test_line_limit_remains_warning(repo):
+def test_line_limit_fails(repo):
     path = repo / ".agents/skills/test-skill/SKILL.md"
     path.write_text(path.read_text() + "\n" * 260)
     result = run(repo)
-    assert result.returncode == 0
+    assert result.returncode == 2
     assert "exceeds 250 lines" in result.stderr
+    assert "references add 0" in result.stderr
+
+
+def test_near_limit_warns_at_220(repo):
+    path = repo / ".agents/skills/test-skill/SKILL.md"
+    lines = path.read_text().splitlines()
+    path.write_text("\n".join(lines + [""] * (225 - len(lines))) + "\n")
+    result = run(repo)
+    assert result.returncode == 0
+    assert "warn at 220" in result.stderr
+
+
+def test_reference_lines_are_counted_per_skill(repo):
+    references = repo / ".agents/skills/test-skill/references"
+    references.mkdir()
+    (references / "guide.md").write_text("one\ntwo\nthree\n")
+    result = run(repo)
+    assert result.returncode == 0
+    assert "(+3 in references)" in result.stdout
 
 
 def test_leading_zero_template_version_does_not_trigger_octal_errors(repo):

@@ -76,8 +76,10 @@ for skill_path in "$SKILLS_SRC"/*/; do
         # Note: validate_skill_file in library handles printing the status line
         FAILED=1
     else
-        # If valid, print the success line like validate-skill-format.sh does
-        printf "  ${GREEN}✓${NC} %s: %s lines\n" "$skill_name" "$SKILL_LINE_COUNT"
+        # If valid, print the success line like validate-skill-format.sh does.
+        # The references/ count keeps an extraction from hiding growth.
+        printf "  ${GREEN}✓${NC} %s: %s lines (+%s in references)\n" \
+            "$skill_name" "$SKILL_LINE_COUNT" "${SKILL_REFERENCE_LINE_COUNT:-0}"
     fi
 
     # Check 2: Circular symlink detection for the skill directory
