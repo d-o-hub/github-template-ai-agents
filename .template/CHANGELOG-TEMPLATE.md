@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-14
+
 ### Added
 
 - `template-changelog` skill for maintaining this template's own release
@@ -14,6 +16,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   clean for generated products, and cutting changelog-only releases without
   tags or GitHub Releases. The initializer removes the template-only skill from
   generated repositories (#1219).
+
+### Changed
+
+- `make ci` now runs the Python test suite (`test-py`) in addition to BATS, so
+  a green local `ci` covers the suites CI runs (#1225).
+- Skill validation now treats a `SKILL.md` over 250 lines as an error, warns at
+  220 lines, and reports reference-file line counts. The `pr-triage` guidance
+  moved to `references/sweep-orchestration.md` to stay under the limit
+  (#1222, #1223).
+
+### Fixed
+
+- `pr-triage`'s merge guard now rejects a base that moved since the review
+  receipt, preventing a merge against an advanced or retargeted base (#1230).
+- The weekly harness drift check runs from a schedule-only
+  `harness-weekly.yml`; the previous cron in `harness.yml` never registered
+  with GitHub. Minimal and Standard repositories prune the caller with the rest
+  of the harness automation (#1231).
 
 ## [0.3.1] - 2026-12-11
 
