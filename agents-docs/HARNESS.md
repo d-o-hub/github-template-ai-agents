@@ -31,7 +31,10 @@ Do **not** use the upstream `curl … | sh` installer anywhere, in CI or locally
 tracks `main`, which contradicts this repository's rule that every executed dependency
 is pinned. Pin a release tag **and** verify the published SHA-256 digest instead —
 `.github/workflows/harness.yml` does exactly that, and the `do-harness.toml` comments
-record which release the contract was written against.
+record which release the contract was written against. The weekly drift run is
+`.github/workflows/harness-weekly.yml`, a schedule-only caller of the same job;
+it exists separately because GitHub never registered the cron when it was added
+to `harness.yml` after that workflow was created.
 
 **Keep its state out of the tree with `--output`.** `verify` writes evidence into
 `.do-harness/` by default, and `distill`/`learn` write `.agents/events/`. Do not try to

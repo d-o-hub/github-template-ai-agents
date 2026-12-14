@@ -1,0 +1,29 @@
+---
+name: Harness Sensors Weekly
+
+# GitHub never created a scheduled run for the cron that was added to
+# harness.yml a day after that workflow was registered. A schedule-only
+# workflow gets its own registration and calls the same job, so the weekly
+# drift check keeps one owner and the sensor job keeps one definition.
+# See harness.yml for what the job proves.
+
+# yamllint disable-line rule:truthy
+on:
+  schedule:
+    # Mondays 06:41 UTC, off the top of the hour.
+    - cron: "41 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  # The called workflow files a drift issue when a scheduled run fails.
+  issues: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contract:
+    name: Sensor Contract
+    uses: ./.github/workflows/harness.yml

@@ -87,6 +87,7 @@ Keep these only when they provide product value:
 | `update-llms-txt.yml` | Template-generated context maintenance |
 | `patch-release-on-label.yml`, `version-propagation.yml` | Adapt to the product release/version policy |
 | `harness.yml` | Certifies the `do-harness.toml` sensor contract; advisory, never a required check. Remove it if you do not adopt the harness |
+| `harness-weekly.yml` | Calls `harness.yml` on a weekly schedule to catch pinned-release rot. Remove it with `harness.yml` |
 
 Remove unneeded optional workflow files deliberately in the downstream repo.
 Coordinate each removal with required checks, job `needs`, workflow consumers,

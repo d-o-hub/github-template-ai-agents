@@ -11,15 +11,20 @@ name: Harness Sensors
 # check. Promoting this job to required is a separate decision that needs the
 # contract to be stable first.
 #
+# The weekly drift run is owned by `harness-weekly.yml`, which calls this
+# workflow. A cron added to this file never registered with GitHub, so the
+# schedule moved to a schedule-only workflow that gets its own registration.
+#
 # yamllint disable-line rule:truthy
 on:
   # The commands the contract names are already exercised by `CI`, so running
   # this on every push pays for a 6 MB download to re-learn what `CI` just
   # proved. It runs when the contract itself changes, when any sensor script or
   # linter config it names changes (a sensor whose script drifted is the same
-  # defect as a contract that drifted), on demand, and weekly to catch the rot
-  # only a calendar reveals: a pinned release that disappears, a digest that
-  # no longer matches, or a linter pin that stops resolving.
+  # defect as a contract that drifted), and on demand. The weekly drift run in
+  # harness-weekly.yml catches the rot only a calendar reveals: a pinned release
+  # that disappears, a digest that no longer matches, or a linter pin that stops
+  # resolving.
   push:
     branches:
       - main
@@ -61,22 +66,22 @@ on:
       - ".yamllint.yml"
       - ".markdownlint-cli2.jsonc"
       - ".shellcheckrc"
-  schedule:
-    # Mondays 06:41 UTC. The earlier 06:17 entry was added to this workflow a
-    # day after GitHub first registered it and never produced a scheduled run.
-    # A changed expression re-registers the schedule; the offset still keeps it
-    # away from the crowded top of the hour.
-    - cron: "41 6 * * 1"
   workflow_dispatch:
+  # Called by harness-weekly.yml (the weekly drift run) and by the
+  # workflow_dispatch above.
+  workflow_call:
 
 permissions:
   contents: read
-  # Needed only by the scheduled drift report below. Scoped here rather than at
-  # the job level because the workflow deliberately has a single job.
+  # Needed by the drift report below. A workflow_call caller must grant the
+  # same permission; a called workflow cannot elevate it.
   issues: write
 
+# A called workflow inherits the caller's `github.workflow`, so this group must
+# not share the caller's key: with cancel-in-progress that would cancel the run
+# that called it. The static prefix keeps direct and called runs apart.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: harness-sensors-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
