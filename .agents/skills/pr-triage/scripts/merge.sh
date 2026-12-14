@@ -10,8 +10,15 @@
 #   1. runs `pr ready PR --expected-receipt FILE --format json`, which recomputes
 #      the whole snapshot and accepts the file only when nothing moved and its
 #      lifetime (60 s minimum, generation-bounded) has not elapsed;
-#   2. requires exit 0 and authorization.decision == MERGE_ALLOWED;
-#   3. issues exactly `gh pr merge PR --squash --match-head-commit HEAD_SHA`.
+#   2. requires exit 0 and authorization.decision == MERGE_ALLOWED, with the
+#      receipt's head SHA, base branch and base SHA all present;
+#   3. re-reads the live head, base branch, base SHA, state and draft flag once,
+#      and refuses a head, base branch or base SHA that moved since the receipt
+#      (a retarget with an equal SHA is still a stale receipt);
+#   4. issues exactly `gh pr merge PR --squash --match-head-commit HEAD_SHA`.
+#
+# The head guard cannot lock the base: it is the last check before the merge
+# call, so a base can still advance after it.
 #
 # Exit: 0 merged, 1 refused/blocked, 2 cannot be judged (unknown or bad receipt),
 # 3 no usable do-harness binary.
@@ -61,11 +68,11 @@ if [ "$code" -ne 0 ]; then
   esac
 fi
 
-parsed="$(printf '%s' "$out" | jq -r '[.authorization.decision // "", .authorization.receipt.head_ref_oid // "", .authorization.receipt.base_ref_oid // ""] | @tsv' 2>/dev/null || true)"
-[ -n "$parsed" ] || fail "the readiness report could not be parsed; not merging" 2
-IFS="$(printf '\t')" read -r decision head base <<EOF
-$parsed
-EOF
+printf '%s' "$out" | jq -e 'type == "object" and (.authorization | type) == "object"' >/dev/null 2>&1 \
+  || fail "not a readiness report: the output has no authorization object" 2
+
+decision="$(printf '%s' "$out" | jq -r '.authorization.decision // empty' 2>/dev/null || true)"
+[ -n "$decision" ] || fail "the readiness report carried no authorization decision; not merging" 2
 
 case "$decision" in
   MERGE_ALLOWED) ;;
@@ -79,25 +86,42 @@ case "$decision" in
     ;;
   *) fail "authorization is '${decision:-missing}', not MERGE_ALLOWED" 2 ;;
 esac
-case "$head" in
-  '' | null) fail "authorization carried no head SHA" 2 ;;
-esac
-case "$base" in
-  '' | null) fail "authorization carried no base SHA" 2 ;;
-esac
+# Validate the required receipt refs before extraction: tab is IFS whitespace,
+# so an empty TSV field would shift every column after it.
+printf '%s' "$out" | jq -e '
+  .authorization.receipt
+  | type == "object"
+    and ([.head_ref_oid, .base_ref_name, .base_ref_oid]
+         | all(type == "string" and length > 0))
+' >/dev/null 2>&1 \
+  || fail "authorization carried no head SHA, base branch and base SHA; not merging" 2
+
+head="$(printf '%s' "$out" | jq -r '.authorization.receipt.head_ref_oid')"
+base_name="$(printf '%s' "$out" | jq -r '.authorization.receipt.base_ref_name')"
+base="$(printf '%s' "$out" | jq -r '.authorization.receipt.base_ref_oid')"
 
 # Re-read the live refs immediately before merging: the receipt proved the
-# snapshot it sealed, not the head that exists now.
-live="$(gh pr view "$pr" --json headRefOid,state,isDraft 2>/dev/null || true)"
+# snapshot it sealed, not the head and base that exist now. This is the only
+# live read, and the head and base guards it drives cannot lock either ref.
+live="$(gh pr view "$pr" --json headRefOid,baseRefName,baseRefOid,state,isDraft 2>/dev/null || true)"
 live_head="$(printf '%s' "$live" | jq -r '.headRefOid // empty' 2>/dev/null || true)"
+live_base_name="$(printf '%s' "$live" | jq -r '.baseRefName // empty' 2>/dev/null || true)"
+live_base_oid="$(printf '%s' "$live" | jq -r '.baseRefOid // empty' 2>/dev/null || true)"
 live_state="$(printf '%s' "$live" | jq -r '.state // empty' 2>/dev/null || true)"
 # `false // empty` is empty in jq, so the flag is stringified, not coerced.
 live_draft="$(printf '%s' "$live" | jq -r 'if .isDraft == null then "" else (.isDraft|tostring) end' 2>/dev/null || true)"
 
 [ -n "$live_head" ] || fail "could not re-read the live head SHA; refusing to merge" 2
+[ -n "$live_base_name" ] || fail "could not re-read the live base branch; refusing to merge" 2
+[ -n "$live_base_oid" ] || fail "could not re-read the live base SHA; refusing to merge" 2
 [ "$live_head" = "$head" ] || fail "head moved from $head to $live_head; re-authorize" 2
 [ "$live_state" = "OPEN" ] || fail "PR $pr is '$live_state', not OPEN" 1
 [ "$live_draft" = "false" ] || fail "PR $pr is a draft (isDraft=$live_draft)" 1
+# Compare the branch as well as the SHA: a retarget to another branch that
+# points at the same commit is still a different base than the receipt sealed.
+[ "$live_base_name" = "$base_name" ] \
+  || fail "base branch changed from $base_name to $live_base_name; re-authorize" 2
+[ "$live_base_oid" = "$base" ] || fail "base moved from $base to $live_base_oid; re-authorize" 2
 
-printf 'merge: authorizing PR %s at %s (base %s)\n' "$pr" "$head" "$base" >&2
+printf 'merge: authorizing PR %s at %s (base %s @ %s)\n' "$pr" "$head" "$base_name" "$base" >&2
 exec gh pr merge "$pr" --squash --match-head-commit "$head"

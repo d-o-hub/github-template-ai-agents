@@ -274,18 +274,52 @@ DO_HARNESS_BIN=/nonexistent/do-harness PATH=/usr/bin:/bin \
 merge_nobin_exit=$?
 set -e
 
-# The valid case is the only one that issues the pinned merge.
+# A receipt that expires during revalidation is exit 2 with the expiry named,
+# never a merge.
+write_report "$root/receipt_expired.json" UNKNOWN
+jq '.authorization.reasons = [{code: "receipt_expired", message: "fixture expiry"}]' \
+  "$root/receipt_expired.json" > "$root/receipt_expired.tmp"
+mv "$root/receipt_expired.tmp" "$root/receipt_expired.json"
+export FAKE_DH_REPORT="$root/receipt_expired.json"
+export FAKE_DH_EXIT=2
+set +e
+"$skill/scripts/merge.sh" 9 "$root/receipt_expired.json" > "$root/merge_expired.out" 2>&1
+merge_expired_exit=$?
+set -e
+unset FAKE_DH_EXIT
+
+# Movement after the receipt: the one live read must refuse an advanced base,
+# a retarget that points at the same commit, an omitted base field and a moved
+# head, so the valid case below stays the only merge.
 write_report "$root/receipt_ok.json" MERGE_ALLOWED
 export FAKE_DH_REPORT="$root/receipt_ok.json"
+movement_case() { # $1=name, then VAR=value overrides for the live snapshot
+  local name="$1"
+  shift
+  set +e
+  env "$@" "$skill/scripts/merge.sh" 9 "$root/receipt_ok.json" > "$root/merge_$name.out" 2>&1
+  local code=$?
+  set -e
+  merge_exit[$name]=$code
+}
+movement_case advanced_base FAKE_GH_PR_BASE_OID=2222222222222222222222222222222222222222
+movement_case retargeted_base FAKE_GH_PR_BASE_NAME=release
+movement_case omitted_base_sha FAKE_GH_PR_OMIT=baseRefOid
+movement_case omitted_base FAKE_GH_PR_OMIT=baseRefName
+movement_case moved_head FAKE_GH_PR_HEAD_OID=ffffffffffffffffffffffffffffffffffffffff
+
+# The valid case is the only one that issues the pinned merge.
 set +e
 "$skill/scripts/merge.sh" 9 "$root/receipt_ok.json" > "$root/merge_ok.out" 2>&1
 merge_ok_exit=$?
 set -e
 
-printf 'draft_exit=%s\nhold_exit=%s\nclosed_exit=%s\nunmergeable_exit=%s\nbehind_exit=%s\nmissing_field_exit=%s\nmalformed_exit=%s\nnobin_exit=%s\nok_exit=%s\n' \
+printf 'draft_exit=%s\nhold_exit=%s\nclosed_exit=%s\nunmergeable_exit=%s\nbehind_exit=%s\nmissing_field_exit=%s\nmalformed_exit=%s\nnobin_exit=%s\nexpired_exit=%s\nadvanced_base_exit=%s\nretargeted_base_exit=%s\nomitted_base_sha_exit=%s\nomitted_base_exit=%s\nmoved_head_exit=%s\nok_exit=%s\n' \
   "${merge_exit[draft]}" "${merge_exit[hold]}" "${merge_exit[closed]}" \
   "${merge_exit[unmergeable]}" "${merge_exit[behind]}" \
   "$merge_missing_field_exit" "$merge_malformed_exit" "$merge_nobin_exit" \
+  "$merge_expired_exit" "${merge_exit[advanced_base]}" "${merge_exit[retargeted_base]}" \
+  "${merge_exit[omitted_base_sha]}" "${merge_exit[omitted_base]}" "${merge_exit[moved_head]}" \
   "$merge_ok_exit" > "$root/merge_summary.txt"
 printf 'gh_merge_calls=%s\n' "$(grep -c 'pr merge' "$FAKE_GH_MERGE_LOG" || true)" >> "$root/merge_summary.txt"
 printf 'pinned=%s\n' "$(grep -o -- '--match-head-commit [0-9a-f]*' "$FAKE_GH_MERGE_LOG" | head -1 || true)" >> "$root/merge_summary.txt"
