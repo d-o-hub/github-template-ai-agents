@@ -350,10 +350,56 @@ jobs:
           done
           exit "$status"
 
+  make-ci-clean:
+    name: Clean checkout make ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: [quality-gate]
+    # Certifies the developer entry point from a clean checkout. The test job
+    # runs the suites directly; this job proves `make ci` runs them too.
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup skills
+        run: ./scripts/setup-skills.sh
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Install Python test dependencies
+        run: |
+          pip install --only-binary=:all: --require-hashes -r requirements-dev.lock
+
+      - name: Install shellcheck and bats
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+          ./scripts/install-bats.sh
+
+      - name: Install markdownlint-cli2 and yamllint
+        run: |
+          npm ci --prefix .github/ci-tools --ignore-scripts --no-audit --no-fund
+          echo "$GITHUB_WORKSPACE/.github/ci-tools/node_modules/.bin" >> "$GITHUB_PATH"
+          pip install --only-binary=:all: --require-hashes -r .github/ci-tools/requirements.lock
+
+      - name: Run make ci
+        env:
+          SKIP_GLOBAL_HOOKS_CHECK: "true"
+          QUALITY_GATE_STRICT_SKIPS: "true"
+        run: make ci
+
   ci-success:
     name: CI Success
     runs-on: ubuntu-latest
-    needs: [quality-gate, test]
+    needs: [quality-gate, test, make-ci-clean]
     # Light job (status aggregation, artifact upload, one persisted commit with
     # retries), but the checkout is fetch-depth: 0 and persist-ci-status.sh
     # retries its push, so the cap is 10 to match the quality-gate job.
