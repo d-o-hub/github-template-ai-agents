@@ -16,13 +16,15 @@ fmt: ## Run full quality gate
 lint: ## Run LOC gate
 	@./scripts/loc_gate.sh
 
+# The BATS suite asserts default gate behaviour. Clear the CI-only overrides
+# that `make ci` exports, so the suite tests the defaults, not the overrides.
 test: ## Run BATS tests
 	@if ! command -v bats >/dev/null 2>&1; then \
 		echo "test: SKIPPED (bats is not installed - install it to run tests/*.bats)"; \
 	elif [ -z "$$(ls tests/*.bats 2>/dev/null)" ]; then \
 		echo "test: SKIPPED (no tests/*.bats files in this repository)"; \
 	else \
-		bats tests/*.bats; \
+		SKIP_GLOBAL_HOOKS_CHECK= QUALITY_GATE_STRICT_SKIPS= bats tests/*.bats; \
 	fi
 
 test-py: ## Run Python tests
