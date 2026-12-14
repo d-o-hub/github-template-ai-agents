@@ -9,7 +9,7 @@
 - **Active plan:** none; `active_plan` is `null` in [`_status.json`](_status.json).
 - **Last completed round:** Round 13 (2026-11-30), maintainer audit remediation.
   Goal, decomposition, gates, and final state are in the archive.
-- **Template version:** 0.2.17 (2026-12-08); template releases are recorded in
+- **Template version:** 0.4.0 (2026-12-14); template releases are recorded in
   [`.template/CHANGELOG-TEMPLATE.md`](../.template/CHANGELOG-TEMPLATE.md).
 - **Queue at Round 13 close:** 0 open issues, 0 open pull requests.
 
