@@ -62,9 +62,11 @@ on:
       - ".markdownlint-cli2.jsonc"
       - ".shellcheckrc"
   schedule:
-    # Mondays 06:17 UTC, offset off the hour so it does not stack onto the other
-    # scheduled workflows that fire at :00.
-    - cron: "17 6 * * 1"
+    # Mondays 06:41 UTC. The earlier 06:17 entry was added to this workflow a
+    # day after GitHub first registered it and never produced a scheduled run.
+    # A changed expression re-registers the schedule; the offset still keeps it
+    # away from the crowded top of the hour.
+    - cron: "41 6 * * 1"
   workflow_dispatch:
 
 permissions:
