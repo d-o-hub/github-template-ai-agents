@@ -154,6 +154,8 @@ The same rule applies one layer up. `make test` prints
 `test: SKIPPED (bats is not installed ...)` rather than a silent successful
 recipe, and the CI `Run BATS tests` step fails when `tests/*.bats` exist but the
 runner is missing — only a repository with no BATS files reports a skip there.
+`make test-py` fails when pytest is missing, and `make ci` runs both
+`test-py` and `test`, so a green `ci` cannot mean the Python suite never ran.
 `scripts/self-fix-loop.sh` warns when it detects a failure category whose fixer
 is not installed, instead of reporting only that no fix was available.
 

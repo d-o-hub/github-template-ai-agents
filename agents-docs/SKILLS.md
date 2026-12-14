@@ -209,7 +209,7 @@ each skill's frontmatter (<https://code.claude.com/docs/en/plugins-reference>).
 
 ## Rules
 
-- `SKILL.md` <= 250 lines - detailed content in `references/`
+- `SKILL.md` <= 250 lines (hard gate limit; the gate warns at 220) - detailed content in `references/`
 - Bundle executable scripts when they add reusable verification; scripts are optional
 - Cite sources as `filepath:line` so the parent agent can find context
 - Do not duplicate content already in `AGENTS.md`

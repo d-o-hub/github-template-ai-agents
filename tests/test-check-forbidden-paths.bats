@@ -296,3 +296,25 @@ teardown() {
     [[ "$output" == *"package.json"* ]]
     [[ "$output" == *"forbidden path"* ]]
 }
+
+@test "the root Makefile is a reviewed build entry point" {
+    printf 'ci:\n\ttrue\n' > "$SANDBOX/Makefile"
+    git -C "$SANDBOX" add Makefile
+
+    run bash "$SCRIPT"
+
+    [ "$status" -eq 0 ]
+    [[ "$output" == *"✓ 1 changed file(s) clean"* ]]
+}
+
+@test "a Makefile outside the root stays forbidden" {
+    mkdir -p "$SANDBOX/subdir"
+    printf 'all:\n\ttrue\n' > "$SANDBOX/subdir/Makefile"
+    git -C "$SANDBOX" add subdir/Makefile
+
+    run bash "$SCRIPT"
+
+    [ "$status" -eq 1 ]
+    [[ "$output" == *"subdir/Makefile"* ]]
+    [[ "$output" == *"forbidden path"* ]]
+}

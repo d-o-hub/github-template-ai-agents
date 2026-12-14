@@ -6,10 +6,17 @@
 REPO_ROOT="${REPO_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 SKILLS_SRC="$REPO_ROOT/.agents/skills"
 MAX_SKILL_LINES=${MAX_SKILL_LINES:-250}
+# Warn before the hard limit so an extraction is planned, not forced. 220
+# leaves 30 lines of headroom at the default 250-line limit.
+SKILL_WARN_LINES=${SKILL_WARN_LINES:-220}
 
 # Security: Validate numeric configuration to prevent shell arithmetic injection
 if [[ ! "$MAX_SKILL_LINES" =~ ^[0-9]+$ ]]; then
     echo "Error: MAX_SKILL_LINES must be numeric" >&2
+    exit 1
+fi
+if [[ ! "$SKILL_WARN_LINES" =~ ^[0-9]+$ ]]; then
+    echo "Error: SKILL_WARN_LINES must be numeric" >&2
     exit 1
 fi
 
@@ -33,6 +40,9 @@ declare -gA SKILL_FRONTMATTER_ISSUES=()
 REPO_VERSION=""
 # Shared variable to return line count without extra subshell
 SKILL_LINE_COUNT=0
+# Shared variable to return the references/ line count for the per-skill report.
+# Exported because validate-skills.sh reads it after sourcing this library.
+export SKILL_REFERENCE_LINE_COUNT=0
 # Resolve dependencies beside this library even when REPO_ROOT is a fixture.
 SKILL_VALIDATION_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -164,8 +174,22 @@ validate_skill_file() {
         fi
     fi
 
-    if [[ "$line_count" -gt "$MAX_SKILL_LINES" ]]; then
-        printf "  %b⚠%b %s: SKILL.md exceeds %d lines (%d lines)\n" "${YELLOW}" "${NC}" "$skill_name" "$MAX_SKILL_LINES" "$line_count" >&2
+    # Count references/ so the report shows the whole skill, not only SKILL.md.
+    local reference_lines=0 reference_file
+    if [[ -d "$skill_dir/references" ]]; then
+        while IFS= read -r -d '' reference_file; do
+            reference_lines=$((reference_lines + $(wc -l < "$reference_file")))
+        done < <(find "$skill_dir/references" -type f -print0 2>/dev/null)
+    fi
+    SKILL_REFERENCE_LINE_COUNT=$reference_lines
+
+    if (( 10#$line_count > 10#$MAX_SKILL_LINES )); then
+        printf "  %b✗%b %s: SKILL.md exceeds %d lines (%d lines; references add %d)\n" \
+            "${RED}" "${NC}" "$skill_name" "$MAX_SKILL_LINES" "$line_count" "$reference_lines" >&2
+        errors=1
+    elif (( 10#$line_count >= 10#$SKILL_WARN_LINES )); then
+        printf "  %b⚠%b %s: SKILL.md has %d lines (warn at %d, max %d; references add %d)\n" \
+            "${YELLOW}" "${NC}" "$skill_name" "$line_count" "$SKILL_WARN_LINES" "$MAX_SKILL_LINES" "$reference_lines" >&2
     fi
 
     # Export line count for callers to avoid redundant reads
