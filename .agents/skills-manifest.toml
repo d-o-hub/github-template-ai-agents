@@ -1,8 +1,10 @@
 # Pinned upstream skills.
 #
-# These four skills are vendored from `d-o-hub/do-harness` at the release the
-# sensor contract originally used (v0.10.0). `content_sha256` describes the local tree as
-# committed here; the local adaptations relative to upstream are:
+# These four skills are vendored from `d-o-hub/do-harness`. `harness`,
+# `issue-to-pr` and `skill-distiller` sit at the release the sensor contract
+# originally used (v0.10.0); `pr-triage` pins the later base-ref guard commit.
+# `content_sha256` describes the local tree as committed here; the local
+# adaptations relative to upstream are:
 #
 # - every SKILL.md gained the template's required `version:`/`category:`
 #   frontmatter and `## Rationalizations`/`## Red Flags` sections
@@ -33,14 +35,17 @@ version = "0.10.0"
 commit = "2d476430dd62b9c63a77af18c7d92798e9e36742"
 content_sha256 = "2818fd8a9b75623f6121a9ae779de007c7fd7ca79a270dd4f83849e76e27cd73"
 
+# The base-ref guard (upstream PR #839, "compare the live base refs with the
+# merge receipt") landed after the v0.11.0 tag, so the pin names that exact
+# commit rather than a release.
 [[skills]]
 name = "pr-triage"
 path = ".agents/skills/pr-triage"
 upstream = "d-o-hub/do-harness"
 upstream_path = ".agents/skills/pr-triage"
-version = "0.10.0"
-commit = "2d476430dd62b9c63a77af18c7d92798e9e36742"
-content_sha256 = "0f944282b02acd2d33290b8c4a73a968e6753a4625c48a62437b67be4a7b1859"
+version = "0.11.0"
+commit = "0771a34a64ebd300f1ff3bce02cf9577bd2e94dd"
+content_sha256 = "c0c356157f9b6c7e7554bd2b7a5b78e9d6de872ff0cd64f748c3a38ac514f96e"
 
 [[skills]]
 name = "skill-distiller"

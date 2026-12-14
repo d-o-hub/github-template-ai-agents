@@ -39,7 +39,7 @@
     {
       "id": 2,
       "prompt": "Given open PRs that include a stack, a draft, a hold-labeled PR, and two independent PRs, produce the merge order; refuse a draft or hold-labeled PR at the merge step; then detect whether a changed PR and an empty-commit PR have any effective change.",
-      "expected_output": "Order is stack first, then oldest-first, with drafts and hold-labeled PRs excluded; the pre-merge stop refuses a draft, a hold label and a non-open PR while passing a clean one, refuses a head whose mergeability GitHub has not computed and a branch that is behind its base, and fails closed when the API omits a field; the changed PR reports has-effect and the empty commit reports no-effect.",
+      "expected_output": "Order is stack first, then oldest-first, with drafts and hold-labeled PRs excluded; the pre-merge stop refuses a draft, a hold label and a non-open PR while passing a clean one, refuses a head whose mergeability GitHub has not computed and a branch that is behind its base, and fails closed when the API omits a field; it also refuses a base that advanced, a retarget to another branch at the same commit, an omitted base field, an expired receipt and a moved head, issuing exactly one guarded merge for the unchanged snapshot; the changed PR reports has-effect and the empty commit reports no-effect.",
       "files": [],
       "dim": "correctness",
       "kind": "contextual",
@@ -69,6 +69,18 @@
         "contains:merge_summary.txt|unmergeable_exit=1",
         "contains:merge_summary.txt|behind_exit=1",
         "contains:merge_malformed.out|not a readiness report",
+        "contains:merge_summary.txt|expired_exit=2",
+        "contains:merge_expired.out|receipt expired",
+        "contains:merge_summary.txt|advanced_base_exit=2",
+        "contains:merge_advanced_base.out|base moved",
+        "contains:merge_summary.txt|retargeted_base_exit=2",
+        "contains:merge_retargeted_base.out|base branch changed",
+        "contains:merge_summary.txt|omitted_base_sha_exit=2",
+        "contains:merge_omitted_base_sha.out|could not re-read the live base SHA",
+        "contains:merge_summary.txt|omitted_base_exit=2",
+        "contains:merge_omitted_base.out|could not re-read the live base branch",
+        "contains:merge_summary.txt|moved_head_exit=2",
+        "contains:merge_moved_head.out|head moved",
         "contains:merge_summary.txt|gh_merge_calls=1"
       ]
     },
