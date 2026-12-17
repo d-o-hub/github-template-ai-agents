@@ -171,6 +171,11 @@ re-applying the adaptations above, refreshing the pins from
 `do-harness skills drift --format json`, and updating the recorded commit.
 This is deliberately not automated — the adaptations are local.
 
+A downstream repository that pins one of these skills rather than vendoring all
+four follows [Pinned Updates for Shared Skills](PINNED_SKILL_UPDATES.md): the
+same manifest entry, a three-tree dry-run comparison, and a reviewed update that
+never overwrites local guidance.
+
 ## Keeping the Harness Current
 
 `.github/workflows/track-do-harness-release.yml` runs weekly (and on demand): it
