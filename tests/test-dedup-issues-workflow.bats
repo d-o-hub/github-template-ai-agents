@@ -73,7 +73,7 @@ setup() {
 
 # ─── Behavioural scenarios for the auto-close decision ────────────────────────
 # Each scenario runs the workflow's github-script body against
-# tests/fixtures/dedup-issues/mock-autoclose.js, so the acceptance rules
+# tests/fixtures/dedup-issues/mock-autoclose.mjs, so the acceptance rules
 # (pagination, disputes, label cycles, missing evidence) are exercised instead
 # of merely grepped out of the YAML.
 
@@ -101,7 +101,7 @@ teardown() {
 }
 
 run_scenario() {
-    node "$FIXTURES/mock-autoclose.js" "$SCRIPT_JS" "$FIXTURES/$1"
+    node "$FIXTURES/mock-autoclose.mjs" "$SCRIPT_JS" "$FIXTURES/$1"
 }
 
 @test "dedup auto-close keeps the issue open for a dispute on page two" {
