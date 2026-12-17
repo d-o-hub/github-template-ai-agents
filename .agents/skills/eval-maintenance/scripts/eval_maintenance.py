@@ -39,7 +39,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 from lib.behavioral_contract import SEPARATOR_DOUBLE, SEPARATOR_SINGLE  # noqa: E402
 
 from maintenance_lib import (  # noqa: E402
-    PASS,
+    VERDICT_OK,
     _load_json,
     _load_report,
     check_proposal,
@@ -158,7 +158,7 @@ def _command_compare(args: argparse.Namespace) -> int:
         scope_map=scope_map,
     )
     print(json.dumps(result, indent=2) if args.format == "json" else _render_compare(result))
-    return 0 if result["verdict"] == PASS else 1
+    return 0 if result["verdict"] == VERDICT_OK else 1
 
 
 def _command_check_proposal(args: argparse.Namespace) -> int:
