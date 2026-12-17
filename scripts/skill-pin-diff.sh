@@ -46,6 +46,9 @@ readonly EXIT_REVIEW=1
 readonly EXIT_USAGE=2
 
 readonly USAGE='usage: skill-pin-diff.sh --old-upstream DIR --local DIR --new-upstream DIR [--skill NAME] [--format text|json]'
+readonly ABSENT='-'
+readonly ACTION_STATUSES=' add upstream-change upstream-delete delete-vs-local-edit conflict unknown-to-upstream '
+readonly STATUS_ORDER='add upstream-change already-updated local-edit local-only unknown-to-upstream upstream-delete delete-vs-local-edit conflict unchanged'
 
 old_upstream=""
 local_tree=""
@@ -58,30 +61,36 @@ die_usage() {
     exit "$EXIT_USAGE"
 }
 
-while [ "$#" -gt 0 ]; do
+require_value() {
+    if (( $# < 2 )); then
+        die_usage "missing value for $1"
+    fi
+}
+
+while (( $# > 0 )); do
     case "$1" in
         --old-upstream)
-            [ "$#" -ge 2 ] || die_usage "missing value for --old-upstream"
+            require_value "$@"
             old_upstream="$2"
             shift 2
             ;;
         --local)
-            [ "$#" -ge 2 ] || die_usage "missing value for --local"
+            require_value "$@"
             local_tree="$2"
             shift 2
             ;;
         --new-upstream)
-            [ "$#" -ge 2 ] || die_usage "missing value for --new-upstream"
+            require_value "$@"
             new_upstream="$2"
             shift 2
             ;;
         --skill)
-            [ "$#" -ge 2 ] || die_usage "missing value for --skill"
+            require_value "$@"
             skill_name="$2"
             shift 2
             ;;
         --format)
-            [ "$#" -ge 2 ] || die_usage "missing value for --format"
+            require_value "$@"
             format="$2"
             shift 2
             ;;
@@ -95,9 +104,9 @@ while [ "$#" -gt 0 ]; do
     esac
 done
 
-[ -n "$old_upstream" ] || die_usage "--old-upstream is required"
-[ -n "$local_tree" ] || die_usage "--local is required"
-[ -n "$new_upstream" ] || die_usage "--new-upstream is required"
+[[ -n "$old_upstream" ]] || die_usage "--old-upstream is required"
+[[ -n "$local_tree" ]] || die_usage "--local is required"
+[[ -n "$new_upstream" ]] || die_usage "--new-upstream is required"
 
 case "$format" in
     text|json) ;;
@@ -105,14 +114,14 @@ case "$format" in
 esac
 
 for dir in "$old_upstream" "$local_tree" "$new_upstream"; do
-    [ -d "$dir" ] || die_usage "not a directory: $dir"
+    [[ -d "$dir" ]] || die_usage "not a directory: $dir"
 done
 
-# sha256 of a file, or "-" when the file does not exist in that tree.
+# sha256 of a file, or the absent marker when the file does not exist in a tree.
 hash_of() {
     local file="$1"
-    if [ ! -f "$file" ]; then
-        printf '%s' '-'
+    if [[ ! -f "$file" ]]; then
+        printf '%s' "$ABSENT"
         return 0
     fi
     if command -v sha256sum >/dev/null 2>&1; then
@@ -142,18 +151,17 @@ list_paths() {
 
 classify() {
     local old_hash="$1" local_hash="$2" new_hash="$3"
-    local absent='-'
 
-    if [ "$old_hash" = "$absent" ]; then
-        if [ "$local_hash" = "$absent" ]; then
-            if [ "$new_hash" = "$absent" ]; then
+    if [[ "$old_hash" == "$ABSENT" ]]; then
+        if [[ "$local_hash" == "$ABSENT" ]]; then
+            if [[ "$new_hash" == "$ABSENT" ]]; then
                 printf 'unchanged'
             else
                 printf 'add'
             fi
-        elif [ "$new_hash" = "$absent" ]; then
+        elif [[ "$new_hash" == "$ABSENT" ]]; then
             printf 'local-only'
-        elif [ "$local_hash" = "$new_hash" ]; then
+        elif [[ "$local_hash" == "$new_hash" ]]; then
             printf 'already-updated'
         else
             printf 'conflict'
@@ -161,8 +169,8 @@ classify() {
         return 0
     fi
 
-    if [ "$new_hash" = "$absent" ]; then
-        if [ "$local_hash" = "$absent" ] || [ "$local_hash" = "$old_hash" ]; then
+    if [[ "$new_hash" == "$ABSENT" ]]; then
+        if [[ "$local_hash" == "$ABSENT" || "$local_hash" == "$old_hash" ]]; then
             printf 'upstream-delete'
         else
             printf 'delete-vs-local-edit'
@@ -170,13 +178,13 @@ classify() {
         return 0
     fi
 
-    if [ "$local_hash" = "$absent" ]; then
+    if [[ "$local_hash" == "$ABSENT" ]]; then
         printf 'unknown-to-upstream'
         return 0
     fi
 
-    if [ "$new_hash" = "$old_hash" ]; then
-        if [ "$local_hash" = "$old_hash" ]; then
+    if [[ "$new_hash" == "$old_hash" ]]; then
+        if [[ "$local_hash" == "$old_hash" ]]; then
             printf 'unchanged'
         else
             printf 'local-edit'
@@ -184,9 +192,9 @@ classify() {
         return 0
     fi
 
-    if [ "$local_hash" = "$new_hash" ]; then
+    if [[ "$local_hash" == "$new_hash" ]]; then
         printf 'already-updated'
-    elif [ "$local_hash" = "$old_hash" ]; then
+    elif [[ "$local_hash" == "$old_hash" ]]; then
         printf 'upstream-change'
     else
         printf 'conflict'
@@ -208,16 +216,14 @@ trap cleanup EXIT
 
 review_required=0
 while IFS= read -r path; do
-    [ -n "$path" ] || continue
+    [[ -n "$path" ]] || continue
     status="$(classify \
         "$(hash_of "$old_upstream/$path")" \
         "$(hash_of "$local_tree/$path")" \
         "$(hash_of "$new_upstream/$path")")"
-    case "$status" in
-        add|upstream-change|upstream-delete|delete-vs-local-edit|conflict|unknown-to-upstream)
-            review_required=1
-            ;;
-    esac
+    if [[ "$ACTION_STATUSES" == *" $status "* ]]; then
+        review_required=1
+    fi
     printf '%s\t%s\n' "$status" "$path" >> "$results_file"
 done < "$paths_file"
 
@@ -226,10 +232,14 @@ count_of() {
     awk -F'\t' -v want="$status" '$1 == want { n += 1 } END { print n + 0 }' "$results_file"
 }
 
-if [ "$format" = 'json' ]; then
+if [[ "$format" == 'json' ]]; then
     printf '{\n'
     printf '  "skill": "%s",\n' "$skill_name"
-    printf '  "review_required": %s,\n' "$([ "$review_required" -eq 1 ] && printf 'true' || printf 'false')"
+    if (( review_required == 1 )); then
+        printf '  "review_required": true,\n'
+    else
+        printf '  "review_required": false,\n'
+    fi
     printf '  "files": [\n'
     awk -F'\t' 'BEGIN { first = 1 } {
         if (!first) printf ",\n"
@@ -246,17 +256,18 @@ else
     printf 'STATUS\tPATH\n'
     cat "$results_file"
     printf '\n'
-    for status in add upstream-change already-updated local-edit local-only \
-        unknown-to-upstream upstream-delete delete-vs-local-edit conflict unchanged; do
+    for status in $STATUS_ORDER; do
         printf '%s=%s ' "$status" "$(count_of "$status")"
     done
     printf '\n'
-    if [ "$review_required" -eq 1 ]; then
+    if (( review_required == 1 )); then
         printf 'review required: upstream changes are proposed, not applied.\n'
     else
         printf 'nothing to review: no upstream change would be applied.\n'
     fi
 fi
 
-[ "$review_required" -eq 1 ] && exit "$EXIT_REVIEW"
+if (( review_required == 1 )); then
+    exit "$EXIT_REVIEW"
+fi
 exit "$EXIT_OK"
