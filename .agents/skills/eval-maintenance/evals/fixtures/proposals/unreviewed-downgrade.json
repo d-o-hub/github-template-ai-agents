@@ -1,0 +1,21 @@
+{
+  "schema_version": "eval-maintenance/v1",
+  "skill_name": "eval-maintenance",
+  "change_kind": "stale-expectation",
+  "cases": [
+    {
+      "case_id": 2,
+      "expected_behavior": "The skill names the paginated comparison before any run.",
+      "independent_source": "issue #1236 acceptance tests, written before execution",
+      "assertions": [
+        "contains:.agents/skills/eval-maintenance/SKILL.md|paginated"
+      ],
+      "rationale": "the old expectation described a single-page report",
+      "evidence": "reports/stale-expectation/proposed.json case 2",
+      "downgrade": true,
+      "reviewed": false,
+      "baseline_verdict": "pass",
+      "candidate_verdict": "fail"
+    }
+  ]
+}

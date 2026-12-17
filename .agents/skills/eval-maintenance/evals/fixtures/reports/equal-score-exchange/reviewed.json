@@ -1,0 +1,49 @@
+{
+  "schema_version": "behavioral-eval/v1",
+  "skill": {
+    "name": "eval-maintenance",
+    "digest": "sha256:1111"
+  },
+  "fixtures": {
+    "digest": "sha256:aaaa"
+  },
+  "provider": {
+    "name": "mock",
+    "model": "mock-adapter",
+    "observed": true
+  },
+  "configurations": {
+    "with_skill": {
+      "cases_total": 2,
+      "cases_graded": 2,
+      "cases_passed": 1,
+      "cases_failed": 1,
+      "cases_blocked": 0,
+      "cases_not_run": 0,
+      "case_pass_rate": 0.5,
+      "assertion_pass_rate": 0.75
+    },
+    "without_skill": {
+      "cases_total": 2,
+      "cases_graded": 2,
+      "cases_passed": 0,
+      "cases_failed": 2,
+      "cases_blocked": 0,
+      "cases_not_run": 0,
+      "case_pass_rate": 0.0,
+      "assertion_pass_rate": 0.0
+    }
+  },
+  "cases": [
+    {
+      "case_id": 1,
+      "bucket": "explicit",
+      "verdict": "pass"
+    },
+    {
+      "case_id": 2,
+      "bucket": "implicit",
+      "verdict": "fail"
+    }
+  ]
+}

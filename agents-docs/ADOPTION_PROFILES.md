@@ -140,6 +140,7 @@ directories. Adding a skill without a pack row is drift.
 | **Delivery & CI** | `cicd-pipeline`, `progressive-delivery`, `dist-channel-selection`, `dora-report` |
 | **Runtime hardening** | `lifecycle-management` |
 | **Writing & voice** | `avoid-ai-writing`, `voice-profiles` |
+| **Eval maintenance** | `eval-maintenance` (opt-in; needs stored behavioral reports) |
 
 ### Default-unlinked skills are a separate mechanism
 
