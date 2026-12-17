@@ -1,0 +1,19 @@
+{
+  "schema_version": "eval-maintenance/v1",
+  "skill_name": "eval-maintenance",
+  "change_kind": "stale-expectation",
+  "cases": [
+    {
+      "case_id": 2,
+      "expected_behavior": "The skill reports a per-case verdict.",
+      "independent_source": "issue #1236 acceptance tests",
+      "assertions": [
+        "   "
+      ],
+      "rationale": "sharpen the case",
+      "evidence": "reports/stale-expectation/proposed.json case 2",
+      "baseline_verdict": "pass",
+      "candidate_verdict": "pass"
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "schema_version": "eval-maintenance/v1",
+  "skill_name": "eval-maintenance",
+  "change_kind": "stale-expectation",
+  "cases": [
+    {
+      "case_id": 3,
+      "expected_behavior": "The negative case stays out of scope.",
+      "independent_source": "issue #1236 negative-case rule",
+      "assertions": [
+        "contains:.agents/skills/eval-maintenance/SKILL.md|Not for"
+      ],
+      "rationale": "the expectation looked stale",
+      "evidence": "reports/pre-existing-bug/proposed.json case 3",
+      "downgrade": true,
+      "reviewed": true,
+      "reviewed_by": "template-maintainer",
+      "baseline_verdict": "fail",
+      "candidate_verdict": "fail"
+    }
+  ]
+}

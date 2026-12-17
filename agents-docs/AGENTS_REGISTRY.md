@@ -1,7 +1,7 @@
 # Agents Registry
 
 > Auto-generated registry of all sub-agents in this repository.
-> Last updated: 2026-12-06 14:37 UTC
+> Last updated: 2026-12-17 09:09 UTC
 
 This file provides a centralized discovery mechanism for all available sub-agents.
 Agents are organized by CLI tool and purpose.
@@ -50,10 +50,13 @@ See [Creating or Updating Skills](../CONTRIBUTING.md#creating-or-updating-skills
 | `do-web-doc-resolver` | `.agents/skills/do-web-doc-resolver` | Python resolver for URLs and queries into compact, |
 | `durable-objects` | `.agents/skills/durable-objects` | Create and review Cloudflare Durable Objects. Use when |
 | `eu-ai-act-compliance` | `.agents/skills/eu-ai-act-compliance` | EU AI Act compliance logging and requirements. Use this |
+| `eval-maintenance` | `.agents/skills/eval-maintenance` | Use this skill when an existing skill's behavior changes |
 | `git-github-workflow` | `.agents/skills/git-github-workflow` | Orchestrates the full git-to-merge lifecycle: validate → |
 | `goap-agent` | `.agents/skills/goap-agent` | Orchestrates complex multi-step tasks with intelligent |
+| `harness` | `.agents/skills/harness` | Map the harness-engineering feedforward guides and feedback |
 | `implementer` | `.agents/skills/implementer` | Execution agent skill focused on implementing changes based |
 | `intent-classifier` | `.agents/skills/intent-classifier` | Classify user intents and route to appropriate skills, |
+| `issue-to-pr` | `.agents/skills/issue-to-pr` | Drive open GitHub issues and pending plan tasks to pull |
 | `iterative-refinement` | `.agents/skills/iterative-refinement` | Execute iterative refinement workflows with validation |
 | `learn` | `.agents/skills/learn` | Extract non-obvious session learnings, patterns, and |
 | `lifecycle-management` | `.agents/skills/lifecycle-management` | Manage application lifecycle, error handling, and resource |
@@ -63,6 +66,7 @@ See [Creating or Updating Skills](../CONTRIBUTING.md#creating-or-updating-skills
 | `nested-build-isolation` | `.agents/skills/nested-build-isolation` | Diagnose and safely isolate nested build, test, and |
 | `privacy-first` | `.agents/skills/privacy-first` | Prevent email addresses and personal data from entering the |
 | `progressive-delivery` | `.agents/skills/progressive-delivery` | Remediate a live production failure through a gated loop: |
+| `pr-triage` | `.agents/skills/pr-triage` | Triage GitHub pull requests with gh and git. Use after |
 | `pwa-offline-sync` | `.agents/skills/pwa-offline-sync` | Design Cache Storage + IndexedDB strategy and sync queue. |
 | `reader-ui-ux` | `.agents/skills/reader-ui-ux` | Build localized, accessible reader/admin UI with responsive |
 | `readme-best-practices` | `.agents/skills/readme-best-practices` | Create, audit, and improve GitHub README.md files following |
@@ -71,8 +75,10 @@ See [Creating or Updating Skills](../CONTRIBUTING.md#creating-or-updating-skills
 | `security-code-auditor` | `.agents/skills/security-code-auditor` | Perform security audits on code to identify |
 | `shell-script-quality` | `.agents/skills/shell-script-quality` | Lint and test shell scripts using ShellCheck and BATS. Use |
 | `skill-creator` | `.agents/skills/skill-creator` | Create new skills and modify or improve existing skills, |
+| `skill-distiller` | `.agents/skills/skill-distiller` | Compress successful interaction traces, compiler |
 | `skill-evaluator` | `.agents/skills/skill-evaluator` | Reusable skill for evaluating other skills with static |
 | `static-analysis` | `.agents/skills/static-analysis` | Triage and fix static analysis findings across any |
+| `template-changelog` | `.agents/skills/template-changelog` | Maintain this template's own release history in |
 | `testing-strategy` | `.agents/skills/testing-strategy` | Design and implement comprehensive testing strategies for |
 | `test-runner` | `.agents/skills/test-runner` | Execute tests, analyze results, and diagnose failures |
 | `triz-solver` | `.agents/skills/triz-solver` | Systematic problem-solving using TRIZ (Theory of Inventive |
