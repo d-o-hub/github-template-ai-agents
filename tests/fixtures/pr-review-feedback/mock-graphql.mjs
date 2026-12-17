@@ -180,8 +180,8 @@ globalThis.require = createRequire(import.meta.url);
 const script = readFileSync(scriptPath, 'utf8');
 let failure = null;
 try {
-  // NOSONAR: the executed text is this repository's workflow script under test.
-  await eval(`(async () => {\n${script}\n})()`);
+  // The executed text is a workflow script from this repository, not user input.
+  await eval(`(async () => {\n${script}\n})()`); // NOSONAR
 } catch (error) {
   failure = error.message;
 }
