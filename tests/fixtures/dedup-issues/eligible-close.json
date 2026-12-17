@@ -1,0 +1,20 @@
+{
+  "now": "2026-01-10T00:00:00Z",
+  "getOverrides": {"7": {"state": "closed"}},
+  "issues": [
+    {"number": 5, "state": "open", "labels": [{"name": "duplicate"}], "updated_at": "2025-12-20T00:00:00Z"},
+    {"number": 6, "state": "open", "labels": [{"name": "duplicate"}], "updated_at": "2025-12-20T00:00:00Z", "pull_request": {"url": "https://api.github.com/repos/octo/demo/pulls/6"}},
+    {"number": 7, "state": "open", "labels": [{"name": "duplicate"}], "updated_at": "2025-12-20T00:00:00Z"}
+  ],
+  "reactions": {"5": [{"content": "+1"}], "6": [], "7": []},
+  "comments": {
+    "5": [{"id": 11, "user": {"type": "Bot"}, "body": "This issue may be auto-closed after 3 days.", "created_at": "2026-01-01T00:00:00Z"}],
+    "6": [{"id": 21, "user": {"type": "Bot"}, "body": "This issue may be auto-closed after 3 days.", "created_at": "2026-01-01T00:00:00Z"}],
+    "7": [{"id": 31, "user": {"type": "Bot"}, "body": "This issue may be auto-closed after 3 days.", "created_at": "2026-01-01T00:00:00Z"}]
+  },
+  "events": {
+    "5": [{"event": "labeled", "label": {"name": "duplicate"}, "created_at": "2025-12-25T00:00:00Z"}],
+    "6": [{"event": "labeled", "label": {"name": "duplicate"}, "created_at": "2025-12-25T00:00:00Z"}],
+    "7": [{"event": "labeled", "label": {"name": "duplicate"}, "created_at": "2025-12-25T00:00:00Z"}]
+  }
+}

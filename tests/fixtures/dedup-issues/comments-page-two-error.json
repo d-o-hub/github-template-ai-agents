@@ -1,0 +1,17 @@
+{
+  "now": "2026-01-10T00:00:00Z",
+  "failOnPage": {"listComments": 2},
+  "issues": [
+    {"number": 5, "state": "open", "labels": [{"name": "duplicate"}], "updated_at": "2025-12-20T00:00:00Z"}
+  ],
+  "reactions": {"5": [{"content": "+1"}]},
+  "comments": {
+    "5": [
+      {"repeat": 100, "item": {"id": 10, "user": {"type": "Bot"}, "body": "Unrelated bot note.", "created_at": "2025-12-30T00:00:00Z"}},
+      {"id": 11, "user": {"type": "Bot"}, "body": "This issue may be auto-closed after 3 days.", "created_at": "2026-01-01T00:00:00Z"}
+    ]
+  },
+  "events": {
+    "5": [{"event": "labeled", "label": {"name": "duplicate"}, "created_at": "2025-12-25T00:00:00Z"}]
+  }
+}
