@@ -39,13 +39,10 @@ jobs:
             //     best-effort try/catch so a comment-rate-limit failure
             //     doesn't fail the workflow — the disable above is the
             //     real signal.
-
             const prNumber = context.payload.pull_request.number;
+            const THREADS_PER_PAGE = 100;
+            const COMMENTS_PER_PAGE = 100;
 
-            // 1. Fetch PR details (labels, draft state, auto-merge status,
-            //    unresolved review threads) — re-checked at script start
-            //    to close the race window between 'if:' evaluation and
-            //    the GraphQL call below.
             const prQuery = `
               query($owner: String!, $repo: String!, $number: Int!) {
                 repository(owner: $owner, name: $repo) {
@@ -59,11 +56,23 @@ jobs:
                     autoMergeRequest {
                       enabledAt
                     }
-                    reviewThreads(first: 100) {
+                  }
+                }
+              }
+            `;
+
+            const threadsQuery = `
+              query($owner: String!, $repo: String!, $number: Int!, $after: String) {
+                repository(owner: $owner, name: $repo) {
+                  pullRequest(number: $number) {
+                    reviewThreads(first: 100, after: $after) {
+                      pageInfo { hasNextPage endCursor }
                       nodes {
                         id
                         isResolved
+                        isOutdated
                         comments(first: 100) {
+                          pageInfo { hasNextPage endCursor }
                           nodes {
                             author {
                               __typename
@@ -74,6 +83,32 @@ jobs:
                       }
                     }
                   }
+                }
+              }
+            `;
+
+            const threadCommentsQuery = `
+              query($threadId: ID!, $after: String) {
+                node(id: $threadId) {
+                  ... on PullRequestReviewThread {
+                    comments(first: 100, after: $after) {
+                      pageInfo { hasNextPage endCursor }
+                      nodes {
+                        author {
+                          __typename
+                          login
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            `;
+
+            const disableMutation = `
+              mutation($prId: ID!) {
+                disablePullRequestAutoMerge(input: {pullRequestId: $prId}) {
+                  pullRequest { autoMergeRequest { enabledAt } }
                 }
               }
             `;
@@ -109,109 +144,25 @@ jobs:
               return;
             }
 
-            // 2. Categorize unresolved review threads by author type
-            //    across ALL comments in the thread (not just the first)
-            //    so a human reply to a bot thread is correctly recognised
-            //    as human feedback. Only auto-resolve threads whose every
-            //    comment is from a Bot / App / Organization author. If
-            //    any thread has a human author in any comment, refuse
-            //    auto-merge and post a PR comment explaining why (so the
-            //    maintainer sees the reason without digging into Actions
-            //    logs).
             const isBotAuthor = (author) => {
               if (!author) return false;
               const t = author.__typename;
               return t === 'Bot' || t === 'App' || t === 'Organization';
             };
 
-            const threads = (pr.reviewThreads && pr.reviewThreads.nodes) || [];
-            const unresolvedThreads = threads.filter(t => !t.isResolved);
-            const humanUnresolvedThreads = [];
-            const botUnresolvedThreads = [];
-
-            for (const thread of unresolvedThreads) {
-              const comments = (thread.comments && thread.comments.nodes) || [];
-              // Empty threads (no comments yet) cannot be categorised —
-              // treat as human so they block auto-merge rather than
-              // silently deadlocking the workflow.
-              if (comments.length === 0) {
-                humanUnresolvedThreads.push(thread);
-                continue;
+            async function disableArmedAutoMerge() {
+              if (!pr.autoMergeRequest) {
+                console.log('No pre-existing auto-merge to disable.');
+                return;
               }
-              const hasHuman = comments.some(c => !isBotAuthor(c.author));
-              if (hasHuman) {
-                humanUnresolvedThreads.push(thread);
-              } else {
-                botUnresolvedThreads.push(thread);
-              }
+              await github.graphql(disableMutation, { prId: pr.id });
+              console.log('Disabled previously-enabled auto-merge.');
             }
 
-            if (humanUnresolvedThreads.length > 0) {
-              // Collect unique human logins across all unresolved human
-              // threads for the PR comment — reuse isBotAuthor for
-              // consistency with the categorisation above.
-              const humanLogins = Array.from(new Set(
-                humanUnresolvedThreads.flatMap(t =>
-                  (t.comments.nodes || [])
-                    .map(c => isBotAuthor(c.author) ? null :
-                      (c.author && c.author.login) || null)
-                    .filter(l => l)
-                )
-              ));
-              console.log(`Refusing to auto-merge: ` +
-                `${humanUnresolvedThreads.length} unresolved HUMAN review thread(s).`);
-              for (const t of humanUnresolvedThreads) {
-                console.log(`  - thread ${t.id}`);
-              }
-              for (const login of humanLogins) {
-                console.log(`  - @${login}`);
-              }
-
-              // If a PREVIOUS run of this workflow already enabled
-              // auto-merge (e.g. label was applied earlier, then a human
-              // review thread appeared since), GitHub would still
-              // happily auto-merge the PR once checks pass — defeating
-              // the entire point of this refusal path. Disable the
-              // existing request before exiting.
-              //
-              // Failure here is intentionally FATAL: if disable fails
-              // (transient API error or permission regression), the
-              // workflow must surface that failure rather than post a
-              // misleading "refusing" comment while GitHub silently
-              // merges the PR.
-              if (pr.autoMergeRequest) {
-                await github.graphql(`
-                  mutation($prId: ID!) {
-                    disablePullRequestAutoMerge(input: {pullRequestId: $prId}) {
-                      pullRequest { autoMergeRequest { enabledAt } }
-                    }
-                  }
-                `, { prId: pr.id });
-                console.log('Disabled previously-enabled auto-merge.');
-              } else {
-                console.log('No pre-existing auto-merge to disable.');
-              }
-
-              // Post a PR comment so the maintainer/reviewer sees WHY
-              // auto-merge was blocked without digging into Actions logs.
-              // Best-effort: a comment-rate-limit failure must NOT cause
-              // this workflow to conclude `failure` — the disable above
-              // (or refusal on a first run) is the actual signal.
-              const body = [
-                '## Refusing auto-merge: ' + humanUnresolvedThreads.length + ' unresolved human review thread(s)',
-                '',
-                'This PR carries the `automerge` label, but the workflow refuses to ' +
-                'auto-merge because at least one unresolved review thread has a ' +
-                'human-authored comment.',
-                '',
-                'Human authors with unresolved comments:',
-                ...humanLogins.map(l => '- @' + l),
-                '',
-                '**Next steps**: resolve these threads manually (or remove the `automerge` label).',
-                '',
-                '_Generated by `auto-merge-non-deps.yml`._'
-              ].join('\n');
-
+            // Best-effort PR comment: a comment-rate-limit failure must NOT
+            // change the workflow conclusion — the disable above (or the
+            // refusal on a first run) is the actual signal.
+            async function postPrComment(body) {
               try {
                 await github.graphql(`
                   mutation($prId: ID!, $body: String!) {
@@ -224,6 +175,139 @@ jobs:
               } catch (e) {
                 console.log(`Failed to post PR comment (best-effort, non-fatal): ${e}`);
               }
+            }
+
+            // Every review thread and every one of its comments is inspected
+            // before any decision: a human reply on the next page of an
+            // otherwise bot-only thread must still block the merge, so a page
+            // that cannot be read is a refusal, never an implicit approval.
+            let retrievalError = null;
+            const threads = [];
+            try {
+              let after = null;
+              do {
+                const page = await github.graphql(threadsQuery, {
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  number: prNumber,
+                  after
+                });
+                const connection = page.repository.pullRequest.reviewThreads;
+                if (!connection || !Array.isArray(connection.nodes)) {
+                  throw new Error('reviewThreads connection missing');
+                }
+                for (const thread of connection.nodes) {
+                  if (thread.isResolved) continue;
+                  const commentConnection = thread.comments || {};
+                  const authors = ((commentConnection.nodes) || []).map(c => c.author);
+                  let commentAfter = commentConnection.pageInfo && commentConnection.pageInfo.hasNextPage
+                    ? commentConnection.pageInfo.endCursor
+                    : null;
+                  while (commentAfter) {
+                    const next = await github.graphql(threadCommentsQuery, {
+                      threadId: thread.id,
+                      after: commentAfter
+                    });
+                    const nextConnection = next.node && next.node.comments;
+                    if (!nextConnection || !Array.isArray(nextConnection.nodes)) {
+                      throw new Error(`comments for thread ${thread.id} unavailable`);
+                    }
+                    authors.push(...nextConnection.nodes.map(c => c.author));
+                    commentAfter = nextConnection.pageInfo && nextConnection.pageInfo.hasNextPage
+                      ? nextConnection.pageInfo.endCursor
+                      : null;
+                  }
+                  threads.push({
+                    id: thread.id,
+                    authors,
+                    outdated: Boolean(thread.isOutdated)
+                  });
+                }
+                after = connection.pageInfo && connection.pageInfo.hasNextPage
+                  ? connection.pageInfo.endCursor
+                  : null;
+              } while (after);
+            } catch (error) {
+              retrievalError = error;
+            }
+
+            if (retrievalError) {
+              console.log(`Review retrieval failed: ${retrievalError.message}`);
+              await disableArmedAutoMerge();
+              await postPrComment([
+                '## Refusing auto-merge: review threads could not be inspected',
+                '',
+                'The workflow could not read every review thread and comment, so it',
+                'cannot prove that no human feedback is pending. Auto-merge is left',
+                'disabled until the inventory can be read in full.',
+                '',
+                `Error: \`${retrievalError.message}\``,
+                '',
+                '_Generated by `auto-merge-non-deps.yml`._'
+              ].join('\n'));
+              throw new Error(`cannot verify review threads: ${retrievalError.message}`);
+            }
+
+            // 2. Categorize unresolved review threads by author type across
+            //    ALL comments in the thread (not just the first) so a human
+            //    reply to a bot thread is correctly recognised as human
+            //    feedback. Only threads whose every comment is from a Bot /
+            //    App / Organization author are auto-resolvable. An unknown
+            //    author type never counts as a bot, and a thread without
+            //    comments cannot be categorised — both block the merge.
+            const humanUnresolvedThreads = [];
+            const botUnresolvedThreads = [];
+            for (const thread of threads) {
+              const hasHuman = thread.authors.length === 0
+                || thread.authors.some(a => !isBotAuthor(a));
+              if (hasHuman) {
+                humanUnresolvedThreads.push(thread);
+              } else {
+                botUnresolvedThreads.push(thread);
+              }
+            }
+
+            if (humanUnresolvedThreads.length > 0) {
+              // Collect unique human logins across all unresolved human
+              // threads for the PR comment — an unknown author has no login,
+              // so it is reported explicitly instead of being dropped.
+              const humanLogins = Array.from(new Set(
+                humanUnresolvedThreads.flatMap(thread => thread.authors
+                  .filter(a => !isBotAuthor(a))
+                  .map(a => (a && a.login) || 'unknown author'))
+              ));
+              console.log(`Refusing to auto-merge: ` +
+                `${humanUnresolvedThreads.length} unresolved HUMAN review thread(s).`);
+              for (const thread of humanUnresolvedThreads) {
+                console.log(`  - thread ${thread.id}${thread.outdated ? ' (outdated)' : ''}`);
+              }
+              for (const login of humanLogins) {
+                console.log(`  - @${login}`);
+              }
+
+              // If a PREVIOUS run of this workflow already enabled
+              // auto-merge (e.g. label was applied earlier, then a human
+              // review thread appeared since), GitHub would still happily
+              // auto-merge the PR once checks pass — defeating the entire
+              // point of this refusal path. Disable the existing request
+              // before exiting. An outdated anchor is not evidence of a fix,
+              // so outdated human threads refuse as well.
+              await disableArmedAutoMerge();
+
+              await postPrComment([
+                '## Refusing auto-merge: ' + humanUnresolvedThreads.length + ' unresolved human review thread(s)',
+                '',
+                'This PR carries the `automerge` label, but the workflow refuses to ' +
+                'auto-merge because at least one unresolved review thread has a ' +
+                'human-authored comment.',
+                '',
+                'Human authors with unresolved comments:',
+                ...humanLogins.map(l => '- @' + l),
+                '',
+                '**Next steps**: resolve these threads manually (or remove the `automerge` label).',
+                '',
+                '_Generated by `auto-merge-non-deps.yml`._'
+              ].join('\n'));
               return;
             }
 

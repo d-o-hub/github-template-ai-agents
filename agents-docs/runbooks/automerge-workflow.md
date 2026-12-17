@@ -29,15 +29,30 @@ non-Dependabot PRs:
 3. The workflow re-checks the label and `isDraft == false` (defense in
    depth against race conditions between `if:` evaluation and the
    GraphQL call).
-4. The workflow scans all unresolved review threads and categorises
-   each by author type. Threads with any human-authored comment are
-   treated as human feedback; threads where every comment is from a
-   bot/app/org author are auto-resolvable.
+4. The workflow reads every page of review threads and every page of
+   comments per thread, then categorises each unresolved thread by
+   author type. Threads with any human-authored comment — an outdated
+   anchor does not prove a fix — are human feedback; threads where every
+   comment is from a bot/app/org author are auto-resolvable. An unknown
+   author type or a thread without comments is treated as human.
 5. If any unresolved human thread exists, the workflow refuses to
-   auto-merge and posts a PR comment listing the human authors.
-6. Otherwise, the workflow resolves the bot/app threads and calls
+   auto-merge, disables an auto-merge request left armed by an earlier
+   run, and posts a PR comment listing the human authors.
+6. If any page of the inventory cannot be read, the workflow treats that
+   as a refusal: it disables an armed auto-merge, posts a comment with the
+   error, and fails the step. A truncated read is never an approval.
+7. Otherwise, the workflow resolves the bot/app threads and calls
    `enablePullRequestAutoMerge` with `mergeMethod: SQUASH`.
-7. GitHub merges the PR automatically once all required checks pass.
+8. GitHub merges the PR automatically once all required checks pass.
+
+## Outdated-thread summary (read-only)
+
+`.github/workflows/auto-resolve-comments.yml` used to resolve outdated
+threads on every push and review comment, which answered human reviewers
+without asking them. It now runs as a read-only summary: it paginates the
+review threads, counts unresolved/outdated threads and lists the outdated
+ones that still carry human or unknown authors in the step summary.
+Resolving a thread stays a human decision.
 
 ## Trust boundary
 

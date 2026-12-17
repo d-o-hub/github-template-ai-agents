@@ -1,0 +1,10 @@
+{
+  "prNumber": 42,
+  "pullRequest": {"id": "PR_1", "labels": []},
+  "threads": [
+    {"id": "T1", "isOutdated": true, "path": "src/app.py", "line": 12, "comments": [{"__typename": "User", "login": "octocat"}]},
+    {"id": "T2", "isOutdated": true, "path": "src/lib.py", "line": 3, "comments": [{"__typename": "Bot", "login": "ci-bot"}]},
+    {"id": "T3", "isResolved": true, "isOutdated": true, "path": "docs/a.md", "line": 1, "comments": [{"__typename": "User", "login": "octocat"}]},
+    {"id": "T4", "comments": [{"__typename": "User", "login": "octocat"}]}
+  ]
+}

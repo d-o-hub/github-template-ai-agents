@@ -1,0 +1,7 @@
+{
+  "prNumber": 42,
+  "pullRequest": {"id": "PR_1", "labels": ["automerge"]},
+  "threads": [
+    {"id": "T_HUMAN", "isOutdated": true, "path": "src/app.py", "line": 12, "comments": [{"__typename": "User", "login": "octocat"}]}
+  ]
+}

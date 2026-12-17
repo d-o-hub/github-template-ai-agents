@@ -1,0 +1,8 @@
+{
+  "prNumber": 42,
+  "pullRequest": {"id": "PR_1", "labels": ["automerge"]},
+  "threads": [
+    {"id": "T1", "comments": [{"__typename": "Bot", "login": "ci-bot"}]},
+    {"id": "T2", "comments": [{"__typename": "Organization", "login": "octo-org"}]}
+  ]
+}
