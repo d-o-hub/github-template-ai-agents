@@ -114,6 +114,7 @@ blocked or incompatible is a gap, not a pass.
 - `references/workflow.md` — the five change kinds, scope mapping, and the review protocol
 - `references/do-harness-optional.md` — optional revision-comparison integration
 - `scripts/eval_maintenance.py` — the comparison and proposal checker
+  (`scripts/maintenance_lib.py` holds the rules; both run offline)
 
 ## See Also
 
