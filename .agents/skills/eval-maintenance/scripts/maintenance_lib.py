@@ -64,75 +64,90 @@ def _case_index(report: dict[str, Any]) -> dict[Any, dict[str, Any]]:
     return index
 
 
-def _classify(  # pylint: disable=too-many-return-statements
+def _graded_status(
+    before_verdict: Any,
+    after_verdict: Any,
+    known_defect: Any,
+) -> tuple[str, str, str | None]:
+    """Classify a case that carries a verdict on both revisions."""
+    if before_verdict == "pass" and after_verdict == "fail":
+        return "regressed", "passed on the reviewed revision, fails on the proposed one", None
+    if before_verdict == "fail" and after_verdict == "pass":
+        return "fixed", "failed on the reviewed revision, passes on the proposed one", None
+    if before_verdict != "fail" or after_verdict != "fail":
+        return f"unchanged-{after_verdict}", "", None
+    reference = (known_defect or {}).get("reference")
+    if reference:
+        return "known-defect", f"fails on both revisions; tracked defect {reference}", reference
+    return (
+        "unattributed-failure",
+        "fails on both revisions without a defect reference",
+        None,
+    )
+
+
+def _classify(
     before: dict[str, Any] | None,
     after: dict[str, Any] | None,
 ) -> dict[str, Any]:
     """Classify one case across the reviewed and the proposed revision."""
-    before_verdict = None if before is None else before.get("verdict")
-    after_verdict = None if after is None else after.get("verdict")
-    entry: dict[str, Any] = {
-        "before": before_verdict,
-        "after": after_verdict,
-        "status": "unchanged",
-        "reason": "",
-        "defect_reference": None,
-    }
     if before is None:
-        entry["status"] = "added"
-        entry["reason"] = "no reviewed evidence for this case yet"
-        return entry
-    if after is None:
-        entry["status"] = "dropped"
-        entry["reason"] = "the proposed report no longer carries this case"
-        return entry
-    if before_verdict in UNGRADED or after_verdict in UNGRADED:
-        entry["status"] = "gap"
-        entry["reason"] = f"not graded ({before_verdict} -> {after_verdict}); no verdict to compare"
-        return entry
-    if before_verdict == "pass" and after_verdict == "fail":
-        entry["status"] = "regressed"
-        entry["reason"] = "passed on the reviewed revision, fails on the proposed one"
-        return entry
-    if before_verdict == "fail" and after_verdict == "pass":
-        entry["status"] = "fixed"
-        entry["reason"] = "failed on the reviewed revision, passes on the proposed one"
-        return entry
-    if before_verdict == "fail" and after_verdict == "fail":
-        reference = (after.get("known_defect") or {}).get("reference")
-        if reference:
-            entry["status"] = "known-defect"
-            entry["defect_reference"] = reference
-            entry["reason"] = f"fails on both revisions; tracked defect {reference}"
-        else:
-            entry["status"] = "unattributed-failure"
-            entry["reason"] = "fails on both revisions without a defect reference"
-        return entry
-    entry["status"] = f"unchanged-{after_verdict}"
-    return entry
+        status, reason, reference = "added", "no reviewed evidence for this case yet", None
+    elif after is None:
+        status, reason, reference = (
+            "dropped",
+            "the proposed report no longer carries this case",
+            None,
+        )
+    elif before.get("verdict") in UNGRADED or after.get("verdict") in UNGRADED:
+        status = "gap"
+        reason = (
+            f"not graded ({before.get('verdict')} -> {after.get('verdict')}); "
+            "no verdict to compare"
+        )
+        reference = None
+    else:
+        status, reason, reference = _graded_status(
+            before.get("verdict"), after.get("verdict"), after.get("known_defect")
+        )
+    return {
+        "before": None if before is None else before.get("verdict"),
+        "after": None if after is None else after.get("verdict"),
+        "status": status,
+        "reason": reason,
+        "defect_reference": reference,
+    }
 
 
-def _rescore(report: dict[str, Any]) -> dict[str, Any]:
-    """Recompute the case pass rate from verdicts and compare it with the report."""
+def _verdict_counts(report: dict[str, Any]) -> dict[str, int]:
+    """Count per-case verdicts, so an aggregate can be recomputed."""
     counts = {"pass": 0, "fail": 0, "blocked": 0, "not_run": 0}
     for case in report.get("cases", []):
         verdict = case.get("verdict") if isinstance(case, dict) else None
         if verdict in counts:
             counts[verdict] += 1
+    return counts
+
+
+def _is_consistent(reported: Any, rate: float | None) -> bool:
+    """Decide whether a reported aggregate matches the per-case verdicts."""
+    if isinstance(reported, (int, float)) and not isinstance(reported, bool):
+        return rate is not None and abs(reported - rate) <= 1e-6
+    return reported is None or rate is None
+
+
+def _rescore(report: dict[str, Any]) -> dict[str, Any]:
+    """Recompute the case pass rate from verdicts and compare it with the report."""
+    counts = _verdict_counts(report)
     denominator = counts["pass"] + counts["fail"]
     rate = None if not denominator else round(counts["pass"] / denominator, 6)
     configuration = (report.get("configurations") or {}).get(PRIMARY_CONFIGURATION) or {}
     reported = configuration.get("case_pass_rate")
-    consistent = True
-    if isinstance(reported, (int, float)) and not isinstance(reported, bool):
-        consistent = rate is not None and abs(reported - rate) <= 1e-6
-    elif reported is not None and rate is not None:
-        consistent = False
     return {
         "counts": counts,
         "case_pass_rate": rate,
         "reported": reported,
-        "consistent": consistent,
+        "consistent": _is_consistent(reported, rate),
     }
 
 
@@ -158,6 +173,19 @@ def _scope(
     return sorted(wanted), gaps
 
 
+def _exchange_cases(
+    cases: list[dict[str, Any]],
+    before_rate: dict[str, Any],
+    after_rate: dict[str, Any],
+) -> list[Any]:
+    """Name cases that swapped success at an unchanged overall score."""
+    before = before_rate["case_pass_rate"] or 0
+    after = after_rate["case_pass_rate"] or 0
+    if abs(before - after) > 1e-6:
+        return []
+    return [case["case_id"] for case in cases if case["status"] == "regressed"]
+
+
 def compare_reports(  # pylint: disable=too-many-arguments,too-many-locals
     # pylint: disable=too-many-positional-arguments
     baseline_report: dict[str, Any],
@@ -178,19 +206,14 @@ def compare_reports(  # pylint: disable=too-many-arguments,too-many-locals
     scope_cases, scope_gaps = _scope(changed_paths or [], scope_map)
     gaps.extend(scope_gaps)
     gaps.extend(_scope_case_gaps(scope_cases, after_cases))
-    floor_regressions, baseline_gaps = _baseline_findings(baseline, candidate_report, skill_name)
+    floor_regressions, baseline_gaps = _baseline_findings(
+        baseline, candidate_report, skill_name
+    )
     gaps.extend(baseline_gaps)
-    verdict = _verdict(regressions, floor_regressions, gaps)
-
-    exchange = [
-        case for case in cases
-        if case["status"] == "regressed"
-        and abs((before_rate["case_pass_rate"] or 0) - (after_rate["case_pass_rate"] or 0)) <= 1e-6
-    ]
     return {
         "schema_version": MAINTENANCE_SCHEMA,
         "skill_name": skill_name,
-        "verdict": verdict,
+        "verdict": _verdict(regressions, floor_regressions, gaps),
         "cases": cases,
         "regressions": regressions,
         "floor_regressions": floor_regressions,
@@ -200,8 +223,9 @@ def compare_reports(  # pylint: disable=too-many-arguments,too-many-locals
             "after": after_rate,
             "score_unchanged": abs(
                 (before_rate["case_pass_rate"] or 0) - (after_rate["case_pass_rate"] or 0)
-            ) <= 1e-6,
-            "exchanged_success": [case["case_id"] for case in exchange],
+            )
+            <= 1e-6,
+            "exchanged_success": _exchange_cases(cases, before_rate, after_rate),
         },
         "scope_cases": scope_cases,
         "requires_new_fixture": any(case["status"] == "added" for case in cases),
