@@ -1,0 +1,7 @@
+{
+  "prNumber": 42,
+  "pullRequest": {"id": "PR_1", "labels": ["automerge"]},
+  "threads": [
+    {"id": "T_UNKNOWN", "comments": [{"__typename": null, "login": null}]}
+  ]
+}
