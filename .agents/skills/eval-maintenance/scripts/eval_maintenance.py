@@ -24,24 +24,27 @@ Exit codes:
 
 from __future__ import annotations
 
+# The path shim below imports the sibling rules module and the template libs.
+# pylint: disable=wrong-import-position,import-error
 import argparse
 import json
 import sys
 from pathlib import Path
+from typing import Any
 
+REPO_ROOT = Path(__file__).resolve().parents[4]
+sys.path.insert(0, str(REPO_ROOT / "scripts"))
 sys.path.insert(0, str(Path(__file__).parent))
 
+from lib.behavioral_contract import SEPARATOR_DOUBLE, SEPARATOR_SINGLE  # noqa: E402
+
 from maintenance_lib import (  # noqa: E402
-    INCONCLUSIVE,
-    MAINTENANCE_SCHEMA,
     PASS,
-    REGRESSION,
     _load_json,
     _load_report,
     check_proposal,
     compare_reports,
 )
-from lib.behavioral_contract import SEPARATOR_DOUBLE, SEPARATOR_SINGLE  # noqa: E402
 
 
 def _render_compare(result: dict[str, Any]) -> str:
@@ -58,7 +61,10 @@ def _render_compare(result: dict[str, Any]) -> str:
     ]
     for case in result["cases"]:
         detail = case["reason"] or "no change"
-        lines.append(f"  {case['case_id']}: {case['status']} ({case['before']} -> {case['after']}) - {detail}")
+        lines.append(
+            f"  {case['case_id']}: {case['status']} "
+            f"({case['before']} -> {case['after']}) - {detail}"
+        )
     aggregate = result["aggregate"]
     lines.extend([
         "",
@@ -111,19 +117,26 @@ def _render_proposal(result: dict[str, Any]) -> str:
 
 def _build_parser() -> argparse.ArgumentParser:
     """Build the CLI parser."""
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     compare = subparsers.add_parser("compare", help="compare two stored behavioral reports")
     compare.add_argument("--skill", default="", help="skill name recorded in the blessed baseline")
     compare.add_argument("--baseline-report", required=True, help="report of the reviewed revision")
-    compare.add_argument("--candidate-report", required=True, help="report of the proposed revision")
+    compare.add_argument(
+        "--candidate-report", required=True, help="report of the proposed revision"
+    )
     compare.add_argument("--blessed-baseline", help="blessed baseline document with the floors")
     compare.add_argument("--changed-paths", default="", help="comma-separated changed paths")
     compare.add_argument("--scope-map", help="JSON file mapping path globs to case ids")
     compare.add_argument("--format", choices=("text", "json"), default="text")
 
-    proposal = subparsers.add_parser("check-proposal", help="validate a proposed case or baseline change")
+    proposal = subparsers.add_parser(
+        "check-proposal", help="validate a proposed case or baseline change"
+    )
     proposal.add_argument("--proposal", required=True, help="proposal JSON file")
     proposal.add_argument("--format", choices=("text", "json"), default="text")
     return parser

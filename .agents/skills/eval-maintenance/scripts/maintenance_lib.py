@@ -7,6 +7,8 @@ keep exactly their existing semantics.
 
 from __future__ import annotations
 
+# The path shim below imports the template libraries by their runtime location.
+# pylint: disable=wrong-import-position,import-error
 import fnmatch
 import json
 import sys
@@ -62,7 +64,10 @@ def _case_index(report: dict[str, Any]) -> dict[Any, dict[str, Any]]:
     return index
 
 
-def _classify(before: dict[str, Any] | None, after: dict[str, Any] | None) -> dict[str, Any]:
+def _classify(  # pylint: disable=too-many-return-statements
+    before: dict[str, Any] | None,
+    after: dict[str, Any] | None,
+) -> dict[str, Any]:
     """Classify one case across the reviewed and the proposed revision."""
     before_verdict = None if before is None else before.get("verdict")
     after_verdict = None if after is None else after.get("verdict")
@@ -115,7 +120,7 @@ def _rescore(report: dict[str, Any]) -> dict[str, Any]:
         if verdict in counts:
             counts[verdict] += 1
     denominator = counts["pass"] + counts["fail"]
-    rate = None if denominator == 0 else round(counts["pass"] / denominator, 6)
+    rate = None if not denominator else round(counts["pass"] / denominator, 6)
     configuration = (report.get("configurations") or {}).get(PRIMARY_CONFIGURATION) or {}
     reported = configuration.get("case_pass_rate")
     consistent = True
@@ -123,10 +128,18 @@ def _rescore(report: dict[str, Any]) -> dict[str, Any]:
         consistent = rate is not None and abs(reported - rate) <= 1e-6
     elif reported is not None and rate is not None:
         consistent = False
-    return {"counts": counts, "case_pass_rate": rate, "reported": reported, "consistent": consistent}
+    return {
+        "counts": counts,
+        "case_pass_rate": rate,
+        "reported": reported,
+        "consistent": consistent,
+    }
 
 
-def _scope(changed_paths: list[str], scope_map: dict[str, Any] | None) -> tuple[list[int] | None, list[str]]:
+def _scope(
+    changed_paths: list[str],
+    scope_map: dict[str, Any] | None,
+) -> tuple[list[int] | None, list[str]]:
     """Map changed paths to case ids; unknown scope demands every case."""
     if not changed_paths:
         return None, []
@@ -145,7 +158,8 @@ def _scope(changed_paths: list[str], scope_map: dict[str, Any] | None) -> tuple[
     return sorted(wanted), gaps
 
 
-def compare_reports(
+def compare_reports(  # pylint: disable=too-many-arguments,too-many-locals
+    # pylint: disable=too-many-positional-arguments
     baseline_report: dict[str, Any],
     candidate_report: dict[str, Any],
     baseline: dict[str, Any] | None = None,
@@ -340,7 +354,7 @@ def _case_errors(case: Any, index: int, seen: set[Any]) -> list[str]:
     if not isinstance(case, dict):
         return [f"{label}: must be an object"]
     case_id = case.get("case_id")
-    if type(case_id) is not int:
+    if isinstance(case_id, bool) or not isinstance(case_id, int):
         return [f"{label}: case_id must be an integer"]
     if case_id in seen:
         return [f"{label}: duplicate case_id {case_id}"]
