@@ -1,0 +1,19 @@
+{
+  "schema_version": "eval-maintenance/v1",
+  "skill_name": "eval-maintenance",
+  "change_kind": "changed-requirement",
+  "cases": [
+    {
+      "case_id": 4,
+      "expected_behavior": "A held-out variant of the same intent is graded by intent, not by wording.",
+      "independent_source": "do-harness #885 terminology, recorded before execution",
+      "assertions": [
+        "exists:.agents/skills/eval-maintenance/SKILL.md"
+      ],
+      "rationale": "the requirement gained a held-out variant",
+      "evidence": "reports/changed-requirement/proposed.json case 4",
+      "baseline_verdict": null,
+      "candidate_verdict": "pass"
+    }
+  ]
+}

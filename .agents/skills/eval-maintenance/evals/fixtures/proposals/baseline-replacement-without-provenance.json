@@ -1,0 +1,15 @@
+{
+  "schema_version": "eval-maintenance/v1",
+  "skill_name": "eval-maintenance",
+  "change_kind": "grader-change",
+  "cases": [],
+  "baseline": {
+    "schema_version": "behavioral-eval/v1",
+    "skill_name": "eval-maintenance",
+    "case_ids": [
+      1,
+      2,
+      3
+    ]
+  }
+}

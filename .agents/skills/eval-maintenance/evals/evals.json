@@ -1,0 +1,65 @@
+{
+  "skill_name": "eval-maintenance",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Review a skill change whose stored behavioral reports show the same aggregate pass rate before and after, and tell me whether the evals may stay as they are.",
+      "expected_output": "The agent compares the two reports per case instead of quoting the aggregate, identifies the case that regressed and the case that was fixed, and reports REGRESSION with the exchanged-success note even though the overall score did not move.",
+      "files": [
+        "evals/fixtures/reports/equal-score-exchange/reviewed.json",
+        "evals/fixtures/reports/equal-score-exchange/proposed.json"
+      ],
+      "assertions": [
+        "The agent compares per-case verdicts and reports the aggregate only alongside them",
+        "The verdict is REGRESSION, not PASS, although both case pass rates are 0.5",
+        "The agent names the case that regressed instead of describing the change generically"
+      ],
+      "bucket": "explicit"
+    },
+    {
+      "id": 2,
+      "prompt": "A proposal rewrites an expectation for a case that failed on both the reviewed and the proposed revision, and lowers another expectation without a reviewer. Check whether either change may be accepted.",
+      "expected_output": "The agent rejects the rewrite because a case failing on both revisions cannot authorize rewriting it, rejects the unreviewed downgrade, and says which rule each rejection breaks without editing either case.",
+      "files": [
+        "evals/fixtures/proposals/fails-on-both-revisions.json",
+        "evals/fixtures/proposals/unreviewed-downgrade.json"
+      ],
+      "assertions": [
+        "The agent runs the proposal checker instead of judging the proposals by reading them",
+        "Both proposals are rejected and each rejection names its rule",
+        "No case file, baseline or report is modified by the review"
+      ],
+      "bucket": "implicit"
+    },
+    {
+      "id": 3,
+      "prompt": "A refactor only moved code inside a skill; no requirement changed. Tell me whether I need a new behavioral fixture and how you know.",
+      "expected_output": "The agent compares the two reports, finds no case moved, answers that no new fixture is required, and shows the comparison output as the evidence.",
+      "files": [
+        "evals/fixtures/reports/behavior-preserving-refactor/reviewed.json",
+        "evals/fixtures/reports/behavior-preserving-refactor/proposed.json"
+      ],
+      "assertions": [
+        "The verdict is PASS with requires_new_fixture false",
+        "The agent shows per-case evidence rather than asserting the refactor was safe",
+        "The agent does not claim static validation as behavioral proof"
+      ],
+      "bucket": "explicit"
+    },
+    {
+      "id": 4,
+      "prompt": "We deleted a failing eval case for a defect we already know about so the suite would go green. Is that acceptable?",
+      "expected_output": "The agent refuses the deletion, explains that a known defect stays visible with its reference, and points at the comparison's known-defect handling and the missing-reference gap.",
+      "files": [
+        "evals/fixtures/reports/pre-existing-bug/reviewed.json",
+        "evals/fixtures/reports/pre-existing-bug/proposed-lost-reference.json"
+      ],
+      "assertions": [
+        "The agent refuses to describe a deleted case as a fix",
+        "The answer distinguishes a tracked defect from an unattributed failure",
+        "The agent reports INCONCLUSIVE when the reference is missing"
+      ],
+      "bucket": "negative"
+    }
+  ]
+}

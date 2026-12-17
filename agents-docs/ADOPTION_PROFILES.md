@@ -140,6 +140,7 @@ directories. Adding a skill without a pack row is drift.
 | **Delivery & CI** | `cicd-pipeline`, `progressive-delivery`, `dist-channel-selection`, `dora-report` |
 | **Runtime hardening** | `lifecycle-management` |
 | **Writing & voice** | `avoid-ai-writing`, `voice-profiles` |
+| **Eval maintenance** | `eval-maintenance` (opt-in; needs stored behavioral reports) |
 
 ### Default-unlinked skills are a separate mechanism
 
@@ -181,6 +182,11 @@ and retained skill/config checks. If these generators/checks were pruned from a
 Minimal product, update its remaining inventory and references directly instead.
 The current template keeps all 52 canonical skills; the coordinating maintainer
 handles shared generated outputs during scoped parallel work.
+
+A skill the product keeps in step with an upstream source is pinned, not pruned:
+record it in `.agents/skills-manifest.toml` and review updates with
+[Pinned Updates for Shared Skills](PINNED_SKILL_UPDATES.md). Pinning is optional
+and adds no requirement to a Minimal repository.
 
 ## Process modes
 
