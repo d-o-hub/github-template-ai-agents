@@ -6,7 +6,7 @@
 # `auto-resolve-comments.yml` must not resolve anything on its own.
 #
 # The behavioural tests extract each workflow's github-script body and run it
-# against tests/fixtures/pr-review-feedback/mock-graphql.js, so the mocked
+# against tests/fixtures/pr-review-feedback/mock-graphql.mjs, so the mocked
 # GraphQL responses (including multi-page and failing pages) drive real
 # decisions rather than grep matches.
 
@@ -41,11 +41,11 @@ PY
 }
 
 run_automerge() {
-    node "$FIXTURES/mock-graphql.js" "$TMP_DIR/auto-merge.js" "$FIXTURES/$1"
+    node "$FIXTURES/mock-graphql.mjs" "$TMP_DIR/auto-merge.js" "$FIXTURES/$1"
 }
 
 run_summary() {
-    node "$FIXTURES/mock-graphql.js" "$TMP_DIR/summary.js" "$FIXTURES/$1"
+    node "$FIXTURES/mock-graphql.mjs" "$TMP_DIR/summary.js" "$FIXTURES/$1"
 }
 
 @test "review feedback: human comment on page two of a bot thread blocks the merge" {
