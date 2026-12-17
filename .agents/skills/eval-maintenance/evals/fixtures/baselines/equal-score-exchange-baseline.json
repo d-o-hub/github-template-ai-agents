@@ -1,0 +1,38 @@
+{
+  "schema_version": "behavioral-eval/v1",
+  "skill_name": "eval-maintenance",
+  "blessed_at": "2026-12-01T00:00:00Z",
+  "blessed_by": "template-maintainer",
+  "note": "floor blessed before the exchange scenario was proposed",
+  "skill_digest": "sha256:1111",
+  "fixture_digest": "sha256:aaaa",
+  "case_ids": [
+    1,
+    2
+  ],
+  "observed": {
+    "with_skill": {
+      "case_pass_rate": 0.5,
+      "assertion_pass_rate": 0.5
+    },
+    "without_skill": {
+      "case_pass_rate": 0.0,
+      "assertion_pass_rate": 0.0
+    }
+  },
+  "floors": {
+    "with_skill": {
+      "case_pass_rate": 0.5,
+      "assertion_pass_rate": 0.5
+    },
+    "without_skill": {
+      "case_pass_rate": 0.0,
+      "assertion_pass_rate": 0.0
+    }
+  },
+  "summary": {
+    "cases_graded": 2,
+    "cases_blocked": 0,
+    "cases_not_run": 0
+  }
+}
