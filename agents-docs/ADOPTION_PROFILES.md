@@ -183,6 +183,11 @@ Minimal product, update its remaining inventory and references directly instead.
 The current template keeps all 52 canonical skills; the coordinating maintainer
 handles shared generated outputs during scoped parallel work.
 
+A skill the product keeps in step with an upstream source is pinned, not pruned:
+record it in `.agents/skills-manifest.toml` and review updates with
+[Pinned Updates for Shared Skills](PINNED_SKILL_UPDATES.md). Pinning is optional
+and adds no requirement to a Minimal repository.
+
 ## Process modes
 
 See `AGENTS.md` → **Process modes** and `BEHAVIORAL_DEFAULTS.md`. Use retrieval →
