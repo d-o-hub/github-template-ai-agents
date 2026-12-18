@@ -76,6 +76,8 @@
 | `generate-skills-reference.sh` | Auto-generate `agents-docs/skills-reference.md` from skill frontmatter | `./scripts/generate-skills-reference.sh` |
 | `generate-skills-readme.py` | Auto-generate `.agents/skills/README.md` | `python3 scripts/generate-skills-readme.py` |
 | `generate-llms-txt.sh` | Generate `llms.txt` and `llms-full.txt` for LLM context (llmstxt.org) | `./scripts/generate-llms-txt.sh` |
+| `refresh_python_locks.sh` | Recompile every uv-compiled hash-locked Python manifest with the pinned CI flags | `./scripts/refresh_python_locks.sh` |
+| `refresh_vendored_skills.sh` | Deterministically three-way merge vendored do-harness skills to a release tag, optionally updating the manifest pins and harness pin digest | `./scripts/refresh_vendored_skills.sh [--tag vX.Y.Z] [--update-pin]` |
 | `update-agents-registry.sh` | Update `agents-docs/AGENTS_REGISTRY.md` | `./scripts/update-agents-registry.sh` |
 | `docs-sync.sh` | List changed markdown files (not an actual sync) | `./scripts/docs-sync.sh` |
 | `analyze-codebase.sh` | Autonomous codebase analysis and self-learning | `./scripts/analyze-codebase.sh` |
@@ -118,6 +120,7 @@
 | `lib/eval_validators.py` | Python eval validation logic |
 | `lib/eval_executors.py` | Python eval execution logic |
 | `lib/folded-skills.tsv` | Folded skill names → successors, consumed by `check-skill-references.sh` |
+| `lib/refresh_vendored_skills.py` | Three-way merge engine and pin/digest updater behind `refresh_vendored_skills.sh` |
 
 ## Environment Variables
 
