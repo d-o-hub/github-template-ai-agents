@@ -1,0 +1,73 @@
+---
+name: Refresh Vendored Skills
+
+# Keeps the managed do-harness skills current with upstream release tags while
+# preserving this template's local adaptations through a deterministic 3-way
+# merge. Conflicts abort without writing so a maintainer resolves them by hand.
+#
+# yamllint disable-line rule:truthy
+on:
+  schedule:
+    # Wednesdays 07:40 UTC, off the hour and clear of Monday/Tuesday crons.
+    - cron: "40 7 * * 3"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  refresh:
+    if: >-
+      github.ref_name == github.event.repository.default_branch &&
+      vars.MAINTAINER_AUTOMATION == 'true'
+    name: Refresh vendored do-harness skills
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+      statuses: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Sync vendored skills from the latest release
+        run: ./scripts/refresh_vendored_skills.sh --update-pin
+
+      - name: Commit, open PR, and merge through certified CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- .agents/skills .agents/skills-manifest.toml .github/do-harness-pin.json; then
+            echo "Vendored skills and harness pin are already current."
+            exit 0
+          fi
+          TAG=$(jq -r '.tag' .github/do-harness-pin.json)
+          BRANCH="chore/refresh-vendored-skills"
+          TITLE="ci(skills): refresh vendored do-harness skills to ${TAG}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add .agents/skills .agents/skills-manifest.toml .github/do-harness-pin.json
+          git commit -m "$TITLE"
+          git push -f origin "$BRANCH"
+          PR_NUMBER=$(gh pr list --head "$BRANCH" --state open \
+            --json number --jq '.[0].number // empty')
+          BODY="Automated vendored-skill refresh to \`${TAG}\` using"
+          BODY+=" \`scripts/refresh_vendored_skills.sh\`. Local adaptations are preserved"
+          BODY+=" via three-way merge; conflicts abort without changes."
+          if [[ -z "$PR_NUMBER" ]]; then
+            PR_URL=$(gh pr create --base main --head "$BRANCH" \
+              --title "$TITLE" --body "$BODY")
+            PR_NUMBER="${PR_URL##*/}"
+          fi
+          ./scripts/merge_automation_pr.sh "$PR_NUMBER" "$BRANCH" "$TITLE"

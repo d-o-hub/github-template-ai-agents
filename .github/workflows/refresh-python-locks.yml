@@ -1,0 +1,90 @@
+---
+name: Refresh Python Locks
+
+# Dependabot updates Python manifests but cannot regenerate uv-compiled
+# `.lock` files. This workflow recompiles all hash-locked requirements and
+# opens a PR through the shared CI-dispatch/certify helper.
+#
+# yamllint disable-line rule:truthy
+on:
+  schedule:
+    # Tuesdays 06:15 UTC, off the top of the hour and clear of Monday crons.
+    - cron: "15 6 * * 2"
+  push:
+    branches:
+      - main
+    paths:
+      - "requirements-dev.txt"
+      - ".github/ci-tools/requirements.in"
+      - "tools/web-doc-resolver/requirements.txt"
+      - "fuzz/requirements.in"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  refresh:
+    if: >-
+      github.ref_name == github.event.repository.default_branch &&
+      vars.MAINTAINER_AUTOMATION == 'true'
+    name: Recompile hash-locked Python requirements
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+      statuses: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          version: "0.13.17"
+
+      - name: Refresh lockfiles
+        run: ./scripts/refresh_python_locks.sh
+
+      - name: Commit, open PR, and merge through certified CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          LOCKS=(
+            requirements-dev.lock
+            .github/ci-tools/requirements.lock
+            tools/web-doc-resolver/requirements.lock
+            fuzz/requirements.lock
+          )
+          if git diff --quiet -- "${LOCKS[@]}"; then
+            echo "All Python lockfiles are already current."
+            exit 0
+          fi
+          BRANCH="chore/refresh-python-locks"
+          TITLE="ci(deps): refresh hash-locked Python requirements"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add "${LOCKS[@]}"
+          git commit -m "$TITLE"
+          git push -f origin "$BRANCH"
+          PR_NUMBER=$(gh pr list --head "$BRANCH" --state open \
+            --json number --jq '.[0].number // empty')
+          BODY="Automated refresh of the uv-compiled hash-locked Python manifests by"
+          BODY+=" \`scripts/refresh_python_locks.sh\`."
+          if [[ -z "$PR_NUMBER" ]]; then
+            PR_URL=$(gh pr create --base main --head "$BRANCH" \
+              --title "$TITLE" --body "$BODY")
+            PR_NUMBER="${PR_URL##*/}"
+          fi
+          ./scripts/merge_automation_pr.sh "$PR_NUMBER" "$BRANCH" "$TITLE"
