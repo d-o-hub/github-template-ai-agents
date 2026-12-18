@@ -5,5 +5,5 @@
 #   uv pip compile .github/ci-tools/requirements.in --universal \
 #     --generate-hashes --python-version 3.11 \
 #     --output-file .github/ci-tools/requirements.lock
-PyYAML==6.0.4
+PyYAML==6.0.5
 yamllint==1.38.0

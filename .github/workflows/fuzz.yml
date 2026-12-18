@@ -1,0 +1,104 @@
+---
+name: Fuzz Python
+
+# yamllint disable-line rule:truthy
+on:
+  pull_request:
+    paths:
+      - "scripts/lib/skill_frontmatter.py"
+      - "scripts/lib/skill-validation.sh"
+      - "scripts/validate-skills.sh"
+      - "fuzz/**"
+      - ".clusterfuzzlite/**"
+      - ".github/workflows/fuzz.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "scripts/lib/skill_frontmatter.py"
+      - "scripts/lib/skill-validation.sh"
+      - "scripts/validate-skills.sh"
+      - "fuzz/**"
+      - ".clusterfuzzlite/**"
+      - ".github/workflows/fuzz.yml"
+  schedule:
+    # Weekly long run, clear of the Monday/Tuesday/Wednesday maintenance crons.
+    - cron: "37 4 * * 4"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  atheris:
+    name: Atheris fuzzing
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Install hash-locked fuzzing dependencies
+        run: >-
+          pip install --only-binary=:all: --require-hashes
+          -r fuzz/requirements.lock
+
+      - name: Run Atheris fuzz target
+        env:
+          FUZZ_SECONDS: ${{ github.event_name == 'schedule' && '300' || '90' }}
+        run: |
+          mkdir -p /tmp/fuzz-artifacts
+          cp -R fuzz/corpus/skill_frontmatter /tmp/fuzz-corpus
+          python fuzz/fuzz_skill_frontmatter.py \
+            -max_total_time="${FUZZ_SECONDS}" \
+            -artifact_prefix=/tmp/fuzz-artifacts/ \
+            -print_final_stats=1 \
+            /tmp/fuzz-corpus
+
+  clusterfuzzlite:
+    name: ClusterFuzzLite smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build ClusterFuzzLite image
+        run: >-
+          docker build --file .clusterfuzzlite/Dockerfile
+          --tag local/fuzz-skill-frontmatter:ci .
+
+      - name: Build and smoke-test packaged fuzzer
+        env:
+          FUZZ_SECONDS: ${{ github.event_name == 'schedule' && '120' || '15' }}
+        run: |
+          docker run --rm \
+            -e FUZZ_SECONDS="${FUZZ_SECONDS}" \
+            local/fuzz-skill-frontmatter:ci bash -lc '
+              set -euo pipefail
+              /src/build.sh
+              mkdir -p /tmp/fuzz-artifacts
+              cp -R /src/project/fuzz/corpus/skill_frontmatter /tmp/fuzz-corpus
+              /out/fuzz_skill_frontmatter \
+                -max_total_time="${FUZZ_SECONDS}" \
+                -artifact_prefix=/tmp/fuzz-artifacts/ \
+                -print_final_stats=1 \
+                /tmp/fuzz-corpus
+            '

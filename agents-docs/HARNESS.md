@@ -95,7 +95,7 @@ when `do-harness.toml`, the workflow itself, a sensor script it names (`scripts/
 reveals a pinned release that disappeared, a digest that stopped matching, or a linter
 pin that no longer resolves. A failed weekly run files one idempotent issue instead of
 only going red in the Actions tab, which nobody watches; that is the same pattern
-`audit-actions.yml` and `track-gitleaks-release.yml` use for their own drift checks.
+`audit-actions.yml` uses for its own drift checks.
 
 Every sensor is exercised by CI, not merely declared: the linters and validators run in
 the `quality-gate` job of `ci.yml` — most via `scripts/quality_gate.sh`, `yamllint` as
@@ -166,10 +166,13 @@ skill surfaces as drift instead of silently diverging:
 do-harness skills drift                  # one line per managed skill
 ```
 
-Re-vendoring a newer release means copying the four directories again,
-re-applying the adaptations above, refreshing the pins from
-`do-harness skills drift --format json`, and updating the recorded commit.
-This is deliberately not automated — the adaptations are local.
+`./scripts/refresh_vendored_skills.sh [--tag vX.Y.Z] [--update-pin]` merges
+upstream changes since each recorded commit into the local tree with a
+deterministic three-way merge, preserving the local adaptations above. It
+refreshes the manifest pins and digests on success and aborts before writing
+on any conflict so a maintainer resolves it by hand. With `--update-pin` it
+also rewrites `.github/do-harness-pin.json` from the release's `checksums.txt`
+when the target tag is newer.
 
 A downstream repository that pins one of these skills rather than vendoring all
 four follows [Pinned Updates for Shared Skills](PINNED_SKILL_UPDATES.md): the
@@ -178,13 +181,18 @@ never overwrites local guidance.
 
 ## Keeping the Harness Current
 
-`.github/workflows/track-do-harness-release.yml` runs weekly (and on demand): it
-compares the tag in `.github/do-harness-pin.json` against the latest
-`d-o-hub/do-harness` release, reads the digest for the musl asset from that
-release's `checksums.txt`, and opens a `ci: bump do-harness pin ...` pull request
-when the upstream version is newer. Enable Actions pull request creation in the
-repository settings. A writer can approve the generated PR workflows in the merge
-box. Harness Sensors verifies the digest and runs the verification set. The vendored skills are not auto-bumped (see above).
+`.github/workflows/track-do-harness-release.yml` runs weekly (and on demand):
+it compares the tag in `.github/do-harness-pin.json` against the latest
+`d-o-hub/do-harness` release, runs
+`./scripts/refresh_vendored_skills.sh --tag "$LATEST" --update-pin`, reads the
+digest for the musl asset from that release's `checksums.txt`, and opens a
+`ci(harness): bump do-harness pin ...` pull request when the upstream version is newer.
+`.github/workflows/refresh-vendored-skills.yml` runs weekly to refresh the
+vendored skills against the latest release tag. Both workflows are gated by
+the default branch and `MAINTAINER_AUTOMATION=true`, and delegate merging to
+`scripts/merge_automation_pr.sh` so a `GITHUB_TOKEN`-created PR waits for a
+dispatched CI run before reaching `CLEAN`. Harness Sensors verifies the digest
+and runs the verification set.
 
 ## AGENTS.md Guidelines
 

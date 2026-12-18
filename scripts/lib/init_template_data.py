@@ -67,6 +67,8 @@ NON_FULL_WORKFLOWS = (
     "track-do-harness-release.yml",
     "track-gitleaks-release.yml",
     "sync-turso-skill.yml",
+    "refresh-python-locks.yml",
+    "refresh-vendored-skills.yml",
     "auto-resolve-comments.yml",
     "hotfix.yml",
 )

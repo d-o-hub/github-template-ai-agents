@@ -221,6 +221,8 @@ def test_minimal_profile_scrubs_identity_and_prunes(repo: Path):
     assert not (repo / ".github/workflows/track-do-harness-release.yml").exists()
     assert not (repo / ".github/workflows/harness-weekly.yml").exists()
     assert not (repo / ".github/workflows/dora-report.yml").exists()
+    assert not (repo / ".github/workflows/refresh-python-locks.yml").exists()
+    assert not (repo / ".github/workflows/refresh-vendored-skills.yml").exists()
     assert (repo / ".github/workflows/ci.yml").is_file()
     assert "init_template.sh" not in (
         repo / "agents-docs/SCRIPTS.md"
@@ -250,6 +252,8 @@ def test_standard_profile_keeps_skill_catalog(repo: Path):
     assert not (repo / ".github/workflows/track-do-harness-release.yml").exists()
     assert not (repo / ".github/workflows/harness-weekly.yml").exists()
     assert not (repo / ".github/workflows/dora-report.yml").exists()
+    assert not (repo / ".github/workflows/refresh-python-locks.yml").exists()
+    assert not (repo / ".github/workflows/refresh-vendored-skills.yml").exists()
     assert (repo / ".github/workflows/ci.yml").is_file()
     assert (repo / "VERSION").read_text(encoding="utf-8").strip() == "0.1.0"
 
@@ -263,6 +267,8 @@ def test_full_profile_keeps_maintainer_automation(repo: Path):
     assert skill_dirs(repo) == expected
     assert (repo / ".github/workflows/dora-report.yml").is_file()
     assert (repo / ".github/workflows/harness-weekly.yml").is_file()
+    assert (repo / ".github/workflows/refresh-python-locks.yml").is_file()
+    assert (repo / ".github/workflows/refresh-vendored-skills.yml").is_file()
     for workflow in ("harness.yml", "track-do-harness-release.yml"):
         content = (repo / ".github/workflows" / workflow).read_text(encoding="utf-8")
         assert "d-o-hub/do-harness/releases" in content

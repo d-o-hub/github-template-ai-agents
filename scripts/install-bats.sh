@@ -14,12 +14,12 @@
 #
 # Usage:
 #   ./scripts/install-bats.sh            # apt, else bats-core from source
-#   BATS_VERSION=v1.11.1 ./scripts/install-bats.sh
+#   BATS_VERSION=v1.14.0 ./scripts/install-bats.sh
 # ============================================================================
 
 set -euo pipefail
 
-BATS_VERSION="${BATS_VERSION:-v1.11.1}"
+BATS_VERSION="${BATS_VERSION:-v1.14.0}"
 BATS_PREFIX="${BATS_PREFIX:-${HOME}/.local/bats-core}"
 
 if command -v bats >/dev/null 2>&1; then

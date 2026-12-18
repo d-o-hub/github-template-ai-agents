@@ -132,7 +132,32 @@ deliberate.
 
 ## Dependabot PRs
 
-Dependabot PRs are auto-merged via CI when all checks pass. Do not manually merge or close Dependabot PRs.
+Dependabot PRs with verified `version-update:semver-minor` or
+`version-update:semver-patch` metadata are auto-merged via CI when all checks
+pass. Major updates and updates whose metadata is missing or unknown stay open
+for maintainer review. Do not manually merge or close Dependabot PRs unless you
+are resolving one of those review-required cases.
+
+The pip ecosystem updates requirement manifests only; Dependabot does not
+recognize uv-compiled `.lock` files. `refresh-python-locks.yml` recompiles the
+four hash-locked manifests (including `fuzz/requirements.lock`) after manifest
+changes and weekly on a schedule, then merges through certified CI.
+
+## Fuzzing
+
+`fuzz/fuzz_skill_frontmatter.py` is an Atheris target for the bounded
+`scripts/lib/skill_frontmatter.py` parser. It catches only documented parse and
+recursion errors and runs against the seed corpus in
+`fuzz/corpus/skill_frontmatter/`. Runtime requirements are hash-locked in
+`fuzz/requirements.lock` and tracked by Dependabot plus the Python lock refresh.
+
+`.clusterfuzzlite/` holds the ClusterFuzzLite configuration: a
+digest-pinned `gcr.io/oss-fuzz-base/base-builder-python` image and `build.sh`
+that installs the hash-locked runtime, packages the target with PyInstaller, and
+writes the seed corpus archive to `$OUT`. `.github/workflows/fuzz.yml` runs the
+Atheris target on parser changes and schedules, and smoke-tests the packaged
+ClusterFuzzLite build. The job stays read-only; remove the workflow and fuzz
+assets from generated repositories that do not keep the frontmatter parser.
 
 For non-Dependabot PRs, an opt-in label-gated auto-merge workflow exists; see
 [`runbooks/automerge-workflow.md`](runbooks/automerge-workflow.md).

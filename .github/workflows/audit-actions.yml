@@ -16,7 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # pinned from v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Audit actions for deprecated Node runtimes
         id: audit
@@ -36,7 +36,7 @@ jobs:
               continue
             fi
 
-            if echo "$EXCEPTIONS" | grep -qw "$ACTION"; then
+            if grep -qw "$ACTION" <<< "$EXCEPTIONS"; then
               echo "SKIPPED (exception): $ref"
               continue
             fi

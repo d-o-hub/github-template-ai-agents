@@ -16,15 +16,23 @@ concurrency:
 
 jobs:
   sync:
+    if: >-
+      github.ref_name == github.event.repository.default_branch &&
+      vars.MAINTAINER_AUTOMATION == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     permissions:
+      actions: write
       contents: write
+      issues: write
       pull-requests: write
-
+      statuses: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: true
 
       - name: Check if turso-db skill exists
         id: check_skill
@@ -69,31 +77,31 @@ jobs:
           grep -q '^version:' .agents/skills/turso-db/SKILL.md
           sed -i "s/^version: .*/version: \"${LATEST_RELEASE#v}\"/" .agents/skills/turso-db/SKILL.md
 
-      - name: Ensure labels exist
+      - name: Commit, open PR, and merge through certified CI
         if: steps.check_changes.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh label create automation --color "1d76db" --description "Automation updates" || true
-          gh label create skill-update --color "5319e7" --description "Skill synchronization updates" || true
-
-      - name: Create Pull Request
-        if: steps.check_changes.outputs.changed == 'true'
-        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1  # v8.1.3
-        with:
-          token: ${{ github.token }}
-          branch: sync-turso-skill
-          delete-branch: true
-          commit-message: "feat(turso-db): sync with latest Turso docs (${{ env.LATEST_RELEASE }})"
-          title: "feat(turso-db): sync with latest Turso docs (${{ env.LATEST_RELEASE }})"
-          body: |
-            This PR updates the `turso-db` skill with the latest Turso documentation and API surface.
-
-            - Fetched from: https://docs.turso.tech/llms.txt
-            - Turso Release: ${{ env.LATEST_RELEASE }}
-            - Release URL: https://github.com/tursodatabase/turso/releases/tag/${{ env.LATEST_RELEASE }}
-
-            Please review the changes and adapt the skill content if necessary.
-          labels: |
-            automation
-            skill-update
+          set -euo pipefail
+          BRANCH="sync-turso-skill"
+          TITLE="feat(turso-db): sync with latest Turso docs (${LATEST_RELEASE})"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add .agents/skills/turso-db/SKILL.md \
+            .agents/skills/turso-db/references/llms.txt
+          git commit -m "$TITLE"
+          git push -f origin "$BRANCH"
+          PR_NUMBER=$(gh pr list --head "$BRANCH" --state open \
+            --json number --jq '.[0].number // empty')
+          if [[ -z "$PR_NUMBER" ]]; then
+            BODY="Automated update of the \`turso-db\` skill from"
+            BODY+=" https://docs.turso.tech/llms.txt."
+            BODY+=" Turso Release: ${LATEST_RELEASE}"
+            BODY+=" (https://github.com/tursodatabase/turso/releases/tag/${LATEST_RELEASE})."
+            PR_URL=$(gh pr create --base main --head "$BRANCH" \
+              --title "$TITLE" --body "$BODY" \
+              --label automation --label skill-update)
+            PR_NUMBER="${PR_URL##*/}"
+          fi
+          ./scripts/merge_automation_pr.sh "$PR_NUMBER" "$BRANCH" "$TITLE"

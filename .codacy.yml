@@ -26,6 +26,12 @@ exclude_paths:
   # argv form is shell=False. Same class of intentional subprocess use as the
   # two entries above; inline nosec/nosemgrep does not reach Codacy's engines.
   - "scripts/lib/behavioral_runner.py"
+  # refresh_vendored_skills.py: maintenance CLI that runs the fixed git binary
+  # with argv lists (no shell) to three-way merge pinned upstream skills, plus a
+  # fixed https release URL after semver tag validation. Same intentional
+  # subprocess/urlopen class as behavioral_runner.py above; inline nosec and
+  # nosemgrep do not reach Codacy's engines.
+  - "scripts/lib/refresh_vendored_skills.py"
   # Test files: subprocess list-form calls and tempfile usage are safe patterns.
   - "tools/web-doc-resolver/tests/integration/**"
   # This fixture intentionally launches an isolated interpreter with generated test code.

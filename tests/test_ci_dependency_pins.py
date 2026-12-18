@@ -21,6 +21,8 @@ CI_TOOLS_LOCK = CI_TOOLS / "requirements.lock"
 NODE_PACKAGE = CI_TOOLS / "package.json"
 NODE_LOCK = CI_TOOLS / "package-lock.json"
 TOOL_LOCK = REPO_ROOT / "tools" / "web-doc-resolver" / "requirements.lock"
+FUZZ_MANIFEST = REPO_ROOT / "fuzz" / "requirements.in"
+FUZZ_LOCK = REPO_ROOT / "fuzz" / "requirements.lock"
 
 PIP_INSTALL = re.compile(
     r"(?:^|[;&|]\s*)(?:python3?\s+-m\s+pip|pip3?)\s+install\b"
@@ -96,13 +98,27 @@ def test_npm_installs_use_a_lockfile():
 
 
 def test_python_locks_pin_every_requirement():
-    for lock in (CI_TOOLS_LOCK, TOOL_LOCK):
+    for lock in (CI_TOOLS_LOCK, TOOL_LOCK, FUZZ_LOCK):
         counts = lock_hash_counts(lock)
         assert counts, f"{lock.relative_to(REPO_ROOT)} has no requirements"
         missing = [name for name, count in counts.items() if count == 0]
         assert not missing, (
             f"{lock.relative_to(REPO_ROOT)} entries without hashes: {missing}"
         )
+
+
+def test_fuzz_manifest_is_pinned_and_matches_lock():
+    manifest = [
+        line.strip()
+        for line in FUZZ_MANIFEST.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.strip().startswith("#")
+    ]
+    assert manifest, "the fuzz runtime manifest is empty"
+    offenders = [line for line in manifest if not EXACT_PIN.match(line)]
+    assert not offenders, f"the fuzz manifest must use == pins: {offenders}"
+    lock = FUZZ_LOCK.read_text(encoding="utf-8").lower()
+    for line in manifest:
+        assert line.lower() in lock, f"{line} is missing from fuzz/requirements.lock"
 
 
 def test_ci_tools_manifest_is_pinned_and_matches_lock():
@@ -212,3 +228,5 @@ def test_dependabot_tracks_the_node_tools_project():
     assert update["directory"] == "/.github/ci-tools"
     assert update["commit-message"]["prefix"] == "ci"
     assert update["commit-message"]["include"] == "scope"
+    assert {"deps", "javascript", "ci"} <= set(update["labels"])
+    assert update["cooldown"]["default-days"] == 5

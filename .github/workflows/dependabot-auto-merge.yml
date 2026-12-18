@@ -104,6 +104,61 @@ jobs:
               return;
             }
 
+            // Dependabot records update metadata in its commit messages. Fetch
+            // the PR commits via REST and require every recorded update to be a
+            // semver minor/patch version update. The `dependabot/fetch-metadata`
+            // action cannot read a workflow_run payload, and trusting the PR
+            // title/body alone would let a major bump through on wording.
+            const updates = [];
+            for (let page = 1; page <= 10; page += 1) {
+              const { data: commits } = await github.rest.pulls.listCommits({
+                owner,
+                repo,
+                pull_number: pullNumber,
+                per_page: 100,
+                page,
+              });
+              for (const commit of commits) {
+                const message = (commit.commit && commit.commit.message) || '';
+                for (const block of message.split('updated-dependencies:').slice(1)) {
+                  const section = block.split(/\n(?:\.\.\.|---|Signed-off-by:)/)[0];
+                  const entries = section.split(/^- /m).slice(1);
+                  for (const entry of entries) {
+                    const nameMatch = entry.match(/^dependency-name:\s*(\S+)/m);
+                    const typeMatch = entry.match(/^\s*update-type:\s*(\S+)/m);
+                    updates.push({
+                      name: nameMatch ? nameMatch[1] : '(unknown)',
+                      updateType: typeMatch ? typeMatch[1] : '',
+                    });
+                  }
+                }
+              }
+              if (commits.length < 100) break;
+            }
+
+            if (updates.length === 0) {
+              console.log(
+                `PR #${pullNumber} has no updated-dependencies metadata; ` +
+                  'leaving it for human review.'
+              );
+              return;
+            }
+            const allowedTypes = new Set([
+              'version-update:semver-minor',
+              'version-update:semver-patch',
+            ]);
+            const unsafe = updates.filter((update) => !allowedTypes.has(update.updateType));
+            if (unsafe.length > 0) {
+              const details = unsafe
+                .map((update) => `${update.name} (${update.updateType || 'missing update-type'})`)
+                .join(', ');
+              console.log(
+                `Skipping auto-merge for PR #${pullNumber}: only semver minor/patch ` +
+                  `version updates are safe to auto-merge; found ${details}`
+              );
+              return;
+            }
+
             try {
               await github.graphql(`
                 mutation($prId: ID!) {

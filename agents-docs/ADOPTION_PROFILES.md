@@ -77,12 +77,15 @@ Keep these only when they provide product value:
 | Workflow | Why optional |
 |----------|--------------|
 | `dora-report.yml`, `dora-fdrt.yml`, `hotfix.yml` | Metrics/DORA reporting |
-| `sync-turso-skill.yml` | Turso skill sync |
+| `sync-turso-skill.yml` | Turso skill sync (opens a PR and merges via certified CI when enabled) |
 | `metrics-conflict-resolver.yml`, `validate-metrics.yml` | Per-agent/legacy metrics automation |
 | `knowledge-cleanup.yml` | Lessons/knowledge maintenance |
-| `track-gitleaks-release.yml` | Upstream release tracking |
+| `track-gitleaks-release.yml` | Gitleaks action SHA pin bumps; same-major auto-merges, majors wait for review |
+| `track-do-harness-release.yml`, `refresh-vendored-skills.yml` | Vendored do-harness skill and pin refresh from upstream releases |
+| `refresh-python-locks.yml` | Recompiles uv hash-locked Python manifests (including `fuzz/requirements.lock`) after Dependabot updates |
+| `fuzz.yml` | Read-only Atheris fuzzing and ClusterFuzzLite smoke test for `scripts/lib/skill_frontmatter.py`; remove if the parser is dropped |
 | `auto-resolve-comments.yml`, `dedup-issues.yml` | Heavy issue automation |
-| `dependabot-auto-merge.yml` | Requires rulesets/trust policy |
+| `dependabot-auto-merge.yml` | Verified minor/patch auto-merge; requires rulesets/trust policy |
 | `cleanup-ci-status-prs.yml` + status steps in `ci.yml` | Only if you retain CI-status artifacts |
 | `update-llms-txt.yml` | Template-generated context maintenance |
 | `patch-release-on-label.yml`, `version-propagation.yml` | Adapt to the product release/version policy |
@@ -90,6 +93,9 @@ Keep these only when they provide product value:
 | `harness-weekly.yml` | Calls `harness.yml` on a weekly schedule to catch pinned-release rot. Remove it with `harness.yml` |
 
 Remove unneeded optional workflow files deliberately in the downstream repo.
+All mutating automation above is gated by `MAINTAINER_AUTOMATION=true` on the
+default branch; leave that variable unset until your rulesets and bot policy
+are ready.
 Coordinate each removal with required checks, job `needs`, workflow consumers,
 permissions, events, and path/branch triggers. Do not generically add `if: false`:
 GitHub can report a skipped job as successful, while a workflow that never

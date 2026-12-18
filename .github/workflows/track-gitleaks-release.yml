@@ -1,99 +1,146 @@
 ---
-name: Track Gitleaks Node 24 Upgrade
+name: Track Gitleaks Action Release
 
-on:  # yamllint disable-line rule:truthy
+# yamllint disable-line rule:truthy
+on:
   schedule:
     - cron: '0 10 * * 1'
   workflow_dispatch:
 
 permissions:
   contents: read
-  issues: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   check:
-    name: Check Gitleaks Release
+    if: >-
+      github.ref_name == github.event.repository.default_branch &&
+      vars.MAINTAINER_AUTOMATION == 'true'
+    name: Check Gitleaks Action Release
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+      statuses: write
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # pinned from v4
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: true
 
-      - name: Check for gitleaks v3+ release with node24
+      - name: Resolve latest gitleaks-action release
         id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          LATEST=$(curl -sL --fail --proto '=https' --tlsv1.2 --max-time 10 --retry 3 \
-            "https://api.github.com/repos/gitleaks/gitleaks-action/releases/latest" \
-            | jq -r '.tag_name')
-          if [[ -z "$LATEST" ]] || ! echo "$LATEST" | grep -qE '^v?[0-9]+\.[0-9]+\.[0-9]+$'; then
-            echo "::error::Failed to fetch valid gitleaks-action release tag (got: '$LATEST')"
+          LATEST=$(gh api repos/gitleaks/gitleaks-action/releases/latest --jq '.tag_name')
+          if [[ ! "$LATEST" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Invalid gitleaks-action release tag (got: '$LATEST')"
             exit 1
           fi
-          echo "latest=$LATEST" >> "$GITHUB_OUTPUT"
-          echo "Latest gitleaks-action: $LATEST"
+          [[ "$LATEST" == v* ]] || LATEST="v${LATEST}"
 
-          MAJOR=$(echo "$LATEST" | sed -E 's/^v?([0-9]+).*/\1/')
-          if [[ "$MAJOR" -ge 3 ]]; then
-            RUNTIME=$(curl -sL --fail --proto '=https' --tlsv1.2 --max-time 10 --retry 3 \
-              "https://raw.githubusercontent.com/gitleaks/gitleaks-action/$LATEST/action.yml" \
-              2>/dev/null | grep -oP 'using:\s*\K\S+' || echo "unknown")
-            echo "Runtime for $LATEST: $RUNTIME"
-            if [[ "$RUNTIME" == "node24" ]]; then
-              echo "node24_available=true" >> "$GITHUB_OUTPUT"
-            else
-              echo "node24_available=false" >> "$GITHUB_OUTPUT"
-            fi
-          else
-            echo "node24_available=false" >> "$GITHUB_OUTPUT"
+          REF=$(gh api "repos/gitleaks/gitleaks-action/git/ref/tags/${LATEST}" \
+            --jq '[.object.type, .object.sha] | @tsv')
+          read -r REF_TYPE REF_SHA <<< "$REF"
+          if [[ "$REF_TYPE" == "tag" ]]; then
+            REF_SHA=$(gh api "repos/gitleaks/gitleaks-action/git/tags/${REF_SHA}" \
+              --jq '.object.sha')
+          fi
+          if [[ ! "$REF_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Could not resolve ${LATEST} to a commit SHA (got: '$REF_SHA')"
+            exit 1
           fi
 
-      - name: Open issue when node24 version available
-        if: steps.check.outputs.node24_available == 'true'
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3  # v9.0.0
-        with:
-          script: |
-            const latest = '${{ steps.check.outputs.latest }}';
-            const title = `ci: gitleaks-action ${latest} is node24-native`;
-            const body = [
-              '## Gitleaks Node 24 Upgrade Available',
-              '',
-              `A new major version of \`gitleaks/gitleaks-action\` has been released that uses \`node24\`.`,
-              '',
-              `**Latest version:** ${latest}`,
-              '',
-              '### Action Required',
-              `1. Update \`.github/workflows/gitleaks.yml\` to use \`gitleaks/gitleaks-action@${latest}\``,
-              '2. Remove `gitleaks/gitleaks-action` from exceptions in `audit-actions.yml`',
-              '3. Run quality gate',
-              '4. Push and monitor CI',
-              '',
-              'See agents-docs/ci-maintenance.md for the remediation playbook.',
-            ].join('\n');
+          WORKFLOW=.github/workflows/gitleaks.yml
+          CURRENT_LINE=$(grep -E 'uses:[[:space:]]+gitleaks/gitleaks-action@' "$WORKFLOW" | head -1)
+          if [[ -z "$CURRENT_LINE" ]]; then
+            echo "::error::No gitleaks/gitleaks-action pin found in ${WORKFLOW}"
+            exit 1
+          fi
+          CURRENT_SHA=$(sed -nE 's/.*gitleaks\/gitleaks-action@([0-9a-f]{40}).*/\1/p' <<< "$CURRENT_LINE")
+          CURRENT_VERSION=$(sed -nE 's/.*#[[:space:]]*(v?[0-9]+\.[0-9]+\.[0-9]+).*/\1/p' <<< "$CURRENT_LINE")
+          if [[ ! "$CURRENT_SHA" =~ ^[0-9a-f]{40}$ || -z "$CURRENT_VERSION" ]]; then
+            echo "::error::Could not parse current gitleaks-action pin and version label"
+            exit 1
+          fi
+          CURRENT_VERSION="${CURRENT_VERSION#v}"
+          LATEST_VERSION="${LATEST#v}"
 
-            // The dedupe lookup must see every open issue, not just the first
-            // 30 listForRepo returns by default: paginate 100 per page (max 5).
-            let existing = null;
-            for (let page = 1; page <= 5 && !existing; page++) {
-              const { data: issues } = await github.rest.issues.listForRepo({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                state: 'open',
-                per_page: 100,
-                page,
-              });
-              existing = issues.find(i => i.title === title);
-              if (issues.length < 100) break;
-            }
+          {
+            echo "latest=$LATEST"
+            echo "latest_version=$LATEST_VERSION"
+            echo "target_sha=$REF_SHA"
+            echo "current=$CURRENT_VERSION"
+          } >> "$GITHUB_OUTPUT"
+          echo "Pinned: $CURRENT_VERSION / Latest: $LATEST"
 
-            if (!existing) {
-              const { data: created } = await github.rest.issues.create({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                title,
-                body,
-                labels: ['ci'],
-              });
-              console.log(`Created issue #${created.number}`);
-            } else {
-              console.log(`Issue already exists: #${existing.number}`);
-            }
+          if [[ "$REF_SHA" == "$CURRENT_SHA" ]]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Gitleaks action pin is already current."
+            exit 0
+          fi
+          NEWEST=$(printf '%s\n' "$LATEST_VERSION" "$CURRENT_VERSION" | sort -V | tail -1)
+          if [[ "$NEWEST" == "$CURRENT_VERSION" ]]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Pinned gitleaks-action is newer than the latest release."
+            exit 0
+          fi
+
+          CURRENT_MAJOR="${CURRENT_VERSION%%.*}"
+          LATEST_MAJOR="${LATEST_VERSION%%.*}"
+          if [[ "$LATEST_MAJOR" == "$CURRENT_MAJOR" ]]; then
+            echo "auto_merge=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "auto_merge=false" >> "$GITHUB_OUTPUT"
+          fi
+          sed -i -E \
+            -e "s#(gitleaks/gitleaks-action@)[0-9a-f]{40}#\1${REF_SHA}#" \
+            -e "s#(gitleaks/gitleaks-action@${REF_SHA}[[:space:]]+\#)[[:space:]]*[^[:space:]]+#\1 ${LATEST}#" \
+            "$WORKFLOW"
+          grep -qE "gitleaks/gitleaks-action@${REF_SHA}[[:space:]]+# ${LATEST}$" "$WORKFLOW"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Open or update pin-bump PR through certified CI
+        if: steps.check.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LATEST: ${{ steps.check.outputs.latest }}
+          CURRENT: ${{ steps.check.outputs.current }}
+          AUTO_MERGE: ${{ steps.check.outputs.auto_merge }}
+        run: |
+          set -euo pipefail
+          BRANCH="chore/gitleaks-action-${LATEST}"
+          TITLE="ci(deps): bump gitleaks-action from v${CURRENT} to ${LATEST}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add .github/workflows/gitleaks.yml
+          git commit -m "$TITLE"
+          git push -f origin "$BRANCH"
+          PR_NUMBER=$(gh pr list --head "$BRANCH" --state open \
+            --json number --jq '.[0].number // empty')
+          if [[ -z "$PR_NUMBER" ]]; then
+            BODY="Automated pin bump for \`gitleaks/gitleaks-action\` in"
+            BODY+=" \`.github/workflows/gitleaks.yml\` from v${CURRENT} to ${LATEST}."
+            if [[ "$AUTO_MERGE" == "true" ]]; then
+              BODY+=" This is a minor/patch update and will merge once certified CI passes."
+            else
+              BODY+=" This is a major update and requires maintainer review before merge."
+            fi
+            PR_URL=$(gh pr create --base main --head "$BRANCH" \
+              --title "$TITLE" --body "$BODY")
+            PR_NUMBER="${PR_URL##*/}"
+          fi
+          if [[ "$AUTO_MERGE" == "true" ]]; then
+            ./scripts/merge_automation_pr.sh "$PR_NUMBER" "$BRANCH" "$TITLE"
+          else
+            echo "Major update left open for maintainer review: PR #${PR_NUMBER}"
+          fi

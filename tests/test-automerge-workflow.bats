@@ -115,6 +115,16 @@ setup() {
     ! grep -q "listForRef" "$WORKFLOW_FILE"
 }
 
+@test "auto-merge workflow only enables merge for verified minor/patch updates" {
+    # Dependabot commit footers record update-type; fetch them via REST commits
+    # and refuse majors/unknown updates instead of trusting the PR title.
+    grep -q "pulls.listCommits" "$WORKFLOW_FILE"
+    grep -q "updated-dependencies" "$WORKFLOW_FILE"
+    grep -q "version-update:semver-minor" "$WORKFLOW_FILE"
+    grep -q "version-update:semver-patch" "$WORKFLOW_FILE"
+    grep -q "leaving it for human review" "$WORKFLOW_FILE"
+}
+
 @test "auto-merge workflow does NOT contain pulls.merge (no direct REST merge)" {
     # Direct REST pulls.merge can't satisfy required_linear_history
     # when Dependabot token is read-only; GraphQL enablePullRequestAutoMerge
