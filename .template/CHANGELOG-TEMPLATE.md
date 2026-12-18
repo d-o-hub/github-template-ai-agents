@@ -13,16 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   target, digest-pinned ClusterFuzzLite builder, and `.github/workflows/fuzz.yml`
   to exercise `scripts/lib/skill_frontmatter.py` with hash-locked
   `fuzz/requirements.lock`; the workflow runs Atheris on parser changes and
-  smoke-tests the ClusterFuzzLite image (OpenSSF Scorecard Fuzzing).
+  smoke-tests the ClusterFuzzLite image (OpenSSF Scorecard Fuzzing) (#1248).
 - `scripts/refresh_python_locks.sh` and `.github/workflows/refresh-python-locks.yml`
   recompile the four uv hash-locked Python manifests weekly and after manifest
-  pushes, then open or update a PR and merge through certified CI.
+  pushes, then open or update a PR and merge through certified CI (#1248).
 - `scripts/refresh_vendored_skills.sh` and
   `scripts/lib/refresh_vendored_skills.py` deterministically three-way merge
   vendored do-harness skills to a release tag (preserving local adaptations,
   aborting on conflicts) and optionally rewrite the manifest pins and
   `.github/do-harness-pin.json`; `.github/workflows/refresh-vendored-skills.yml`
-  runs it weekly and delegates merging to `scripts/merge_automation_pr.sh`.
+  runs it weekly and delegates merging to `scripts/merge_automation_pr.sh` (#1248).
 
 ### Changed
 
@@ -30,21 +30,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   manifests (including `/fuzz`) with release cooldown, grouped minor/patch
   updates, separate security groups, and scoped commit messages. Auto-merge
   now checks the commit's `version-update` metadata and merges only verified
-  minor/patch updates; majors and unknown metadata wait for maintainer review.
+  minor/patch updates; majors and unknown metadata wait for maintainer review
+  (#1248).
 - `track-do-harness-release.yml`, `track-gitleaks-release.yml`, and
   `sync-turso-skill.yml` open or update SHA-pin/branch PRs and delegate to
   `scripts/merge_automation_pr.sh`; gitleaks major bumps stay open for review.
   Scheduled and mutating jobs are gated by the default branch and
-  `MAINTAINER_AUTOMATION=true` with job-scoped write permissions.
+  `MAINTAINER_AUTOMATION=true` with job-scoped write permissions (#1248).
 - Tooling and action pins refreshed: setup-node v7.2.0, setup-python v7.1.0,
   setup-go v7.1.0, `peter-evans/create-pull-request` v8.1.4,
   `github/codeql-action` v4.39.7, `reviewdog/action-actionlint` v1.85.1,
-  bats-core v1.14.0, Ruff 0.17.7, Black 26.12.0, pytest 9.2.0, and PyYAML 6.0.5.
+  bats-core v1.14.0, Ruff 0.17.7, Black 26.12.0, pytest 9.2.0, and PyYAML 6.0.5
+  (#1248).
 
 ### Fixed
 
 - Stale action pin comments now match their pinned releases
-  (`actions/upload-artifact` v7.0.2, `actions/checkout` v7.0.1).
+  (`actions/upload-artifact` v7.0.2, `actions/checkout` v7.0.1) (#1248).
 
 ## [0.4.0] - 2026-12-14
 
