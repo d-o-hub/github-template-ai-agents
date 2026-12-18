@@ -95,7 +95,10 @@ find_dispatched_run() {
   local deadline="$1"
   local id
 
-  while (( SECONDS <= deadline )); do
+  # Always make at least one API attempt. Bash's SECONDS counter has
+  # one-second granularity, so a zero-second timeout can otherwise skip
+  # this first poll if the counter advances before the loop condition.
+  while :; do
     id="$(gh run list --workflow "$WORKFLOW" --branch "$BRANCH" \
       --commit "$head_sha" --event workflow_dispatch --limit 20 \
       --json databaseId --jq '.[0].databaseId // empty' \
@@ -103,6 +106,9 @@ find_dispatched_run() {
     if [[ -n "$id" ]]; then
       RUN_ID="$id"
       return 0
+    fi
+    if (( SECONDS >= deadline )); then
+      break
     fi
     sleep "$POLL_SECONDS"
   done
@@ -120,7 +126,8 @@ wait_for_run() {
     return 1
   fi
 
-  while (( SECONDS <= deadline )); do
+  # Poll once even when the timeout is zero; only retries are deadline-bound.
+  while :; do
     if read -r status conclusion < <(
       gh run view "$RUN_ID" --json status,conclusion \
         --jq '[.status, (.conclusion // "")] | @tsv' 2>/dev/null
@@ -134,6 +141,9 @@ wait_for_run() {
           "$RUN_ID" "${conclusion:-unknown}" "$REQUIRED_CHECK_CONTEXT" >&2
         return 1
       fi
+    fi
+    if (( SECONDS >= deadline )); then
+      break
     fi
     sleep "$POLL_SECONDS"
   done
@@ -164,11 +174,15 @@ merge_when_ready() {
   local deadline=$((SECONDS + MERGE_TIMEOUT_SECONDS))
   local state status
 
-  while (( SECONDS <= deadline )); do
+  # Always inspect the merge state once; subsequent attempts stop at deadline.
+  while :; do
     if ! read -r state status < <(
       gh pr view "$PR" --json state,mergeStateStatus \
         --jq '[.state, .mergeStateStatus] | @tsv' 2>/dev/null
     ); then
+      if (( SECONDS >= deadline )); then
+        break
+      fi
       sleep "$POLL_SECONDS"
       continue
     fi
@@ -195,6 +209,9 @@ merge_when_ready() {
       fi
       printf 'WARNING: PR #%s reported CLEAN but the merge was rejected; retrying.\n' \
         "$PR" >&2
+    fi
+    if (( SECONDS >= deadline )); then
+      break
     fi
     sleep "$POLL_SECONDS"
   done

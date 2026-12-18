@@ -1,5 +1,5 @@
 ---
-name: "Auto Resolve PR Comments"
+name: "Summarize Outdated PR Comments"
 
 on:  # yamllint disable-line rule:truthy
   pull_request:
@@ -9,23 +9,184 @@ on:  # yamllint disable-line rule:truthy
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
-  resolve-outdated:
+  summarize-outdated:
+    name: Summarize outdated review threads
+    # Read-only by design (ADR-032): an outdated line anchor does not prove a
+    # fix and resolving a thread answers a human reviewer, so this workflow
+    # reports the inventory and leaves the resolution to a person. It carries no
+    # write grant and never resolves, dismisses or merges anything.
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      contents: read
-      pull-requests: write
-      issues: write
-      checks: read
-      repository-projects: read
     steps:
-      - name: Resolve Outdated Comments
-        uses: Ardiannn08/resolve-outdated-comment@3b3cf4b2651a84fac2d6a94c2aeca9ac7c05ac5f  # v1.3
-        continue-on-error: true
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          mode: "resolve"
+      - name: Summarize outdated review threads
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3  # v9.0.0
         env:
-          FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: "true"
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        with:
+          script: |
+            const THREADS_PER_PAGE = 100;
+            const COMMENTS_PER_PAGE = 100;
+            const prNumber = parseInt(process.env.PR_NUMBER, 10);
+
+            const threadsQuery = `
+              query($owner: String!, $repo: String!, $number: Int!, $after: String) {
+                repository(owner: $owner, name: $repo) {
+                  pullRequest(number: $number) {
+                    reviewThreads(first: 100, after: $after) {
+                      pageInfo { hasNextPage endCursor }
+                      nodes {
+                        id
+                        isResolved
+                        isOutdated
+                        path
+                        line
+                        comments(first: 100) {
+                          pageInfo { hasNextPage endCursor }
+                          nodes {
+                            author {
+                              __typename
+                              login
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            `;
+
+            const threadCommentsQuery = `
+              query($threadId: ID!, $after: String) {
+                node(id: $threadId) {
+                  ... on PullRequestReviewThread {
+                    comments(first: 100, after: $after) {
+                      pageInfo { hasNextPage endCursor }
+                      nodes {
+                        author {
+                          __typename
+                          login
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            `;
+
+            const isBotAuthor = (author) => {
+              if (!author) return false;
+              const t = author.__typename;
+              return t === 'Bot' || t === 'App' || t === 'Organization';
+            };
+
+            // Paginated on purpose: a summary that silently stops at the first
+            // page of threads or comments would under-report the very threads a
+            // reviewer still has to answer.
+            const threads = [];
+            let retrievalError = null;
+            try {
+              let after = null;
+              do {
+                const page = await github.graphql(threadsQuery, {
+                  owner: context.repo.owner,
+                  repo: context.repo.repo,
+                  number: prNumber,
+                  after
+                });
+                const connection = page.repository.pullRequest.reviewThreads;
+                if (!connection || !Array.isArray(connection.nodes)) {
+                  throw new Error('reviewThreads connection missing');
+                }
+                for (const thread of connection.nodes) {
+                  const commentConnection = thread.comments || {};
+                  const authors = ((commentConnection.nodes) || []).map(c => c.author);
+                  let commentAfter = commentConnection.pageInfo && commentConnection.pageInfo.hasNextPage
+                    ? commentConnection.pageInfo.endCursor
+                    : null;
+                  while (commentAfter) {
+                    const next = await github.graphql(threadCommentsQuery, {
+                      threadId: thread.id,
+                      after: commentAfter
+                    });
+                    const nextConnection = next.node && next.node.comments;
+                    if (!nextConnection || !Array.isArray(nextConnection.nodes)) {
+                      throw new Error(`comments for thread ${thread.id} unavailable`);
+                    }
+                    authors.push(...nextConnection.nodes.map(c => c.author));
+                    commentAfter = nextConnection.pageInfo && nextConnection.pageInfo.hasNextPage
+                      ? nextConnection.pageInfo.endCursor
+                      : null;
+                  }
+                  threads.push({
+                    id: thread.id,
+                    isResolved: Boolean(thread.isResolved),
+                    isOutdated: Boolean(thread.isOutdated),
+                    path: thread.path || '',
+                    line: thread.line || 0,
+                    authors
+                  });
+                }
+                after = connection.pageInfo && connection.pageInfo.hasNextPage
+                  ? connection.pageInfo.endCursor
+                  : null;
+              } while (after);
+            } catch (error) {
+              retrievalError = error;
+            }
+
+            const unresolved = threads.filter(t => !t.isResolved);
+            const outdated = unresolved.filter(t => t.isOutdated);
+            const outdatedWithHumans = outdated.filter(
+              t => t.authors.length === 0 || t.authors.some(a => !isBotAuthor(a))
+            );
+
+            const lines = [
+              `## Outdated review threads — PR #${prNumber}`,
+              '',
+              'Read-only summary. An outdated anchor does not prove a fix, so this ' +
+                'workflow does not resolve anything: each thread below still needs a human answer.',
+              '',
+              `- Review threads inspected: ${threads.length}`,
+              `- Unresolved: ${unresolved.length}`,
+              `- Unresolved and outdated: ${outdated.length}`,
+              `- Outdated with human or unknown authors: ${outdatedWithHumans.length}`,
+              ''
+            ];
+
+            if (retrievalError) {
+              lines.push(
+                '### Inventory incomplete',
+                '',
+                'The workflow could not read every page of review threads, so the ' +
+                  'counts above are a lower bound and nothing was resolved.',
+                '',
+                `Error: \`${retrievalError.message}\``
+              );
+            }
+
+            if (outdatedWithHumans.length > 0) {
+              lines.push('### Needs a human', '');
+              for (const thread of outdatedWithHumans) {
+                const who = thread.authors
+                  .filter(a => !isBotAuthor(a))
+                  .map(a => (a && a.login) || 'unknown author');
+                const where = thread.path ? `${thread.path}:${thread.line}` : 'unknown location';
+                lines.push(`- ${where} — ${who.length > 0 ? who.map(l => '@' + l).join(', ') : 'no comments yet'}`);
+              }
+              lines.push('');
+            }
+
+            const summary = lines.join('\n');
+            console.log(summary);
+            if (process.env.GITHUB_STEP_SUMMARY) {
+              const fs = require('fs');
+              fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + '\n');
+            }
+
+            if (retrievalError) {
+              core.setFailed(`cannot summarize every review thread: ${retrievalError.message}`);
+            }

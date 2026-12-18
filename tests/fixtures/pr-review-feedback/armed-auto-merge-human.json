@@ -1,0 +1,7 @@
+{
+  "prNumber": 42,
+  "pullRequest": {"id": "PR_1", "labels": ["automerge"], "autoMergeRequest": {"enabledAt": "2026-01-01T00:00:00Z"}},
+  "threads": [
+    {"id": "T_HUMAN", "comments": [{"__typename": "User", "login": "octocat"}]}
+  ]
+}
