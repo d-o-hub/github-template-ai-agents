@@ -169,9 +169,28 @@ MOCK
     for workflow in \
         update-llms-txt.yml \
         version-propagation.yml \
-        patch-release-on-label.yml; do
+        patch-release-on-label.yml \
+        track-do-harness-release.yml \
+        track-gitleaks-release.yml \
+        sync-turso-skill.yml \
+        refresh-python-locks.yml \
+        refresh-vendored-skills.yml; do
         grep -q "merge_automation_pr.sh" "$REPO_ROOT/.github/workflows/$workflow"
         grep -q "actions: write" "$REPO_ROOT/.github/workflows/$workflow"
         grep -q "statuses: write" "$REPO_ROOT/.github/workflows/$workflow"
+    done
+}
+
+@test "mutating scheduled automation is gated to the default branch and maintainer opt-in" {
+    for workflow in \
+        track-do-harness-release.yml \
+        track-gitleaks-release.yml \
+        sync-turso-skill.yml \
+        refresh-python-locks.yml \
+        refresh-vendored-skills.yml; do
+        grep -q "github.ref_name == github.event.repository.default_branch" \
+            "$REPO_ROOT/.github/workflows/$workflow"
+        grep -q "vars.MAINTAINER_AUTOMATION == 'true'" \
+            "$REPO_ROOT/.github/workflows/$workflow"
     done
 }
