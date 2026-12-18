@@ -1,17 +1,22 @@
 ---
 version: 2
-# Dependabot is configured only for ecosystems that exist in this repo:
-#   - github-actions: SHA-pinned actions in .github/workflows/
+# Dependabot covers every package ecosystem used by the template:
+#   - github-actions: SHA-pinned actions in .github/workflows/ and actions/
 #   - npm: hash-locked CI CLI tools in .github/ci-tools/
-#   - pip: root requirements-dev.txt (regenerate requirements-dev.lock after updates)
-# The Python pins in .github/ci-tools/requirements.in are uv-compiled to
-# requirements.lock and are updated manually; Dependabot's pip-compile support
-# expects a .txt lockfile, so it would not regenerate that lock correctly.
-# Ecosystems previously configured (docker, docker-compose, terraform)
-# were removed because the repo has no Dockerfiles, no docker-compose files,
-# and no Terraform manifests — Dependabot was failing weekly with
-# "No Dockerfiles nor Kubernetes YAML found in /" before the removal.
-# See commit history for the removal.
+#   - pip: root dev/test manifest, CI tools manifest, web-doc-resolver
+#     manifest, and fuzz runtime manifest
+# Dependabot updates the manifests for pip; .github/workflows/refresh-python-locks.yml
+# compiles the uv lockfiles (requirements-dev.lock, ci-tools/requirements.lock,
+# tools/web-doc-resolver/requirements.lock, fuzz/requirements.lock) after manifest
+# changes. Dependabot's pip ecosystem does not recognize uv-compiled .lock files.
+#
+# Safety defaults (2026 best practice):
+#   - cooldown delays newly published releases before PRs open (supply-chain safety)
+#   - grouped minor/patch updates keep PR volume low; security groups stay separate
+#   - scoped commit messages satisfy commitlint (type(scope): subject)
+#   - dependabot-auto-merge.yml only auto-merges verified minor/patch updates
+# Ecosystems previously configured (docker, docker-compose, terraform) were
+# removed because the repo has no manifests for them.
 updates:
   # GitHub Actions
   - package-ecosystem: "github-actions"
@@ -21,10 +26,16 @@ updates:
       day: "monday"
       time: "09:00"
       timezone: "UTC"
+    cooldown:
+      default-days: 5
+      semver-major-days: 14
+      semver-minor-days: 5
+      semver-patch-days: 3
     open-pull-requests-limit: 5
     labels:
       - "deps"
       - "github-actions"
+      - "ci"
     commit-message:
       prefix: "ci"
       # commitlint enforces type(scope): subject (scope-empty = never) and
@@ -39,6 +50,10 @@ updates:
         update-types:
           - "minor"
           - "patch"
+      github-actions-security:
+        patterns:
+          - "*"
+        applies-to: "security-updates"
 
   # Hash-locked Node CLI tools used by the workflows
   - package-ecosystem: "npm"
@@ -48,10 +63,16 @@ updates:
       day: "monday"
       time: "09:00"
       timezone: "UTC"
+    cooldown:
+      default-days: 5
+      semver-major-days: 14
+      semver-minor-days: 5
+      semver-patch-days: 3
     open-pull-requests-limit: 5
     labels:
       - "deps"
       - "javascript"
+      - "ci"
     commit-message:
       prefix: "ci"
       include: "scope"
@@ -62,6 +83,10 @@ updates:
         update-types:
           - "minor"
           - "patch"
+      ci-tools-security:
+        patterns:
+          - "*"
+        applies-to: "security-updates"
 
   # Root Python development/test dependencies
   - package-ecosystem: "pip"
@@ -71,6 +96,11 @@ updates:
       day: "monday"
       time: "09:00"
       timezone: "UTC"
+    cooldown:
+      default-days: 5
+      semver-major-days: 14
+      semver-minor-days: 5
+      semver-patch-days: 3
     open-pull-requests-limit: 5
     labels:
       - "deps"
@@ -85,3 +115,107 @@ updates:
         update-types:
           - "minor"
           - "patch"
+      python-security:
+        patterns:
+          - "*"
+        applies-to: "security-updates"
+
+  # Python CLI tools used by template workflows
+  - package-ecosystem: "pip"
+    directory: "/.github/ci-tools"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "UTC"
+    cooldown:
+      default-days: 5
+      semver-major-days: 14
+      semver-minor-days: 5
+      semver-patch-days: 3
+    open-pull-requests-limit: 5
+    labels:
+      - "deps"
+      - "python"
+      - "ci"
+      - "tools"
+    commit-message:
+      prefix: "ci"
+      include: "scope"
+    groups:
+      ci-python:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+      ci-python-security:
+        patterns:
+          - "*"
+        applies-to: "security-updates"
+
+  # Isolated web-doc-resolver tool dependencies
+  - package-ecosystem: "pip"
+    directory: "/tools/web-doc-resolver"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "UTC"
+    cooldown:
+      default-days: 5
+      semver-major-days: 14
+      semver-minor-days: 5
+      semver-patch-days: 3
+    open-pull-requests-limit: 5
+    labels:
+      - "deps"
+      - "python"
+      - "tools"
+    commit-message:
+      prefix: "ci"
+      include: "scope"
+    groups:
+      web-doc-resolver:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+      web-doc-resolver-security:
+        patterns:
+          - "*"
+        applies-to: "security-updates"
+
+  # Hash-locked Atheris runtime used by the fuzz target
+  - package-ecosystem: "pip"
+    directory: "/fuzz"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "UTC"
+    cooldown:
+      default-days: 5
+      semver-major-days: 14
+      semver-minor-days: 5
+      semver-patch-days: 3
+    open-pull-requests-limit: 5
+    labels:
+      - "deps"
+      - "python"
+      - "tools"
+    commit-message:
+      prefix: "ci"
+      include: "scope"
+    groups:
+      fuzz-runtime:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+      fuzz-runtime-security:
+        patterns:
+          - "*"
+        applies-to: "security-updates"

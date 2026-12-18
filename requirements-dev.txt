@@ -10,7 +10,7 @@
 #     --python-version 3.11 --output-file requirements-dev.lock
 pytest==9.2.0
 pytest-cov==7.1.0
-PyYAML==6.0.4
+PyYAML==6.0.5
 jsonschema==4.26.0
 ruff==0.17.7
 black==26.12.0

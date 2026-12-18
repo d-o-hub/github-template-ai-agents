@@ -57,6 +57,30 @@ def test_every_update_pins_a_scoped_commit_message():
     )
 
 
+def test_every_update_has_a_cooldown_and_semver_groups():
+    expected_cooldown = {
+        "default-days": 5,
+        "semver-major-days": 14,
+        "semver-minor-days": 5,
+        "semver-patch-days": 3,
+    }
+    for update in update_entries():
+        ecosystem = update.get("package-ecosystem", "<unknown>")
+        directory = update.get("directory", "<unknown>")
+        assert update.get("cooldown") == expected_cooldown, (
+            f"{ecosystem}@{directory}: delayed releases need a cooldown window"
+        )
+        groups = update.get("groups") or {}
+        assert any(
+            set(group.get("update-types", [])) == {"minor", "patch"}
+            for group in groups.values()
+        ), f"{ecosystem}@{directory}: minor and patch updates must be grouped"
+        assert any(
+            group.get("applies-to") == "security-updates"
+            for group in groups.values()
+        ), f"{ecosystem}@{directory}: security updates need a separate group"
+
+
 def test_prefixes_compose_a_single_conventional_scope():
     for update in update_entries():
         ecosystem = update.get("package-ecosystem", "<unknown>")

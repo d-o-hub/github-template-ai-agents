@@ -143,9 +143,25 @@ def test_dependabot_tracks_pip_with_a_scoped_commit_message():
         for update in config["updates"]
         if update.get("package-ecosystem") == "pip"
     ]
-    assert len(pip_updates) == 1, "expected exactly one pip update entry"
-    update = pip_updates[0]
-    assert update["directory"] == "/"
-    assert update["commit-message"]["prefix"] == "ci"
-    assert update["commit-message"]["include"] == "scope"
-    assert {"deps", "python"} <= set(update["labels"])
+    by_directory = {update["directory"]: update for update in pip_updates}
+    assert set(by_directory) == {
+        "/",
+        "/.github/ci-tools",
+        "/tools/web-doc-resolver",
+        "/fuzz",
+    }, "every Python manifest must be covered by Dependabot"
+    for update in pip_updates:
+        assert update["commit-message"]["prefix"] == "ci"
+        assert update["commit-message"]["include"] == "scope"
+        assert {"deps", "python"} <= set(update["labels"])
+    root = by_directory["/"]
+    assert root["cooldown"] == {
+        "default-days": 5,
+        "semver-major-days": 14,
+        "semver-minor-days": 5,
+        "semver-patch-days": 3,
+    }
+    assert any(
+        group.get("applies-to") == "security-updates"
+        for group in root["groups"].values()
+    ), "security updates must stay in their own group"

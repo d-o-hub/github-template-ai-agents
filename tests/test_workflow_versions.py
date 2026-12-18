@@ -45,6 +45,7 @@ CODEQL_SHA_TO_VERSION = {
     "9b3254085494b55a0f7c4c2b3d2d52cc712ce370": "v4.39.1",  # peeled tag v4.39.1
     "33d7b85da1a04171e211befe2c739303b9a4c066": "v4.39.3",  # tag v4.39.3
     "1bd86f2fdb4b86187fa4059f16f31a3202acc9ea": "v4.39.4",  # peeled tag v4.39.4
+    "536ab0cf61cdc964bbc218ac93b5274e7c297b2c": "v4.39.7",  # peeled tag v4.39.7
 }
 
 # Same invariant for reviewdog/action-actionlint in yaml-lint.yml. Its label on
@@ -59,6 +60,7 @@ ACTIONLINT_SHA_TO_VERSION = {
     "48e36f54d8da326b83ab061aee2cc5e01b5ca46f": "v1.80.6",  # peeled tag v1.80.6
     "619a81ec64ff8c0211cd6146eb2b21e8f1d7f440": "v1.81.1",  # tag v1.81.1
     "ae857e78c1b42b3d0a49637181b09d3d56d402b4": "v1.84.1",  # tag v1.84.1
+    "63472f129a96809089d4399247e62e489ab2d3ec": "v1.85.1",  # peeled tag v1.85.1
 }
 
 YAML_LINT_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "yaml-lint.yml"
