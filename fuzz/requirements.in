@@ -1,0 +1,7 @@
+# Python fuzzing runtime for fuzz/ targets.
+#
+# CI and the .clusterfuzzlite builder install requirements.lock with
+# --require-hashes. After changing a pin below, regenerate the lock:
+#   uv pip compile fuzz/requirements.in --universal --generate-hashes \
+#     --python-version 3.11 --output-file fuzz/requirements.lock
+atheris==3.0.0
