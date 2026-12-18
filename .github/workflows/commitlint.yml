@@ -125,7 +125,7 @@ jobs:
             echo "::error::PR to lint the edited body."
             exit 1
           fi
-          if printf '%s' "$PR_BODY" | grep -qE '.{101}'; then
+          if grep -qE '.{101}' <<< "$PR_BODY"; then
             echo "::warning::PR body has lines exceeding 100 characters."
             echo "::warning::This may trigger commitlint body-max-line-length on squash merge."
           fi

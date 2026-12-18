@@ -34,7 +34,7 @@ def exercise_frontmatter(text: str, parent_name: str) -> None:
     validate_frontmatter(data, parent_name)
 
 
-def TestOneInput(data: bytes) -> None:
+def test_one_input(data: bytes) -> None:
     fdp = atheris.FuzzedDataProvider(data)
     raw = fdp.ConsumeBytes(fdp.remaining_bytes())
     text = raw.decode("utf-8", errors="replace")
@@ -42,7 +42,7 @@ def TestOneInput(data: bytes) -> None:
 
 
 def main() -> None:
-    atheris.Setup(sys.argv, TestOneInput, enable_python_coverage=True)
+    atheris.Setup(sys.argv, test_one_input, enable_python_coverage=True)
     atheris.Fuzz()
 
 

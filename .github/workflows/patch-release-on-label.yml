@@ -37,9 +37,9 @@ jobs:
         env:
           LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
         run: |
-          if echo "$LABELS" | grep -q 'release:major'; then
+          if grep -q 'release:major' <<< "$LABELS"; then
             echo "bump=major" >> "$GITHUB_OUTPUT"
-          elif echo "$LABELS" | grep -q 'release:minor'; then
+          elif grep -q 'release:minor' <<< "$LABELS"; then
             echo "bump=minor" >> "$GITHUB_OUTPUT"
           else
             echo "bump=patch" >> "$GITHUB_OUTPUT"

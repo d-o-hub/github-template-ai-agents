@@ -14,7 +14,7 @@ import argparse
 import hashlib
 import json
 import re
-import subprocess
+import subprocess  # nosec B404 -- invokes the fixed git binary with argv lists
 import sys
 import tempfile
 import urllib.request
@@ -32,23 +32,42 @@ TEXT_REPLACEMENTS = {
 }
 
 SEMVER_TAG = re.compile(r"^v(\d+)\.(\d+)\.(\d+)$")
+COMMIT_SHA = re.compile(r"^[0-9a-f]{40}$")
+
+Entry = tuple[bytes, int]
+Indexed = tuple[str, Entry]
+Plan = tuple[str, bytes | None, int | None, str | None]
 
 
 class RefreshError(RuntimeError):
     """Raised when a refresh cannot complete safely."""
 
 
-def run(args: list[str], **kwargs) -> subprocess.CompletedProcess[bytes]:
-    return subprocess.run(args, check=False, **kwargs)
+def validate_upstream_url(url: str) -> str:
+    """Allow only the canonical upstream or an existing absolute local fixture."""
+    if url == DEFAULT_UPSTREAM_URL:
+        return url
+    candidate = Path(url)
+    if candidate.is_absolute() and candidate.is_dir():
+        return str(candidate.resolve())
+    raise RefreshError(f"unsupported upstream URL: {url}")
 
 
 def git(repo: Path, *args: str, check: bool = True) -> subprocess.CompletedProcess[bytes]:
-    result = run(["git", "-C", str(repo), *args], capture_output=True)
+    result = subprocess.run(  # nosec B603 B607 -- fixed git binary, argv list
+        ["git", "-C", str(repo), *args], check=False, capture_output=True
+    )
     if check and result.returncode != 0:
         raise RefreshError(
             f"git {' '.join(args)} failed: {result.stderr.decode(errors='replace').strip()}"
         )
     return result
+
+
+def git_remote(*args: str) -> subprocess.CompletedProcess[bytes]:
+    return subprocess.run(  # nosec B603 B607 -- fixed git binary, argv list
+        ["git", *args], check=False, capture_output=True
+    )
 
 
 def parse_manifest(text: str) -> list[dict[str, str]]:
@@ -59,15 +78,14 @@ def parse_manifest(text: str) -> list[dict[str, str]]:
 
 
 def latest_tag(url: str) -> str:
-    result = run(
-        ["git", "ls-remote", "--tags", "--refs", url],
-        capture_output=True,
-        text=True,
-    )
+    url = validate_upstream_url(url)
+    result = git_remote("ls-remote", "--tags", "--refs", "--", url)
     if result.returncode != 0:
-        raise RefreshError(f"could not list upstream tags: {result.stderr.strip()}")
+        raise RefreshError(
+            f"could not list upstream tags: {result.stderr.decode(errors='replace').strip()}"
+        )
     tags = []
-    for line in result.stdout.splitlines():
+    for line in result.stdout.decode().splitlines():
         tag = line.rsplit("refs/tags/", 1)[-1]
         match = SEMVER_TAG.match(tag)
         if match:
@@ -78,24 +96,15 @@ def latest_tag(url: str) -> str:
 
 
 def clone_upstream(url: str, tag: str, target: Path) -> None:
-    result = run(
-        [
-            "git",
-            "clone",
-            "--quiet",
-            "--single-branch",
-            "--branch",
-            tag,
-            "--depth",
-            "1",
-            url,
-            str(target),
-        ],
-        capture_output=True,
-        text=True,
+    url = validate_upstream_url(url)
+    result = git_remote(
+        "clone", "--quiet", "--single-branch", "--branch", tag,
+        "--depth", "1", "--", url, str(target),
     )
     if result.returncode != 0:
-        raise RefreshError(f"could not clone {url}@{tag}: {result.stderr.strip()}")
+        raise RefreshError(
+            f"could not clone {url}@{tag}: {result.stderr.decode(errors='replace').strip()}"
+        )
 
 
 def ensure_commit(repo: Path, commit: str) -> None:
@@ -106,9 +115,9 @@ def ensure_commit(repo: Path, commit: str) -> None:
         git(repo, "fetch", "--quiet", "origin", commit)
 
 
-def tree_files(repo: Path, commit: str, path: str) -> dict[str, tuple[bytes, int]]:
+def tree_files(repo: Path, commit: str, path: str) -> dict[str, Entry]:
     result = git(repo, "ls-tree", "-r", "-z", commit, "--", path)
-    files: dict[str, tuple[bytes, int]] = {}
+    files: dict[str, Entry] = {}
     for entry in result.stdout.split(b"\0"):
         if not entry:
             continue
@@ -122,8 +131,8 @@ def tree_files(repo: Path, commit: str, path: str) -> dict[str, tuple[bytes, int
     return files
 
 
-def local_files(root: Path) -> dict[str, tuple[bytes, int]]:
-    files: dict[str, tuple[bytes, int]] = {}
+def local_files(root: Path) -> dict[str, Entry]:
+    files: dict[str, Entry] = {}
     for path in sorted(root.rglob("*")):
         if path.is_file():
             rel = path.relative_to(root).as_posix()
@@ -148,45 +157,90 @@ def adapt_text(skill: str, content: bytes) -> bytes:
     return content
 
 
-def merge_file(
-    temp: Path, local: bytes, base: bytes, target: bytes
-) -> tuple[bytes | None, bool]:
-    ours = temp / "ours"
-    ancestor = temp / "base"
-    theirs = temp / "theirs"
+def merge_file(temp: Path, local: bytes, base: bytes, target: bytes) -> tuple[bytes | None, bool]:
+    ours, ancestor, theirs = temp / "ours", temp / "base", temp / "theirs"
     ours.write_bytes(local)
     ancestor.write_bytes(base)
     theirs.write_bytes(target)
-    result = run(
+    result = subprocess.run(  # nosec B603 B607 -- fixed git binary, argv list
         [
-            "git",
-            "merge-file",
-            "-p",
-            "-L",
-            "local",
-            "-L",
-            "upstream-base",
-            "-L",
-            "upstream-target",
-            str(ours),
-            str(ancestor),
-            str(theirs),
+            "git", "merge-file", "-p", "-L", "local", "-L", "upstream-base",
+            "-L", "upstream-target", str(ours), str(ancestor), str(theirs),
         ],
-        capture_output=True,
+        check=False, capture_output=True,
     )
     if result.returncode == 0:
         return result.stdout, False
     return None, True
 
 
+def _plan_delete(
+    skill: str, rel: str, base_entry: Indexed | None, local_entry: Entry | None,
+    base_content: bytes | None, local_content: bytes | None,
+) -> Plan:
+    if local_entry is None:
+        return ("pop", None, None, None)
+    if base_entry is not None and local_content == base_content:
+        return ("pop", None, None, f"remove {skill}/{rel}")
+    raise RefreshError(
+        f"{skill}: upstream deleted {rel} but local content differs; resolve manually"
+    )
+
+
+def _plan_update(
+    skill: str, rel: str, temp: Path, base_entry: Indexed | None, target_entry: Indexed,
+    local_entry: Entry | None, base_content: bytes | None, target_content: bytes,
+    local_content: bytes | None,
+) -> Plan | None:
+    if local_entry is None:
+        if base_entry is None:
+            return ("set", target_content, target_entry[1][1], f"add {skill}/{rel}")
+        raise RefreshError(f"{skill}: local file {rel} is missing while upstream changed it")
+    if base_entry is not None and local_content == base_content:
+        return ("set", target_content, local_entry[1], f"update {skill}/{rel}")
+    if base_entry is None:
+        if local_content == target_content:
+            return None
+        raise RefreshError(
+            f"{skill}: both local and upstream added {rel} with different content"
+        )
+    merged, conflicted = merge_file(
+        temp, local_content or b"", base_content or b"", target_content
+    )
+    if conflicted or merged is None:
+        raise RefreshError(f"{skill}: three-way merge conflicted in {rel}; resolve manually")
+    if merged == local_content:
+        return None
+    return ("set", merged, local_entry[1], f"merge {skill}/{rel}")
+
+
+def _plan_change(
+    skill: str, rel: str, temp: Path, base_entry: Indexed | None,
+    target_entry: Indexed | None, local_entry: Entry | None,
+) -> Plan | None:
+    base_content = adapt_text(skill, base_entry[1][0]) if base_entry else None
+    target_content = adapt_text(skill, target_entry[1][0]) if target_entry else None
+    local_content = local_entry[0] if local_entry else None
+    if base_content == target_content:
+        if target_entry is not None and local_entry is None:
+            raise RefreshError(
+                f"{skill}: local file {rel} is missing; cannot preserve deletion automatically"
+            )
+        return None
+    if target_entry is None:
+        return _plan_delete(
+            skill, rel, base_entry, local_entry, base_content, local_content
+        )
+    return _plan_update(
+        skill, rel, temp, base_entry, target_entry, local_entry,
+        base_content, target_content or b"", local_content,
+    )
+
+
 def merge_skill(
-    skill: str,
-    upstream: Path,
-    base_commit: str,
-    target_commit: str,
-    upstream_path: str,
-    local_root: Path,
-) -> tuple[dict[str, tuple[bytes, int]], list[str]]:
+    skill: str, upstream: Path, base_commit: str, target_commit: str,
+    upstream_path: str, local_root: Path,
+) -> tuple[dict[str, Entry], list[str]]:
     base = tree_files(upstream, base_commit, upstream_path)
     target = tree_files(upstream, target_commit, upstream_path)
     local = local_files(local_root)
@@ -205,70 +259,23 @@ def merge_skill(
     with tempfile.TemporaryDirectory(prefix="merge-skill-") as tmp:
         temp = Path(tmp)
         for rel in all_paths:
-            base_entry = base_by_local.get(rel)
-            target_entry = target_by_local.get(rel)
-            base_content = adapt_text(skill, base_entry[1][0]) if base_entry else None
-            target_content = adapt_text(skill, target_entry[1][0]) if target_entry else None
-            local_entry = local.get(rel)
-            local_content = local_entry[0] if local_entry else None
-
-            if base_content == target_content:
-                if target_entry is not None and local_entry is None:
-                    raise RefreshError(
-                        f"{skill}: local file {rel} is missing; cannot preserve deletion automatically"
-                    )
-                continue
-
-            if target_entry is None:
-                if local_entry is None:
-                    final.pop(rel, None)
-                    continue
-                if base_entry is not None and local_content == base_content:
-                    final.pop(rel, None)
-                    changes.append(f"remove {skill}/{rel}")
-                    continue
-                raise RefreshError(
-                    f"{skill}: upstream deleted {rel} but local content differs; resolve manually"
-                )
-
-            if local_entry is None:
-                if base_entry is None:
-                    final[rel] = (target_content or b"", target_entry[1][1])
-                    changes.append(f"add {skill}/{rel}")
-                    continue
-                raise RefreshError(
-                    f"{skill}: local file {rel} is missing while upstream changed it"
-                )
-
-            if base_entry is not None and local_content == base_content:
-                final[rel] = (target_content or b"", local_entry[1])
-                changes.append(f"update {skill}/{rel}")
-                continue
-
-            if base_entry is None:
-                if local_content == target_content:
-                    continue
-                raise RefreshError(
-                    f"{skill}: both local and upstream added {rel} with different content"
-                )
-
-            merged, conflicted = merge_file(
-                temp,
-                local_content or b"",
-                base_content or b"",
-                target_content or b"",
+            plan = _plan_change(
+                skill, rel, temp, base_by_local.get(rel),
+                target_by_local.get(rel), local.get(rel),
             )
-            if conflicted or merged is None:
-                raise RefreshError(
-                    f"{skill}: three-way merge conflicted in {rel}; resolve manually"
-                )
-            if merged != local_content:
-                final[rel] = (merged, local_entry[1])
-                changes.append(f"merge {skill}/{rel}")
+            if plan is None:
+                continue
+            action, content, mode, change = plan
+            if action == "pop":
+                final.pop(rel, None)
+            else:
+                final[rel] = (content or b"", mode or 0)
+            if change:
+                changes.append(change)
     return final, changes
 
 
-def tree_digest(files: dict[str, tuple[bytes, int]]) -> str:
+def tree_digest(files: dict[str, Entry]) -> str:
     digest = hashlib.sha256()
     for rel in sorted(files):
         file_hash = hashlib.sha256(files[rel][0]).hexdigest()
@@ -276,7 +283,7 @@ def tree_digest(files: dict[str, tuple[bytes, int]]) -> str:
     return digest.hexdigest()
 
 
-def apply_tree(root: Path, files: dict[str, tuple[bytes, int]]) -> None:
+def apply_tree(root: Path, files: dict[str, Entry]) -> None:
     existing = {
         path.relative_to(root).as_posix() for path in root.rglob("*") if path.is_file()
     }
@@ -293,11 +300,24 @@ def apply_tree(root: Path, files: dict[str, tuple[bytes, int]]) -> None:
             directory.rmdir()
 
 
+MANIFEST_PIN_FIELDS = ("version", "commit", "content_sha256")
+
+
+def _updated_manifest_line(
+    line: str, current: str | None, updates: dict[str, dict[str, str]]
+) -> str:
+    if current not in updates:
+        return line
+    for key in MANIFEST_PIN_FIELDS:
+        if re.match(rf"^{key}\s*=", line):
+            return f'{key} = "{updates[current][key]}"\n'
+    return line
+
+
 def update_manifest(text: str, updates: dict[str, dict[str, str]]) -> str:
-    lines = text.splitlines(keepends=True)
     output: list[str] = []
     current: str | None = None
-    for line in lines:
+    for line in text.splitlines(keepends=True):
         if line.strip() == "[[skills]]":
             current = None
             output.append(line)
@@ -307,25 +327,16 @@ def update_manifest(text: str, updates: dict[str, dict[str, str]]) -> str:
             current = name_match.group(1)
             output.append(line)
             continue
-        if current in updates:
-            replaced = False
-            for key in ("version", "commit", "content_sha256"):
-                if re.match(rf"^{key}\s*=", line):
-                    output.append(f'{key} = "{updates[current][key]}"\n')
-                    replaced = True
-                    break
-            if replaced:
-                continue
-        output.append(line)
+        output.append(_updated_manifest_line(line, current, updates))
     return "".join(output)
 
 
-def fetch_pin_sha(repo_root: Path, tag: str) -> str:
-    url = (
-        f"https://github.com/d-o-hub/do-harness/releases/download/{tag}/checksums.txt"
-    )
+def fetch_pin_sha(tag: str) -> str:
+    if not SEMVER_TAG.match(tag):
+        raise RefreshError(f"invalid release tag: {tag}")
+    url = f"https://github.com/d-o-hub/do-harness/releases/download/{tag}/checksums.txt"
     try:
-        with urllib.request.urlopen(url, timeout=60) as response:
+        with urllib.request.urlopen(url, timeout=60) as response:  # nosec B310
             checksums = response.read().decode()
     except Exception as exc:  # noqa: BLE001 - surface a clear refresh failure
         raise RefreshError(f"could not fetch {url}: {exc}") from exc
@@ -337,96 +348,99 @@ def fetch_pin_sha(repo_root: Path, tag: str) -> str:
     raise RefreshError(f"checksums.txt has no entry for {asset}")
 
 
-def refresh(
-    repo_root: Path,
-    upstream_url: str,
-    requested_tag: str | None,
-    update_pin: bool,
-) -> tuple[str, list[str]]:
+def _pin_update(repo_root: Path, tag: str) -> tuple[Path, str] | None:
+    pin_path = repo_root / ".github" / "do-harness-pin.json"
+    pin = json.loads(pin_path.read_text(encoding="utf-8"))
+    current_tag = pin.get("tag", "")
+    if not (SEMVER_TAG.match(tag) and SEMVER_TAG.match(current_tag)):
+        return None
+    current = tuple(int(part) for part in current_tag.lstrip("v").split("."))
+    if tuple(int(part) for part in tag.lstrip("v").split(".")) <= current:
+        return None
+    pin_text = json.dumps(
+        {"tag": tag, "sha256": fetch_pin_sha(tag)}, indent=2
+    ) + "\n"
+    return pin_path, pin_text
+
+
+def _process_entry(
+    repo_root: Path, upstream: Path, entry: dict[str, str], tag: str,
+    target_commit: str, version: str,
+) -> tuple[Path, dict[str, Entry], list[str], dict[str, str]] | None:
+    name = entry.get("name", "")
+    path = entry.get("path", "")
+    upstream_path = entry.get("upstream_path", "")
+    current_commit = entry.get("commit", "")
+    if not (name and path and upstream_path and current_commit):
+        raise RefreshError(f"incomplete manifest entry: {entry}")
+    if not COMMIT_SHA.match(current_commit):
+        raise RefreshError(f"{name}: invalid pinned commit: {current_commit}")
+    ensure_commit(upstream, current_commit)
+    is_ahead = git(
+        upstream, "merge-base", "--is-ancestor", target_commit, current_commit, check=False
+    ).returncode == 0
+    if is_ahead and current_commit != target_commit:
+        print(f"{name}: pinned commit {current_commit[:12]} is newer than {tag}; skipping")
+        return None
+    local_root = repo_root / path
+    if not local_root.is_dir():
+        raise RefreshError(f"{name}: local skill directory missing: {path}")
+    final, changes = merge_skill(
+        name, upstream, current_commit, target_commit, upstream_path, local_root
+    )
+    digest = tree_digest(final)
+    changed_pin = (
+        current_commit != target_commit
+        or entry.get("version") != version
+        or entry.get("content_sha256") != digest
+    )
+    if not (changes or changed_pin):
+        return None
+    update = {"version": version, "commit": target_commit, "content_sha256": digest}
+    if changed_pin:
+        changes = [*changes, f"pin {name} -> {version} @ {target_commit[:12]}"]
+    return local_root, final, changes, update
+
+
+def _collect_staged(
+    repo_root: Path, upstream: Path, entries: list[dict[str, str]], tag: str,
+    target_commit: str, version: str,
+) -> tuple[dict[str, dict[str, str]], list[tuple[Path, dict[str, Entry]]], list[str]]:
+    manifest_updates: dict[str, dict[str, str]] = {}
+    staged: list[tuple[Path, dict[str, Entry]]] = []
+    all_changes: list[str] = []
+    for entry in entries:
+        result = _process_entry(repo_root, upstream, entry, tag, target_commit, version)
+        if result is None:
+            continue
+        local_root, final, changes, update = result
+        manifest_updates[entry.get("name", "")] = update
+        staged.append((local_root, final))
+        all_changes.extend(changes)
+    return manifest_updates, staged, all_changes
+
+
+def refresh(repo_root: Path, requested_tag: str | None, update_pin: bool) -> tuple[str, list[str]]:
     manifest_path = repo_root / ".agents" / "skills-manifest.toml"
     manifest_text = manifest_path.read_text(encoding="utf-8")
     entries = parse_manifest(manifest_text)
     if not entries:
         raise RefreshError("skills manifest has no [[skills]] entries")
 
-    tag = requested_tag or latest_tag(upstream_url)
+    url = validate_upstream_url(DEFAULT_UPSTREAM_URL)
+    tag = requested_tag or latest_tag(url)
     if not SEMVER_TAG.match(tag):
         raise RefreshError(f"invalid release tag: {tag}")
     version = tag.lstrip("v")
-    manifest_updates: dict[str, dict[str, str]] = {}
-    all_changes: list[str] = []
 
     with tempfile.TemporaryDirectory(prefix="do-harness-upstream-") as tmp:
         upstream = Path(tmp) / "repo"
-        clone_upstream(upstream_url, tag, upstream)
+        clone_upstream(url, tag, upstream)
         target_commit = git(upstream, "rev-parse", f"{tag}^{{commit}}").stdout.decode().strip()
-
-        staged: list[tuple[Path, dict[str, tuple[bytes, int]]]] = []
-        for entry in entries:
-            name = entry.get("name", "")
-            path = entry.get("path", "")
-            upstream_path = entry.get("upstream_path", "")
-            current_commit = entry.get("commit", "")
-            if not (name and path and upstream_path and current_commit):
-                raise RefreshError(f"incomplete manifest entry: {entry}")
-            ensure_commit(upstream, current_commit)
-            is_ahead = (
-                git(
-                    upstream,
-                    "merge-base",
-                    "--is-ancestor",
-                    target_commit,
-                    current_commit,
-                    check=False,
-                ).returncode
-                == 0
-            )
-            if is_ahead and current_commit != target_commit:
-                print(f"{name}: pinned commit {current_commit[:12]} is newer than {tag}; skipping")
-                continue
-            local_root = repo_root / path
-            if not local_root.is_dir():
-                raise RefreshError(f"{name}: local skill directory missing: {path}")
-            final, changes = merge_skill(
-                name, upstream, current_commit, target_commit, upstream_path, local_root
-            )
-            digest = tree_digest(final)
-            changed_pin = (
-                current_commit != target_commit
-                or entry.get("version") != version
-                or entry.get("content_sha256") != digest
-            )
-            if changes or changed_pin:
-                manifest_updates[name] = {
-                    "version": version,
-                    "commit": target_commit,
-                    "content_sha256": digest,
-                }
-                staged.append((local_root, final))
-                all_changes.extend(changes)
-                if changed_pin:
-                    all_changes.append(f"pin {name} -> {version} @ {target_commit[:12]}")
-
-        pin_update = None
-        if update_pin:
-            pin_path = repo_root / ".github" / "do-harness-pin.json"
-            pin = json.loads(pin_path.read_text(encoding="utf-8"))
-            current_tag = pin.get("tag", "")
-            if SEMVER_TAG.match(tag) and SEMVER_TAG.match(current_tag):
-                current_version = tuple(
-                    int(part) for part in current_tag.lstrip("v").split(".")
-                )
-                new_version = tuple(int(part) for part in version.split("."))
-                if new_version > current_version:
-                    pin_update = (
-                        pin_path,
-                        json.dumps(
-                            {"tag": tag, "sha256": fetch_pin_sha(repo_root, tag)},
-                            indent=2,
-                        )
-                        + "\n",
-                    )
-
+        manifest_updates, staged, all_changes = _collect_staged(
+            repo_root, upstream, entries, tag, target_commit, version
+        )
+        pin_update = _pin_update(repo_root, tag) if update_pin else None
         if staged:
             for local_root, final in staged:
                 apply_tree(local_root, final)
@@ -444,16 +458,13 @@ def refresh(
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("repo_root", type=Path)
-    parser.add_argument("--upstream-url", default=DEFAULT_UPSTREAM_URL)
     parser.add_argument("--tag")
     parser.add_argument("--update-pin", action="store_true")
     args = parser.parse_args(argv)
 
     repo_root = args.repo_root.resolve()
     try:
-        tag, changes = refresh(
-            repo_root, args.upstream_url, args.tag, args.update_pin
-        )
+        tag, changes = refresh(repo_root, args.tag, args.update_pin)
     except RefreshError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2

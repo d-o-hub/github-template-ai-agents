@@ -71,7 +71,7 @@ jobs:
           # Feed the downloaded FDRT/hotfix events into .agents/metrics/, the
           # only input location generate_report.py reads (*.jsonl line counts).
           # Created only when artifacts were downloaded - never empty.
-          if find dora-metrics -type f -name '*.jsonl' | grep -q .; then
+          if [[ -n "$(find dora-metrics -type f -name '*.jsonl' -print -quit)" ]]; then
             find dora-metrics -type f -name '*.jsonl' -print0 | sort -z \
               | xargs -0 cat > .agents/metrics/dora-metrics.jsonl
           else

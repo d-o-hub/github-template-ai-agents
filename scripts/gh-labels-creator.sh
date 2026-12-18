@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+readonly LABEL_COLOR_PURPLE="5319e7"
+
 if ! command -v gh &> /dev/null || ! command -v jq &> /dev/null; then
     printf "Error: GitHub CLI (gh) and jq are required.\n" >&2
     exit 1
@@ -45,7 +47,7 @@ printf "Creating labels...\n"
 create_label "d73a4a" "Something isn't working" "bug"
 create_label "a2eeef" "New feature request" "feature"
 create_label "0075ca" "Improvements or additions to documentation" "documentation"
-create_label "5319e7" "Opt-in native auto-merge (squash) when CI is green. Add label to enable." "automerge"
+create_label "$LABEL_COLOR_PURPLE" "Opt-in native auto-merge (squash) when CI is green. Add label to enable." "automerge"
 create_label "d876e3" "Further information is requested" "question"
 create_label "8b949e" "Open-ended conversation or design discussion" "discussion"
 create_label "b60205" "Security-related issue" "security"
@@ -59,7 +61,7 @@ create_label "e4e669" "Needs categorization or investigation" "status: needs tri
 create_label "cccccc" "Duplicate of another issue/PR" "status: duplicate"
 create_label "ffffff" "Not planned to be fixed or implemented" "status: wontfix"
 create_label "0366d6" "Code improvements without behavior change" "refactor"
-create_label "5319e7" "Performance-related improvement" "performance"
+create_label "$LABEL_COLOR_PURPLE" "Performance-related improvement" "performance"
 create_label "f4c542" "Related to automated/manual tests" "tests"
 create_label "fef2c0" "Maintenance task, tooling update, cleanup" "chore"
 create_label "cfd3d7" "Dependency updates or changes" "deps"
@@ -67,9 +69,9 @@ create_label "1d76db" "GitHub Actions workflow or action updates" "github-action
 create_label "f9d0c4" "JavaScript and Node package updates" "javascript"
 create_label "3572a5" "Python package updates" "python"
 create_label "bfd4f2" "Developer tooling and CLI updates" "tools"
-create_label "5319e7" "Agent skill updates" "skills"
+create_label "$LABEL_COLOR_PURPLE" "Agent skill updates" "skills"
 create_label "1d76db" "Automated maintenance updates" "automation"
-create_label "5319e7" "Upstream documentation-driven skill sync" "skill-update"
+create_label "$LABEL_COLOR_PURPLE" "Upstream documentation-driven skill sync" "skill-update"
 create_label "d4c5f9" "CI status tracking PR - exempt from stale automation" "ci-status"
 create_label "d4c5f9" "Related to CI workflows or pipeline failures" "ci"
 create_label "cccccc" "Alias of 'status: duplicate'; applied by the dedup automation" "duplicate"
@@ -79,7 +81,7 @@ create_label "0e8a16" "Patch release: bump VERSION patch digit" "release:patch"
 create_label "1d76db" "Minor release: bump VERSION minor digit" "release:minor"
 create_label "d73a4a" "Major release: bump VERSION major digit" "release:major"
 create_label "b60205" "Failed deployment or release; triggers FDRT tracking" "release-failure"
-create_label "5319e7" "Authored or automated by an AI agent" "agentic"
+create_label "$LABEL_COLOR_PURPLE" "Authored or automated by an AI agent" "agentic"
 create_label "cfd3d7" "Version pinned deliberately; do not auto-bump" "pinned"
 create_label "0366d6" "Planned for a future release" "roadmap"
 create_label "fef2c0" "Draft; not ready for review or merge" "work-in-progress"

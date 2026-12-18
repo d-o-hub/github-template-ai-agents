@@ -74,10 +74,12 @@ jobs:
           CURRENT_VERSION="${CURRENT_VERSION#v}"
           LATEST_VERSION="${LATEST#v}"
 
-          echo "latest=$LATEST" >> "$GITHUB_OUTPUT"
-          echo "latest_version=$LATEST_VERSION" >> "$GITHUB_OUTPUT"
-          echo "target_sha=$REF_SHA" >> "$GITHUB_OUTPUT"
-          echo "current=$CURRENT_VERSION" >> "$GITHUB_OUTPUT"
+          {
+            echo "latest=$LATEST"
+            echo "latest_version=$LATEST_VERSION"
+            echo "target_sha=$REF_SHA"
+            echo "current=$CURRENT_VERSION"
+          } >> "$GITHUB_OUTPUT"
           echo "Pinned: $CURRENT_VERSION / Latest: $LATEST"
 
           if [[ "$REF_SHA" == "$CURRENT_SHA" ]]; then

@@ -49,7 +49,8 @@ def _load_fuzz_target(monkeypatch):
     spec = importlib.util.spec_from_file_location(
         "fuzz_skill_frontmatter_under_test", FUZZ_TARGET
     )
-    assert spec is not None and spec.loader is not None
+    assert spec is not None
+    assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     path_before = list(sys.path)
     try:
@@ -63,7 +64,7 @@ def test_fuzz_target_uses_atheris_entrypoint():
     source = FUZZ_TARGET.read_text(encoding="utf-8")
     assert re.search(r"^import atheris$", source, re.MULTILINE)
     assert "atheris.instrument_all()" in source
-    assert "atheris.Setup(sys.argv, TestOneInput" in source
+    assert "atheris.Setup(sys.argv, test_one_input" in source
     assert "atheris.Fuzz()" in source
 
 
@@ -80,9 +81,9 @@ def test_fuzz_target_handles_seed_corpus_and_malformed_documents(monkeypatch):
     seeds = sorted(CORPUS_DIR.glob("*.md"))
     assert seeds
     for seed in seeds:
-        module.TestOneInput(seed.read_bytes())
-    module.TestOneInput(b"not frontmatter")
-    module.TestOneInput(b"---\nname: [unclosed\ndescription: \"unterminated\n---\n")
+        module.test_one_input(seed.read_bytes())
+    module.test_one_input(b"not frontmatter")
+    module.test_one_input(b"---\nname: [unclosed\ndescription: \"unterminated\n---\n")
 
 
 def test_clusterfuzzlite_project_targets_python():
@@ -128,9 +129,11 @@ def test_fuzz_workflow_declares_read_only_permissions_timeouts_and_pins():
     assert uses, "fuzz workflow should use pinned checkout/setup actions"
     for action, label in uses:
         assert re.fullmatch(r"[^@]+@[0-9a-f]{40}", action), action
-        assert label and re.fullmatch(r"v\d+\.\d+\.\d+", label), action
+        assert label is not None, action
+        assert re.fullmatch(r"v\d+\.\d+\.\d+", label), action
     assert "--require-hashes" in raw
     assert "-r fuzz/requirements.lock" in raw
     assert ".clusterfuzzlite/Dockerfile" in raw
     assert "workflow_dispatch:" in raw
-    assert "schedule:" in raw and "cron:" in raw
+    assert "schedule:" in raw
+    assert "cron:" in raw

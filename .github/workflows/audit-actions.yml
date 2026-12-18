@@ -36,7 +36,7 @@ jobs:
               continue
             fi
 
-            if echo "$EXCEPTIONS" | grep -qw "$ACTION"; then
+            if grep -qw "$ACTION" <<< "$EXCEPTIONS"; then
               echo "SKIPPED (exception): $ref"
               continue
             fi
