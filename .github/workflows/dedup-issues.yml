@@ -39,67 +39,158 @@ jobs:
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3  # v9.0.0
         with:
           script: |
-            const cutoff = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
-            const issues = [];
-            let page = 1;
-            const perPage = 100;
+            // The grace-period decision is read entirely from GitHub so that a
+            // rerun or a late page of results cannot change what counts as
+            // evidence: every list is paginated, a dispute counts wherever it
+            // was left, and the timer belongs to the latest notice of the
+            // current duplicate-label cycle.
+            const DUPLICATE_LABEL = 'duplicate';
+            const PER_PAGE = 100;
+            const GRACE_PERIOD_MS = 3 * 24 * 60 * 60 * 1000;
+            const cutoff = new Date(Date.now() - GRACE_PERIOD_MS);
+            const repo = { ...context.repo };
 
-            // Fetch all open issues with 'duplicate' label
-            while (true) {
-              const { data } = await github.rest.issues.listForRepo({
-                ...context.repo,
-                state: 'open',
-                labels: 'duplicate',
-                per_page: perPage,
-                page
-              });
-              issues.push(...data);
-              if (data.length < perPage) break;
-              page += 1;
+            async function collectAll(list, params) {
+              const items = [];
+              let page = 1;
+              while (true) {
+                const { data } = await list({ ...params, per_page: PER_PAGE, page });
+                if (!Array.isArray(data)) {
+                  throw new Error(`unexpected ${list.name} response`);
+                }
+                items.push(...data);
+                if (data.length < PER_PAGE) break;
+                page += 1;
+              }
+              return items;
             }
+
+            function labelNamesOf(issue) {
+              return (issue.labels || []).map(l => (typeof l === 'string' ? l : l.name));
+            }
+
+            function isDuplicateNotice(c) {
+              return Boolean(c.user) &&
+                c.user.type === 'Bot' &&
+                typeof c.body === 'string' &&
+                c.body.includes('auto-closed after 3 days');
+            }
+
+            // The most recent application of the duplicate label opens the
+            // current cycle; a notice created before it belongs to a previous
+            // grace period and must not arm this one.
+            function cycleStartedAt(events) {
+              let startedAt = null;
+              for (const event of events) {
+                if (event.event !== 'labeled') continue;
+                const name = event.label && event.label.name;
+                if (name !== DUPLICATE_LABEL) continue;
+                const at = new Date(event.created_at);
+                if (!startedAt || at > startedAt) startedAt = at;
+              }
+              return startedAt;
+            }
+
+            async function inspect(issueNumber) {
+              const [reactions, comments, events] = await Promise.all([
+                collectAll(github.rest.reactions.listForIssue, { ...repo, issue_number: issueNumber }),
+                collectAll(github.rest.issues.listComments, { ...repo, issue_number: issueNumber }),
+                collectAll(github.rest.issues.listEvents, { ...repo, issue_number: issueNumber }),
+              ]);
+              const startedAt = cycleStartedAt(events);
+              const notices = comments
+                .filter(isDuplicateNotice)
+                .map(c => ({ id: c.id, createdAt: new Date(c.created_at) }))
+                .filter(n => startedAt !== null && n.createdAt >= startedAt)
+                .sort((a, b) => b.createdAt - a.createdAt);
+              return {
+                startedAt,
+                notice: notices[0] || null,
+                disputed: reactions.some(r => r.content === '-1'),
+              };
+            }
+
+            const issues = await collectAll(github.rest.issues.listForRepo, {
+              ...repo,
+              state: 'open',
+              labels: DUPLICATE_LABEL,
+            });
 
             console.log(`Checking ${issues.length} duplicate issues...`);
 
             for (const issue of issues) {
               if (issue.pull_request) continue;
 
-              // Check for a 👎 reaction — user disputed the duplicate call
-              const { data: reactions } = await github.rest.reactions.listForIssue({
-                ...context.repo,
-                issue_number: issue.number,
-              });
-              const disputed = reactions.some(r => r.content === '-1');
-              if (disputed) {
+              let evidence;
+              try {
+                evidence = await inspect(issue.number);
+              } catch (error) {
+                console.log(`#${issue.number}: evidence unavailable (${error.message}) — leaving state unchanged`);
+                continue;
+              }
+
+              if (evidence.disputed) {
                 console.log(`#${issue.number} disputed — skipping`);
                 continue;
               }
 
-              // Find the bot comment that set the grace-period timer
-              const { data: comments } = await github.rest.issues.listComments({
-                ...context.repo,
-                issue_number: issue.number,
-              });
-              const flagComment = comments.find(
-                c => c.user.type === 'Bot' &&
-                  c.body.includes('auto-closed after 3 days')
-              );
+              if (evidence.startedAt === null) {
+                console.log(`#${issue.number} has no duplicate label event — leaving state unchanged`);
+                continue;
+              }
 
-              // If no bot comment found, fallback to updated_at (safety)
-              const flaggedAt = flagComment ? new Date(flagComment.created_at) : new Date(issue.updated_at);
+              if (!evidence.notice) {
+                console.log(`#${issue.number} has no notice in the current cycle — leaving state unchanged`);
+                continue;
+              }
 
+              // A 👎 on the notice itself is the documented dispute channel, so
+              // reactions on the notice are evidence alongside the issue ones.
+              let noticeReactions;
+              try {
+                noticeReactions = await collectAll(github.rest.reactions.listForIssueComment, {
+                  ...repo,
+                  comment_id: evidence.notice.id,
+                });
+              } catch (error) {
+                console.log(`#${issue.number}: notice reactions unavailable ` +
+                  `(${error.message}) — leaving state unchanged`);
+                continue;
+              }
+
+              if (noticeReactions.some(r => r.content === '-1')) {
+                console.log(`#${issue.number} notice disputed — skipping`);
+                continue;
+              }
+
+              const flaggedAt = evidence.notice.createdAt;
               if (flaggedAt > cutoff) {
                 console.log(`#${issue.number} flagged too recently (${flaggedAt.toISOString()}) — skipping`);
                 continue;
               }
 
-              // Close the issue
+              // Re-read the issue immediately before writing: it may have been
+              // closed, relabeled or disputed while this loop was running.
+              let current;
+              try {
+                const { data } = await github.rest.issues.get({ ...repo, issue_number: issue.number });
+                current = data;
+              } catch (error) {
+                console.log(`#${issue.number}: state recheck failed (${error.message}) — leaving state unchanged`);
+                continue;
+              }
+              if (current.state !== 'open' || !labelNamesOf(current).includes(DUPLICATE_LABEL)) {
+                console.log(`#${issue.number} is no longer an open duplicate — skipping`);
+                continue;
+              }
+
               await github.rest.issues.createComment({
-                ...context.repo,
+                ...repo,
                 issue_number: issue.number,
                 body: '🤖 Closing as duplicate — grace period elapsed with no dispute.',
               });
               await github.rest.issues.update({
-                ...context.repo,
+                ...repo,
                 issue_number: issue.number,
                 state: 'closed',
                 state_reason: 'not_planned',

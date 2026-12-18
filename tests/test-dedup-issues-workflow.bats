@@ -70,3 +70,103 @@ setup() {
     # Still needed: detection labels and auto-close mutates issues
     grep -q "issues: write" "$WORKFLOW_FILE"
 }
+
+# ─── Behavioural scenarios for the auto-close decision ────────────────────────
+# Each scenario runs the workflow's github-script body against
+# tests/fixtures/dedup-issues/mock-autoclose.mjs, so the acceptance rules
+# (pagination, disputes, label cycles, missing evidence) are exercised instead
+# of merely grepped out of the YAML.
+
+setup_autoclose_script() {
+    FIXTURES="$REPO_ROOT/tests/fixtures/dedup-issues"
+    TMP_DIR="$(mktemp -d)"
+    SCRIPT_JS="$TMP_DIR/autoclose.js"
+    python3 - "$WORKFLOW_FILE" "$SCRIPT_JS" <<'PY'
+import sys
+
+import yaml
+
+with open(sys.argv[1], encoding="utf-8") as handle:
+    workflow = yaml.safe_load(handle)
+steps = workflow["jobs"]["auto-close"]["steps"]
+script = next(step["with"]["script"] for step in steps if "script" in step.get("with", {}))
+with open(sys.argv[2], "w", encoding="utf-8") as handle:
+    handle.write(script)
+PY
+}
+
+teardown() {
+    [ -n "${TMP_DIR:-}" ] && rm -rf -- "$TMP_DIR"
+    return 0
+}
+
+run_scenario() {
+    node "$FIXTURES/mock-autoclose.mjs" "$SCRIPT_JS" "$FIXTURES/$1"
+}
+
+@test "dedup auto-close keeps the issue open for a dispute on page two" {
+    setup_autoclose_script
+    run run_scenario disputed-reactions-page-two.json
+    [ "$status" -eq 0 ]
+    [ "$(jq -r '.closed | length' <<<"$output")" -eq 0 ]
+    [ "$(jq -r '.failure' <<<"$output")" = "null" ]
+}
+
+@test "dedup auto-close honours a dispute left on the duplicate notice" {
+    setup_autoclose_script
+    run run_scenario disputed-notice.json
+    [ "$status" -eq 0 ]
+    [ "$(jq -r '.closed | length' <<<"$output")" -eq 0 ]
+    jq -r '.logs[]' <<<"$output" | grep -q "notice disputed"
+}
+
+@test "dedup auto-close starts a fresh window after the label is reapplied" {
+    setup_autoclose_script
+    run run_scenario relabeled-fresh-window.json
+    [ "$status" -eq 0 ]
+    [ "$(jq -r '.closed | length' <<<"$output")" -eq 0 ]
+    jq -r '.logs[]' <<<"$output" | grep -q "flagged too recently"
+}
+
+@test "dedup auto-close never falls back to updated_at without a notice" {
+    setup_autoclose_script
+    grep -q "no notice in the current cycle" "$WORKFLOW_FILE"
+    ! grep -q "issue.updated_at" "$WORKFLOW_FILE"
+    run run_scenario missing-notice.json
+    [ "$status" -eq 0 ]
+    [ "$(jq -r '.closed | length' <<<"$output")" -eq 0 ]
+}
+
+@test "dedup auto-close leaves state unchanged when a later page fails" {
+    setup_autoclose_script
+    run run_scenario comments-page-two-error.json
+    [ "$status" -eq 0 ]
+    [ "$(jq -r '.closed | length' <<<"$output")" -eq 0 ]
+    jq -r '.logs[]' <<<"$output" | grep -q "evidence unavailable"
+}
+
+@test "dedup auto-close closes an undisputed eligible issue exactly once" {
+    setup_autoclose_script
+    run run_scenario eligible-close.json
+    [ "$status" -eq 0 ]
+    [ "$(jq -r '.closed | join(",")' <<<"$output")" = "5" ]
+    [ "$(jq -r '.posted | join(",")' <<<"$output")" = "5" ]
+}
+
+@test "dedup auto-close paginates every list it decides on" {
+    grep -q "per_page: PER_PAGE" "$WORKFLOW_FILE"
+    grep -q "page += 1" "$WORKFLOW_FILE"
+    grep -q "listForIssueComment" "$WORKFLOW_FILE"
+    grep -q "issues.listEvents" "$WORKFLOW_FILE"
+}
+
+@test "dedup auto-close rechecks state and label before writing" {
+    grep -q "issues.get" "$WORKFLOW_FILE"
+    grep -q "current.state !== 'open'" "$WORKFLOW_FILE"
+    grep -q "DUPLICATE_LABEL" "$WORKFLOW_FILE"
+}
+
+@test "dedup auto-close keeps the maintainer opt-in and ADR-032 boundaries" {
+    grep -q "vars.MAINTAINER_AUTOMATION == 'true'" "$WORKFLOW_FILE"
+    ! grep -q "pulls.update" "$WORKFLOW_FILE"
+}
