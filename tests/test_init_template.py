@@ -207,7 +207,13 @@ def test_minimal_profile_scrubs_identity_and_prunes(repo: Path):
     changelog = (repo / "CHANGELOG.md").read_text(encoding="utf-8")
     assert "## [Unreleased]" in changelog
     assert not (repo / ".template").exists()
-    for name in ("init_template.sh", "lib/init_template.py"):
+    for name in (
+        "init_template.sh",
+        "lib/init_template.py",
+        "lib/init_template_cleanup.py",
+        "lib/init_template_data.py",
+        "lib/init_template_rewrite.py",
+    ):
         assert not (repo / "scripts" / name).exists()
 
     assert not (repo / ".agents/skills-manifest.toml").exists()

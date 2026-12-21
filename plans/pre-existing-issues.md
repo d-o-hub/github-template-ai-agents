@@ -38,7 +38,8 @@ iteration only); full run exits 0 (88 files, 313 links, 0 broken). Closed.
 
 **Status:** Resolved. `self-fix-loop.sh` and `swarm-worktree-web-research.sh`
 delegate to `scripts/lib/self-fix-actions.sh` and
-`scripts/lib/research_summary.py`, and `quality_gate.sh` delegates closing
-skip/drift/verdict reporting to `scripts/lib/quality-gate-report.sh`, restoring
-headroom under the 500-line limit. Re-check `scripts/loc_gate.sh` after adding
-new gate sections.
+`scripts/lib/research_summary.py`, `quality_gate.sh` delegates closing
+skip/drift/verdict reporting to `scripts/lib/quality-gate-report.sh`, and
+`scripts/lib/init_template.py` delegates filesystem cleanup and identity
+scanning to `scripts/lib/init_template_cleanup.py`, restoring headroom under the
+500-line limit. Re-check `scripts/loc_gate.sh` after adding new gate sections.
