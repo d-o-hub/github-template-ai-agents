@@ -34,6 +34,17 @@ else
     exit 1
 fi
 
+# Source the closing report/verdict library (hard dependency for the same reason:
+# without it the gate could not emit a verdict or exit status).
+# shellcheck source=scripts/lib/quality-gate-report.sh
+if [[ -f "$REPO_ROOT/scripts/lib/quality-gate-report.sh" ]]; then
+    # shellcheck source=scripts/lib/quality-gate-report.sh
+    source "$REPO_ROOT/scripts/lib/quality-gate-report.sh"
+else
+    printf "ERROR: required library missing: scripts/lib/quality-gate-report.sh\n" >&2
+    exit 1
+fi
+
 # Colors for output (disabled in CI via TTY check, or via FORCE_COLOR=0)
 if [[ -t 1 ]] && [[ "${FORCE_COLOR:-}" != "0" ]]; then
     RED='\033[0;31m'
@@ -56,15 +67,6 @@ FAILED=0
 # script). A green gate must not imply a check ran when it was skipped, so the
 # summary always reports these.
 SKIPPED_CHECKS=()
-
-print_skipped_checks() {
-    local count=${#SKIPPED_CHECKS[@]}
-    if [[ $count -gt 0 ]]; then
-        printf "%b  ⚠ Skipped checks (%d): %s%b\n" "${YELLOW}" "$count" "${SKIPPED_CHECKS[*]}" "${NC}"
-    fi
-    return 0
-}
-
 
 # DETECTED_LANGUAGES stores which language ecosystems are present in the repo
 DETECTED_LANGUAGES=()
@@ -354,54 +356,6 @@ printf "\n"
 detect_project_languages
 run_language_checks
 
-# Report optional checks that did not run on every exit path below.
-print_skipped_checks
-
-# --- Strict skip contract (opt-in, used by CI) ---
-# Locally a missing optional tool is a reported skip and the gate still passes.
-# CI cannot accept that: a runner without a linter would go green behind a skip
-# line nobody reads. CI sets QUALITY_GATE_STRICT_SKIPS=true so any skip fails.
-if [[ ${#SKIPPED_CHECKS[@]} -gt 0 ]] && [[ "${QUALITY_GATE_STRICT_SKIPS:-false}" == "true" ]]; then
-    printf "%b  ✗ Strict skip mode: %d check(s) could not run (%s). Install the tool, or unset QUALITY_GATE_STRICT_SKIPS.%b\n" \
-        "${RED}" "${#SKIPPED_CHECKS[@]}" "${SKIPPED_CHECKS[*]}" "${NC}"
-    FAILED=1
-fi
-
-# Special handling for drift detection based on context
-if [[ "$DRIFT_DETECTED" == "true" ]]; then
-    if [[ "$GITHUB_EVENT" == "$GITHUB_EVENT_PR" ]]; then
-        # During pull_request, drift is a warning only — but real failures
-        # (FAILED=1) must still fail the gate. Fall through to the final status
-        # check below instead of exiting 0 unconditionally.
-        printf "%b─────────────────────────────────────────────────────────────────%b\n" "${YELLOW}" "${NC}"
-        printf "%b│ ⚠ Quality Gate: Drift detected (warning only during PR)     │%b\n" "${YELLOW}" "${NC}"
-        printf "%b─────────────────────────────────────────────────────────────────%b\n" "${YELLOW}" "${NC}"
-        printf "\n"
-        printf "Languages checked: %s\n" "${DETECTED_LANGUAGES[*]}"
-        if [[ $FAILED -eq 0 ]]; then
-            exit 0
-        fi
-    elif [[ "$ON_MAIN_BRANCH" == "true" ]]; then
-        # On main branch, exit with 1
-        printf "%b─────────────────────────────────────────────────────────────────%b\n" "${RED}" "${NC}"
-        printf "%b│ ✗ Quality Gate FAILED (drift on main branch)                │%b\n" "${RED}" "${NC}"
-        printf "%b─────────────────────────────────────────────────────────────────%b\n" "${RED}" "${NC}"
-        printf "\n"
-        printf "Languages checked: %s\n" "${DETECTED_LANGUAGES[*]}"
-        exit 1
-    fi
-fi
-
-# Final status
-if [[ $FAILED -ne 0 ]]; then
-    printf "%b─────────────────────────────────────────────────────────────────%b\n" "${RED}" "${NC}"
-    printf "%b│ ✗ Quality Gate FAILED                                         │%b\n" "${RED}" "${NC}"
-    printf "%b─────────────────────────────────────────────────────────────────%b\n" "${RED}" "${NC}"
-    exit 2
-fi
-
-printf "%b─────────────────────────────────────────────────────────────────%b\n" "${GREEN}" "${NC}"
-printf "%b│ ✓ All Quality Gates PASSED                                    │%b\n" "${GREEN}" "${NC}"
-printf "%b─────────────────────────────────────────────────────────────────%b\n" "${GREEN}" "${NC}"
-printf "\n"
-printf "Languages checked: %s\n" "${DETECTED_LANGUAGES[*]}"
+# Print skip summary, enforce strict skips, and emit the final verdict/exit code.
+# The reporting logic lives in scripts/lib/quality-gate-report.sh.
+finish_quality_gate

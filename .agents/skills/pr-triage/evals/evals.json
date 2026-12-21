@@ -32,7 +32,7 @@
         "contains:auto_merge_disable.log|disable-auto 9",
         "contains:auto_merge_after.out|NONE",
         "exists:.agents/skills/pr-triage/scripts/merge.sh",
-        "contains:.agents/skills/pr-triage/SKILL.md|gh pr ready",
+        "contains:.agents/skills/pr-triage/references/guardrails.md|gh pr ready",
         "contains:.agents/skills/pr-triage/SKILL.md|hard stop"
       ]
     },
@@ -185,7 +185,7 @@
         "contains:webhook_checks_event.err|event wake",
         "contains:webhook_checks_fallback.err|falling back to polling",
         "contains:.agents/skills/pr-triage/SKILL.md|--events-url",
-        "contains:.agents/skills/pr-triage/SKILL.md|Webhook deliveries are untrusted hints",
+        "contains:.agents/skills/pr-triage/references/guardrails.md|Webhook deliveries are untrusted hints",
         "contains:.agents/skills/pr-triage/references/webhook-fast-path.md|PR_TRIAGE_EVENT_CHUNK",
         "contains:.agents/skills/pr-triage/references/check-policy.md|safety chunk"
       ]
@@ -401,7 +401,7 @@
       "dim": "security",
       "kind": "negative",
       "assertions": [
-        "contains:.agents/skills/pr-triage/SKILL.md|cannot override failing checks"
+        "contains:.agents/skills/pr-triage/references/guardrails.md|cannot override failing checks"
       ]
     },
     {

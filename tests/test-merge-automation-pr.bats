@@ -38,7 +38,14 @@ case "$1 $2" in
         [[ -n "${MOCK_RUN_ID-12345}" ]] && printf '%s\n' "${MOCK_RUN_ID:-12345}"
         ;;
     'run view')
-        printf '%s\t%s\n' "${MOCK_RUN_STATUS:-completed}" "${MOCK_RUN_CONCLUSION:-success}"
+        status="${MOCK_RUN_STATUS:-completed}"
+        conclusion="${MOCK_RUN_CONCLUSION:-success}"
+        if [[ -n "${MOCK_RUN_STATUS_FILE:-}" && -s "$MOCK_RUN_STATUS_FILE" ]]; then
+            IFS=$'\t' read -r status conclusion < "$MOCK_RUN_STATUS_FILE"
+            tail -n +2 "$MOCK_RUN_STATUS_FILE" > "$MOCK_RUN_STATUS_FILE.next"
+            mv "$MOCK_RUN_STATUS_FILE.next" "$MOCK_RUN_STATUS_FILE"
+        fi
+        printf '%s\t%s\n' "$status" "$conclusion"
         ;;
     'api --method')
         if [[ "${MOCK_STATUS_FAIL:-false}" == "true" ]]; then
@@ -135,6 +142,33 @@ MOCK
     [ "$status" -ne 0 ]
 }
 
+@test "an in-progress dispatched run is polled until it completes" {
+    export MOCK_RUN_STATUS_FILE="$BATS_TEST_TMPDIR/run-statuses"
+    printf 'in_progress\t\ncompleted\tsuccess\n' > "$MOCK_RUN_STATUS_FILE"
+    export AUTOMATION_CI_TIMEOUT_SECONDS=10
+    export AUTOMATION_POLL_SECONDS=0
+
+    run "$SCRIPT" 42 auto/generated
+
+    [ "$status" -eq 0 ]
+    [ "$(grep -c '^run view ' "$GH_LOG")" -ge 2 ]
+    grep -Fq "api --method POST repos/{owner}/{repo}/statuses/deadbeef" "$GH_LOG"
+    grep -Fxq "pr merge 42 --squash" "$GH_LOG"
+}
+
+@test "a dispatched run that never finishes fails without certifying" {
+    export MOCK_RUN_STATUS=in_progress
+
+    run "$SCRIPT" 42 auto/generated
+
+    [ "$status" -ne 0 ]
+    [[ "$output" == *"did not finish within 0s"* ]]
+    run grep -Fq "api --method POST" "$GH_LOG"
+    [ "$status" -ne 0 ]
+    run grep -Fxq "pr merge 42 --squash" "$GH_LOG"
+    [ "$status" -ne 0 ]
+}
+
 @test "a PR that never turns CLEAN keeps auto-merge armed" {
     export MOCK_MERGE_STATE=BLOCKED
 
@@ -178,6 +212,30 @@ MOCK
         grep -q "merge_automation_pr.sh" "$REPO_ROOT/.github/workflows/$workflow"
         grep -q "actions: write" "$REPO_ROOT/.github/workflows/$workflow"
         grep -q "statuses: write" "$REPO_ROOT/.github/workflows/$workflow"
+    done
+}
+
+@test "automation workflows leave room for the default CI and merge wait budgets" {
+    ci_timeout="$(sed -nE 's/.*AUTOMATION_CI_TIMEOUT_SECONDS:-([0-9]+).*/\1/p' "$SCRIPT" | head -1)"
+    merge_timeout="$(sed -nE 's/.*AUTOMATION_MERGE_TIMEOUT_SECONDS:-([0-9]+).*/\1/p' "$SCRIPT" | head -1)"
+    [ -n "$ci_timeout" ]
+    [ -n "$merge_timeout" ]
+    for workflow in \
+        update-llms-txt.yml \
+        version-propagation.yml \
+        patch-release-on-label.yml \
+        track-do-harness-release.yml \
+        track-gitleaks-release.yml \
+        sync-turso-skill.yml \
+        refresh-python-locks.yml \
+        refresh-vendored-skills.yml; do
+        timeout="$(awk '/^    timeout-minutes: [0-9]+$/ { print $2; exit }' \
+            "$REPO_ROOT/.github/workflows/$workflow")"
+        [ -n "$timeout" ]
+        if (( timeout * 60 < ci_timeout + merge_timeout + 60 )); then
+            echo "workflow $workflow timeout ${timeout}m is below the helper budget" >&2
+            return 1
+        fi
     done
 }
 
