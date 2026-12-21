@@ -24,9 +24,12 @@ class TestCleanupCIStatusWorkflow:
         """Workflow name should describe its purpose."""
         doc = _load_yaml(CLEANUP_CI_STATUS_WORKFLOW)
         name = doc.get("name", "")
-        assert "CI" in name.upper() and (
-            "cleanup" in name.lower() or "clean" in name.lower()
-        ), f"Workflow name should mention CI cleanup: got '{name}'"
+        assert "CI" in name.upper(), (
+            f"Workflow name should mention CI cleanup: got '{name}'"
+        )
+        assert "clean" in name.lower(), (
+            f"Workflow name should mention CI cleanup: got '{name}'"
+        )
 
     def test_workflow_has_schedule_trigger(self):
         """Must have a schedule trigger for weekly automated runs."""

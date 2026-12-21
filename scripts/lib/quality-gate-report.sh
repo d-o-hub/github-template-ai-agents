@@ -37,6 +37,7 @@ print_skipped_checks() {
 #
 finish_quality_gate() {
     print_skipped_checks
+    local rule="─────────────────────────────────────────────────────────────────"
 
     # --- Strict skip contract (opt-in, used by CI) ---
     # Locally a missing optional tool is a reported skip and the gate still passes.
@@ -54,9 +55,9 @@ finish_quality_gate() {
             # During pull_request, drift is a warning only — but real failures
             # (FAILED=1) must still fail the gate. Fall through to the final status
             # check below instead of exiting 0 unconditionally.
-            printf "%b─────────────────────────────────────────────────────────────────%b\n" "${YELLOW}" "${NC}"
+            printf "%b%s%b\n" "${YELLOW}" "$rule" "${NC}"
             printf "%b│ ⚠ Quality Gate: Drift detected (warning only during PR)     │%b\n" "${YELLOW}" "${NC}"
-            printf "%b─────────────────────────────────────────────────────────────────%b\n" "${YELLOW}" "${NC}"
+            printf "%b%s%b\n" "${YELLOW}" "$rule" "${NC}"
             printf "\n"
             printf "Languages checked: %s\n" "${DETECTED_LANGUAGES[*]}"
             if [[ $FAILED -eq 0 ]]; then
@@ -64,9 +65,9 @@ finish_quality_gate() {
             fi
         elif [[ "$ON_MAIN_BRANCH" == "true" ]]; then
             # On main branch, exit with 1
-            printf "%b─────────────────────────────────────────────────────────────────%b\n" "${RED}" "${NC}"
+            printf "%b%s%b\n" "${RED}" "$rule" "${NC}"
             printf "%b│ ✗ Quality Gate FAILED (drift on main branch)                │%b\n" "${RED}" "${NC}"
-            printf "%b─────────────────────────────────────────────────────────────────%b\n" "${RED}" "${NC}"
+            printf "%b%s%b\n" "${RED}" "$rule" "${NC}"
             printf "\n"
             printf "Languages checked: %s\n" "${DETECTED_LANGUAGES[*]}"
             exit 1
@@ -75,15 +76,15 @@ finish_quality_gate() {
 
     # Final status
     if [[ $FAILED -ne 0 ]]; then
-        printf "%b─────────────────────────────────────────────────────────────────%b\n" "${RED}" "${NC}"
+        printf "%b%s%b\n" "${RED}" "$rule" "${NC}"
         printf "%b│ ✗ Quality Gate FAILED                                         │%b\n" "${RED}" "${NC}"
-        printf "%b─────────────────────────────────────────────────────────────────%b\n" "${RED}" "${NC}"
+        printf "%b%s%b\n" "${RED}" "$rule" "${NC}"
         exit 2
     fi
 
-    printf "%b─────────────────────────────────────────────────────────────────%b\n" "${GREEN}" "${NC}"
+    printf "%b%s%b\n" "${GREEN}" "$rule" "${NC}"
     printf "%b│ ✓ All Quality Gates PASSED                                    │%b\n" "${GREEN}" "${NC}"
-    printf "%b─────────────────────────────────────────────────────────────────%b\n" "${GREEN}" "${NC}"
+    printf "%b%s%b\n" "${GREEN}" "$rule" "${NC}"
     printf "\n"
     printf "Languages checked: %s\n" "${DETECTED_LANGUAGES[*]}"
 }

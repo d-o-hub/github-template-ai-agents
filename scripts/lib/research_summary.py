@@ -10,6 +10,8 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+from paths import PathValidationError, validate_safe_path
+
 
 def build_summary(output_dir: Path) -> dict:
     results = []
@@ -56,7 +58,16 @@ def main(argv: list[str]) -> int:
         )
         return 2
     output_dir = Path(argv[0])
-    summary_file = Path(argv[1])
+    try:
+        # The summary file comes from the command line, so treat it as
+        # untrusted input: keep it inside the requested output directory
+        # (python:S8707).
+        summary_file = validate_safe_path(
+            argv[1], output_dir, "summary_file", check_forbidden=False
+        )
+    except PathValidationError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
     summary = build_summary(output_dir)
     with summary_file.open("w", encoding="utf-8") as handle:
         json.dump(summary, handle, indent=2)

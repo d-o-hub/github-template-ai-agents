@@ -102,6 +102,18 @@ def test_empty_output_directory_writes_zero_summary(tmp_path):
     assert summary["results"] == []
 
 
+def test_rejects_summary_outside_output_directory(tmp_path):
+    output_dir = tmp_path / "web_research"
+    output_dir.mkdir()
+    outside = tmp_path / "outside.json"
+
+    result = run_summary(output_dir, outside)
+
+    assert result.returncode == 1
+    assert "outside allowed directory" in result.stderr
+    assert not outside.exists()
+
+
 def test_wrong_argument_count_returns_usage(tmp_path):
     result = subprocess.run(
         [sys.executable, str(SCRIPT)],
