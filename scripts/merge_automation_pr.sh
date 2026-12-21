@@ -20,7 +20,10 @@ set -euo pipefail
 
 readonly SCRIPT_NAME="${0##*/}"
 readonly WORKFLOW="${AUTOMATION_CI_WORKFLOW:-ci.yml}"
-readonly CI_TIMEOUT_SECONDS="${AUTOMATION_CI_TIMEOUT_SECONDS:-600}"
+# Caller workflows must keep timeout-minutes above these two waits plus setup
+# (guarded by tests/test-merge-automation-pr.bats). A dispatched CI run under
+# runner queueing took ~14 minutes for PR #1250; 600s timed out mid-run.
+readonly CI_TIMEOUT_SECONDS="${AUTOMATION_CI_TIMEOUT_SECONDS:-1200}"
 readonly MERGE_TIMEOUT_SECONDS="${AUTOMATION_MERGE_TIMEOUT_SECONDS:-300}"
 readonly POLL_SECONDS="${AUTOMATION_POLL_SECONDS:-10}"
 readonly REQUIRED_CHECK_CONTEXT="CI Success"

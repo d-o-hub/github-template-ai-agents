@@ -128,27 +128,7 @@ tursodb your.db --mcp
 
 ## SQL Quick Reference
 
-```sql
--- Create table
-CREATE TABLE users (id INTEGER PRIMARY KEY, name TEXT, email TEXT);
-
--- Insert
-INSERT INTO users (name, email) VALUES ('Alice', 'alice@example.com');
-
--- Select
-SELECT * FROM users WHERE name = 'Alice';
-
--- Update
-UPDATE users SET email = 'new@example.com' WHERE id = 1;
-
--- Delete
-DELETE FROM users WHERE id = 1;
-
--- Transactions
-BEGIN TRANSACTION;
-INSERT INTO users (name, email) VALUES ('Bob', 'bob@example.com');
-COMMIT;
-```
+See [references/sql-quick-reference.md](references/sql-quick-reference.md) for common CRUD and transaction snippets.
 
 ## MCP Server
 
@@ -211,6 +191,7 @@ Official docs: **<https://docs.turso.tech>** (Mintlify — append `.md` to any U
 | `references/mvcc.md` | MVCC: BEGIN CONCURRENT, snapshot isolation, conflict handling |
 | `references/encryption.md` | Page-level encryption: ciphers, key setup, URI format |
 | `references/sync.md` | Remote sync: push/pull, conflict resolution, bootstrap, WAL streaming |
+| `references/sql-quick-reference.md` | Common CRUD and transaction snippets |
 | `references/llms.txt` | Verbatim mirror of Turso's own docs index (<https://docs.turso.tech/llms.txt>) — link catalogue, not template-authored content; refresh by re-fetching, do not hand-edit |
 | `sdks/javascript.md` | @tursodatabase/database: connect, prepare, run/get/all/iterate |
 | `sdks/serverless.md` | @tursodatabase/serverless: fetch()-based driver for Turso Cloud, edge/serverless |

@@ -8,8 +8,8 @@ missing a hand-written cache entry.
 import pytest
 
 import action_pins
-import test_workflow_versions
-from test_workflow_versions import _assert_pin_label
+import workflow_versions_helpers
+from workflow_versions_helpers import _assert_pin_label
 
 SHA = "1bd86f2fdb4b86187fa4059f16f31a3202acc9ea"
 TAG_OBJECT = "e0462179768953fd6790193e15caaef674ff709e"
@@ -55,14 +55,14 @@ TAG_TO_SHA = {"v4.39.4": SHA, "v4.39.3": "33d7b85da1a04171e211befe2c739303b9a4c0
 
 def test_uncached_pin_with_correct_label_passes(monkeypatch):
     """The dependency-bot case: new SHA, correct label, empty cache."""
-    monkeypatch.setattr(test_workflow_versions, "resolve_tag_commit",
+    monkeypatch.setattr(workflow_versions_helpers, "resolve_tag_commit",
                         lambda action, tag: TAG_TO_SHA.get(tag))
     _assert_pin_label(ACTION, SHA, "v4.39.4", {}, "security-scan.yml")
 
 
 def test_uncached_pin_with_stale_label_fails(monkeypatch):
     """A bump that leaves the previous version comment behind is still caught."""
-    monkeypatch.setattr(test_workflow_versions, "resolve_tag_commit",
+    monkeypatch.setattr(workflow_versions_helpers, "resolve_tag_commit",
                         lambda action, tag: TAG_TO_SHA.get(tag))
     with pytest.raises(AssertionError, match="is not v4.39.3 upstream"):
         _assert_pin_label(ACTION, SHA, "v4.39.3", {}, "security-scan.yml")
@@ -72,12 +72,12 @@ def test_cached_pin_label_mismatch_fails_without_network(monkeypatch):
     def unexpected(action, tag):
         raise AssertionError("a cached pin must not hit the network")
 
-    monkeypatch.setattr(test_workflow_versions, "resolve_tag_commit", unexpected)
+    monkeypatch.setattr(workflow_versions_helpers, "resolve_tag_commit", unexpected)
     with pytest.raises(AssertionError, match="pin is v4.39.4"):
         _assert_pin_label(ACTION, SHA, "v4.39.3", {SHA: "v4.39.4"}, "security-scan.yml")
 
 
 def test_uncached_pin_without_upstream_skips(monkeypatch):
-    monkeypatch.setattr(test_workflow_versions, "resolve_tag_commit", lambda action, tag: None)
+    monkeypatch.setattr(workflow_versions_helpers, "resolve_tag_commit", lambda action, tag: None)
     with pytest.raises(pytest.skip.Exception):
         _assert_pin_label(ACTION, SHA, "v4.39.4", {}, "security-scan.yml")

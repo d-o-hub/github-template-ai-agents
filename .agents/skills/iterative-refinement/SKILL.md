@@ -136,72 +136,7 @@ Track measurable progress:
 
 ## Examples
 
-### Example 1: Test Fixing
-
-Task: Fix all failing tests
-
-Configuration:
-- Success: 100% tests passing
-- Max iterations: 8
-
-Execution:
-
-```text
-I1: 42/50 → Fix 8 failures → Continue
-I2: 48/50 → Fix 2 failures → Continue
-I3: 50/50 → SUCCESS ✓
-```
-
-### Example 2: Linter Cleanup
-
-Task: Remove all linter warnings
-
-Configuration:
-- Success: 0 warnings
-- Max iterations: 5
-
-Execution:
-
-```text
-I1: 15 warnings → Fix → 6 warnings
-I2: 6 warnings → Fix → 1 warning
-I3: 1 warning → Fix → 0 warnings ✓
-```
-
-### Example 3: Performance Loop
-
-Task: Optimize response time
-
-Configuration:
-- Success: <50ms OR converged
-- Max iterations: 15
-- Convergence: <10% over 3 iterations
-
-Execution:
-
-```text
-I1: 320ms → Optimize → 180ms (44%)
-I2: 180ms → Optimize → 95ms (47%)
-I3: 95ms → Optimize → 48ms (49%)
-SUCCESS (target met)
-```
-
-### Example 4: Coverage Improvement
-
-Task: Increase test coverage to 90%
-
-Configuration:
-- Success: Coverage ≥ 90%
-- Max iterations: 12
-
-Execution:
-
-```text
-I1: 65% → Write tests → 72%
-I2: 72% → Write tests → 81%
-I3: 81% → Write tests → 88%
-I4: 88% → Write tests → 91% ✓
-```
+See [iterative-refinement.md](iterative-refinement.md#examples) for four worked examples: test fixing, linter cleanup, performance loop, and coverage improvement.
 
 ## Best Practices
 

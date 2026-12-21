@@ -134,6 +134,21 @@ def test_fuzz_workflow_declares_read_only_permissions_timeouts_and_pins():
     assert "--require-hashes" in raw
     assert "-r fuzz/requirements.lock" in raw
     assert ".clusterfuzzlite/Dockerfile" in raw
+    assert ".dockerignore" in raw
     assert "workflow_dispatch:" in raw
     assert "schedule:" in raw
     assert "cron:" in raw
+
+
+def test_dockerignore_keeps_the_fuzz_build_context_small():
+    dockerignore = REPO_ROOT / ".dockerignore"
+    assert dockerignore.is_file()
+    patterns = {
+        line.strip()
+        for line in dockerignore.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.lstrip().startswith("#")
+    }
+    assert {".git", ".github", ".agents", "plans"} <= patterns
+    assert "scripts" not in patterns
+    assert "fuzz" not in patterns
+    assert ".clusterfuzzlite" not in patterns

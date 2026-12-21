@@ -101,3 +101,18 @@ setup() {
         [[ "$(cat "$OUT")" == *"Quality Gate FAILED"* ]]
     [ "$status" -eq 0 ] || [ "$status" -eq 2 ]
 }
+
+@test "gate fails closed when its report library is missing" {
+    TEMP_DIR=$(mktemp -d)
+    OUT="$BATS_TEST_TMPDIR/missing-report-lib.out"
+    mkdir -p "$TEMP_DIR/scripts"
+    cp -r "$REPO_ROOT/scripts/." "$TEMP_DIR/scripts/"
+    rm -f "$TEMP_DIR/scripts/lib/quality-gate-report.sh"
+    chmod +x "$TEMP_DIR/scripts/"*.sh
+    status=0
+    (cd "$TEMP_DIR" && ./scripts/quality_gate.sh) > "$OUT" 2>&1 || status=$?
+    rm -rf "$TEMP_DIR"
+    [ "$status" -eq 1 ]
+    [[ "$(cat "$OUT")" == *"required library missing: scripts/lib/quality-gate-report.sh"* ]]
+    [[ "$(cat "$OUT")" != *"Quality Gates PASSED"* ]]
+}
