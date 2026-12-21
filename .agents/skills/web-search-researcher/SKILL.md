@@ -48,62 +48,15 @@ Identify key terms, source types, search angles.
 - Include quotes with links
 - Note gaps/conflicts
 
-## Search Strategies
+## Search Quick Reference
 
-### API Documentation
+- Start broad, then narrow; include the current year for fast-moving topics
+- Quote exact phrases, exclude terms, and use `site:` / `after:` operators
+- Prefer official docs, maintainers, and recent experts; skip AI farms and aggregators
+- Time-box rounds (broad, then targeted, then synthesize); most questions resolve by round 2
 
-```
-"[library] official docs [feature]"
-site:docs.stripe.com webhook
-```
-
-### Best Practices
-
-```
-"Rust async" best practices 2026
-```
-
-### Technical Solutions
-
-```
-"tokio panic" redb write
-site:github.com tokio spawn_blocking
-```
-
-### Comparisons
-
-```
-"redb vs sled" performance
-```
-
-## Progressive Strategy
-
-**Round 1 (5 min)**: 1-2 broad searches. If official docs → stop.
-
-**Round 2 (10 min)**: 2-3 specific searches, fetch 2-3 sources. If consensus → stop.
-
-**Round 3 (15 min)**: Fill gaps, synthesize.
-
-**Rule**: Most complete in Round 2.
-
-## Source Priority
-
-**⭐⭐⭐ Fetch First**: Official docs, GitHub maintainers, recent experts
-
-**⭐⭐ Fetch If Needed**: Expert blogs, high-vote SO, conference talks
-
-**⭐ Skip**: Generic tutorials, old posts, no author
-
-**🚫 Never**: AI farms, aggregators
-
-## Search Operators
-
-| Operator | Example |
-|----------|---------|
-| `"exact"` | `"async runtime"` |
-| `-term` | `rust -game` |
-| `site:` | `site:docs.rs` |
-| `after:` | `async after:2024` |
+See [references/guide.md](references/guide.md) for complete strategies, source
+priority, depth levels, workflow, examples, and troubleshooting.
 
 ## Output Format
 
@@ -137,84 +90,6 @@ site:github.com tokio spawn_blocking
 - **Currency**: Note dates, prefer recent
 - **Authority**: Official first
 - **Transparency**: Note gaps/conflicts
-
-## Depth Levels
-
-| Level | Time | Use For |
-|-------|------|---------|
-| Quick | 15-20min | Simple facts |
-| Standard | 30-45min | Best practices |
-| Deep | 60-90min | Architecture |
-| Exhaustive | 2+hr | Critical |
-
-**Rule**: Set timer, synthesize when expires.
-
-## Workflow
-
-1. **Plan**: Query, concepts, searches
-2. **Execute**: Run searches, identify URLs
-3. **Fetch**: WebFetch 3-5 sources
-4. **Synthesize**: Organize, use format
-5. **Evaluate**: Stop if consensus, official found
-6. **Report**: Present with limitations
-
-## Examples
-
-### API Research
-
-**Query**: "Stripe webhook signature"
-**Searches**: Official docs, site:stripe.com
-**Output**: Docs link, code example
-
-### Best Practices
-
-**Query**: "Rust async error handling"
-**Searches**: "best practices 2026", site:blog.rust-lang.org
-**Output**: Official book, expert blogs
-
-### Problem Solving
-
-**Query**: "Tokio blocking redb"
-**Searches**: "tokio blocking", site:github.com
-**Output**: spawn_blocking solution
-
-## Integration
-
-- **feature-implement**: Research before
-- **debug-troubleshoot**: Find patterns
-- **do-web-doc-resolver**: Fetch URLs
-
-## Best Practices
-
-### DO:
-
-✓ Check date context
-✓ Use current year
-✓ Specific terms
-✓ Official docs first
-✓ Cross-reference
-✓ Provide links
-
-### DON'T:
-
-✗ Stop at first result
-✗ Trust unverified
-✗ Ignore dates
-✗ Omit attribution
-
-## Troubleshooting
-
-**Poor results**: Refine terms, try keywords, site-specific
-
-**Outdated**: Add year, check changelog
-
-**Conflicting**: Check dates, authority, note all
-
-**None**: Broaden, alternatives, report gap
-
-## Summary
-
-Analyze, Search strategically, Fetch authoritative, Synthesize with attribution.
 
 ## See Also
 

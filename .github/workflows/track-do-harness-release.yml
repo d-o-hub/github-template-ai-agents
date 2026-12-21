@@ -28,7 +28,7 @@ jobs:
       vars.MAINTAINER_AUTOMATION == 'true'
     name: Check do-harness Release
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     permissions:
       actions: write
       contents: write

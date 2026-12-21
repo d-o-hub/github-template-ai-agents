@@ -146,54 +146,7 @@ generate_research_summary() {
     local summary_file="${output_dir}/_summary.json"
 
     log_info "Generating research summary..."
-
-    python3 << 'EOF' - "$output_dir" "$summary_file"
-import json, sys
-from pathlib import Path
-
-output_dir = sys.argv[1]
-summary_file = sys.argv[2]
-
-results = []
-total_score = 0
-count = 0
-paid_count = 0
-cache_hits = 0
-
-for json_file in Path(output_dir).glob("*.json"):
-    if json_file.name.startswith("_"):
-        continue
-    try:
-        with open(json_file) as f:
-            data = json.load(f)
-            results.append(data)
-            result = data.get("result", {})
-            total_score += result.get("score", 0)
-            count += 1
-            metrics = result.get("metrics", {})
-            if metrics.get("paid_usage"):
-                paid_count += 1
-            if metrics.get("cache_hit"):
-                cache_hits += 1
-    except Exception as e:
-        print(f"Error reading {json_file}: {e}")
-
-summary = {
-    "timestamp": __import__('datetime').datetime.utcnow().isoformat(),
-    "total_queries": count,
-    "average_score": round(total_score / count, 2) if count > 0 else 0,
-    "cache_hit_rate": round(cache_hits / count, 2) if count > 0 else 0,
-    "paid_usage_rate": round(paid_count / count, 2) if count > 0 else 0,
-    "estimated_tokens_saved": cache_hits * 2000,
-    "results": results
-}
-
-with open(summary_file, 'w') as f:
-    json.dump(summary, f, indent=2)
-
-print(f"Summary: {count} queries, avg score: {summary['average_score']}")
-EOF
-
+    python3 "$REPO_ROOT/scripts/lib/research_summary.py" "$output_dir" "$summary_file"
     log_success "Summary saved to: ${summary_file}"
 }
 

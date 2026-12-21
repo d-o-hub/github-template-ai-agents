@@ -339,3 +339,24 @@ get_cached() {
     return 1
 }
 ```
+
+## Script Template
+
+```bash
+#!/bin/bash
+set -euo pipefail
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+error_exit() { echo "ERROR: $1" >&2; exit "${2:-1}"; }
+main() {
+    [[ $# -lt 1 ]] && { echo "Usage: $0 <argument>" >&2; exit 1; }
+    # Your logic here
+}
+[[ "${BASH_SOURCE[0]}" == "${0}" ]] && main "$@"
+```
+
+## Validation Loop Pattern
+
+1. Make changes → `shellcheck script.sh` immediately.
+2. If fails: review errors, fix, re-run.
+3. Only proceed when validation passes → `bats tests/script.bats`.
+4. If tests fail, return to step 1.

@@ -106,13 +106,16 @@
 | `lib/optional_skills.sh` | Shared default-unlinked skill names for setup and validation |
 | `lib/worktree-manager.sh` | Git worktree management functions |
 | `lib/lang-checks.sh` | Project language detection plus per-language lint/test runners |
+| `lib/quality-gate-report.sh` | Closing skip/drift/verdict reporting for `quality_gate.sh` |
 | `lib/link-validation.sh` | Helpers sourced by `scripts/validate-links.sh`; lexical path fallback keeps traversal checks honest without GNU `realpath` |
 | `lib/lint_cache.sh` | File-hash cache in `.git/lint-cache/` so linters skip unchanged files |
 | `lib/command-categories.sh` | Command safety categorization (`categorize_command`), hardened keyword lists |
 | `lib/command-cache.sh` | Git-diff-based cache management for command verification |
 | `lib/command-invalidation.sh` | Git-diff-based cache invalidation rules (overridable in `.command-verify.conf`) |
 | `lib/research-engine.sh` | Web research and resolution functions for scripts that need them |
+| `lib/research_summary.py` | Aggregates batch web-research JSON outputs into `_summary.json` for `swarm-worktree-web-research.sh` |
 | `lib/swarm-analysis.sh` | Swarm analysis execution and synthesis functions |
+| `lib/self-fix-actions.sh` | Local remediation strategies sourced by `self-fix-loop.sh` |
 | `lib/paths.py` | Path safety: forbidden-path, sensitive-prefix and traversal validation |
 | `lib/skip-markers.txt` | Workflow-skip marker vocabulary GitHub honors anywhere in a commit message; single authority for the commitlint rule and `check-skip-ci-marker.sh` |
 | `lib/validate_metrics.py` | Single per-agent metrics JSONL validator shared by the quality gate and `validate-metrics.yml` (`python3 scripts/lib/validate_metrics.py .agents/metrics`) |
@@ -120,7 +123,8 @@
 | `lib/eval_validators.py` | Python eval validation logic |
 | `lib/eval_executors.py` | Python eval execution logic |
 | `lib/folded-skills.tsv` | Folded skill names → successors, consumed by `check-skill-references.sh` |
-| `lib/refresh_vendored_skills.py` | Three-way merge engine and pin/digest updater behind `refresh_vendored_skills.sh` |
+| `lib/refresh_vendored_skills.py` | Upstream resolution, pin updates, and orchestration behind `refresh_vendored_skills.sh` |
+| `lib/vendored_skill_merge.py` | Three-way merge, digest, and manifest helpers used by `refresh_vendored_skills.py` |
 
 ## Environment Variables
 

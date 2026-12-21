@@ -202,3 +202,20 @@ sudo apt-get install kcov
 kcov coverage bats tests/
 # View: coverage/index.html
 ```
+
+## Claude Code Plugin Test Examples
+
+```bash
+@test "plugin script works" {
+    export CLAUDE_PLUGIN_ROOT="$BATS_TEST_DIRNAME/.."
+    run bash "$CLAUDE_PLUGIN_ROOT/scripts/search.sh" "query"
+    [ "$status" -eq 0 ]
+}
+
+@test "hook provides suggestions" {
+    local input='{"tool":"Edit","params":{"file_path":"test.txt"}}'
+    run bash "$HOOK_DIR/pre-edit.sh" <<< "$input"
+    [ "$status" -eq 0 ]
+    echo "$output" | jq empty
+}
+```

@@ -189,11 +189,13 @@ by the next main run or cleaned up by the janitor.
 `patch-release-on-label.yml` also open PRs with `GITHUB_TOKEN`. A dispatched
 job check is not evaluated for required status checks either, so these
 workflows delegate to `scripts/merge_automation_pr.sh`. The helper dispatches
-`ci.yml` on the generated branch, waits for that run to succeed, publishes the
-required `CI Success` commit status on the PR head SHA, and merges only once
-the ruleset reports `CLEAN`. A failed or timed-out run publishes nothing, so
-the PR stays blocked rather than false-green; the next trigger force-pushes the
-branch and retries.
+`ci.yml` on the generated branch, waits up to 20 minutes for that run to
+succeed, publishes the required `CI Success` commit status on the PR head SHA,
+and merges only once the ruleset reports `CLEAN` (polling the merge box for up
+to 5 minutes). Mutating workflows keep a 30-minute job timeout so the helper's
+own bounded failure message fires before GitHub cancels the job. A failed or
+timed-out run publishes nothing, so the PR stays blocked rather than
+false-green; the next trigger force-pushes the branch and retries.
 
 ### Stale automated PR cleanup
 

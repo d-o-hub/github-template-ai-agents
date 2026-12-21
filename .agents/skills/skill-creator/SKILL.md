@@ -77,50 +77,7 @@ skill-name/
 
 ## Optimizing Skill Descriptions
 
-### Core Writing Principles
-
-1. **Use imperative phrasing** — "Use this skill when..." rather than "This skill does..."
-2. **Focus on user intent, not implementation** — Describe what the user is trying to achieve
-3. **Err on the side of being pushy** — Explicitly list contexts where the skill applies
-4. **Keep it concise** — A few sentences; max 1024 characters
-
-### Testing & Evaluation
-
-5. **Design trigger eval queries** — Create ~20 realistic prompts (8-10 should-trigger, 8-10 should-not-trigger)
-6. **Vary should-trigger queries** along multiple axes: phrasing, explicitness, detail, complexity
-7. **Create strong should-not-trigger queries** — Use near-misses that share keywords but need something different
-8. **Run each query multiple times** — Model behavior is nondeterministic; run 3 times
-9. **Use train/validation splits** — ~60% train / ~40% validation
-
-### The Optimization Loop
-
-10. **Evaluate on both sets** — Train results guide changes; validation tells if changes generalize
-11. **Identify failures in train set only** — Keep validation results hidden during iteration
-12. **Revise strategically:**
-    - Should-trigger failing → broaden scope or add context
-    - Should-not-trigger false-triggering → add specificity about what the skill does *not* do
-13. **Select best iteration by validation pass rate**
-14. **Check the 1024-character limit**
-
-### Paired Behavioral Runs (Opt-In)
-
-Static validation (`eval-skills.sh`, `run-evals.py`) cannot measure behavior.
-When behavior matters, use the same `evals/evals.json` cases with an adapter:
-
-```bash
-python3 scripts/behavioral-eval.py plan --skill my-skill --cases 1,4
-BEHAVIORAL_EVAL_ADAPTER="my-adapter --json" \
-  python3 scripts/behavioral-eval.py run --skill my-skill \
-  --provider-name <agent> --provider-model <model>
-```
-
-Every case runs with and without the skill, and both sides must grade before a
-result counts. Negative cases fail on false activation. Statuses are
-`graded`/`blocked`/`not_run`; exit codes are `0`/`1`/`2`/`3`; tokens and cost are
-`unavailable` unless an adapter measured them. A baseline is blessed only by an
-explicit reviewed `bless --accept --blessed-by`, never by a run. The adapter
-contract and artifact schema are in
-`skill-evaluator/references/evaluating-skills.md`.
+See [references/description-optimization.md](references/description-optimization.md) for description writing principles, trigger eval design, the optimization loop, and paired behavioral run wiring.
 
 ---
 
@@ -203,6 +160,8 @@ Use `skill-evaluator/references/verification-checklist.md` as a starting point.
 - `references/best-practices.md` - Best practices for skill creators
 - `references/output-patterns.md` - Common output patterns
 - `references/workflows.md` - Common workflow patterns
+- `references/description-optimization.md` - Description writing, trigger evals, and optimization loop
+- `references/registration.md` - Skill registration steps and acceptance criteria
 - `agents/grader.md` - Subagent for grading eval assertions
 - `agents/analyzer.md` - Subagent for analyzing benchmark results
 - `agents/comparator.md` - Subagent for blind A/B comparison
@@ -211,30 +170,7 @@ Use `skill-evaluator/references/verification-checklist.md` as a starting point.
 
 ## Registration and Standards
 
-### How to register a skill in AGENTS.md
-
-1. **Catalog Update**: Add the skill to the "Skills" section in `AGENTS.md` following the alphabetical order within its category.
-2. **Docs Sync**: Add the skill to `agents-docs/skills-reference.md`.
-3. **Registry Update**: Run `./scripts/update-agents-registry.sh` if applicable.
-4. **Maintenance**: Run `python3 scripts/generate-skills-readme.py` and `./scripts/generate-available-skills.sh` to update auto-generated documentation.
-
-### Acceptance Criteria Format
-
-Every new skill must meet these criteria before being merged:
-- [ ] `SKILL.md` is under 250 lines.
-- [ ] Frontmatter contains `name`, `description`, and template-local `category`.
-- [ ] Optional `version` follows the recommended release-stamp policy.
-- [ ] Includes `## Rationalizations` and `## Red Flags` sections.
-- [ ] Contains at least 3 realistic eval cases in `evals/evals.json`.
-- [ ] Successfully passes `./scripts/validate-skills.sh`.
-
-### Versioning Conventions
-
-- `agents-docs/SKILLS.md` is authoritative for frontmatter policy.
-- `version` is recommended but optional: it stamps a skill-set release, not an
-  independent per-skill SemVer line. Bump on a skill-set release, not each edit.
-- A lagging stamp is legal; do not force-bump it to quiet a diff.
-- `template_version` is optional too; derive it from root `VERSION` if used.
+See [references/registration.md](references/registration.md) for registration steps, acceptance criteria, and versioning conventions.
 
 ## Scripts
 
