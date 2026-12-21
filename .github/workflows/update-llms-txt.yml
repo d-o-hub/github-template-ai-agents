@@ -20,8 +20,9 @@ jobs:
     name: Regenerate llms.txt and llms-full.txt
     runs-on: ubuntu-latest
     # The helper waits for a dispatched CI run (quality gate + tests) before it
-    # certifies and merges, so this job needs room for that nested run.
-    timeout-minutes: 20
+    # certifies and merges, so this job needs room for that nested run plus the
+    # merge poll (30m fits the 20m CI + 5m merge default budget).
+    timeout-minutes: 30
     permissions:
       actions: write
       contents: write

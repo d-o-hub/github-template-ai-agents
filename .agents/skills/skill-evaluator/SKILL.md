@@ -163,60 +163,23 @@ fixture format is not verified compatible with this contract.
 Report scope, case IDs, assertion evidence, and baseline differences. A single
 passing output cannot establish improvement over a baseline.
 
-## Evidence Layout
-
-Runner-owned layout; do not hand-write result files.
-
-```text
-<skill>-workspace/behavioral-<stamp>/
-  plan.json                  # digests and tasks; prompts withheld by default
-  report.json                # aggregate + baseline comparison
-  candidate-baseline.json    # only when a blessed baseline exists
-  tasks/case-<id>/<configuration>/
-    task.json                # redacted; prompt withheld unless requested
-    fixtures/                # staged case inputs
-    workspace/               # adapter scratch directory
-    result.json              # validated, redacted result
-    adapter.stderr           # bounded diagnostics, when present
-```
-
+Artifact layout: see [references/evaluating-skills.md](references/evaluating-skills.md#artifact-layout).
 Manual trials may keep `<skill>-workspace/iteration-N/` (hand-authored), but
 label them manual so they are not confused with runner output. Artifacts are
 redacted and prompt capture is opt-in; keep temporary trials out of the repo and
 retain only what review needs.
 
-## Assertion Rules
+## Assertion Rules and Output Format
 
-Good: `evals.json contains at least 3 cases with unique integer IDs` or
-`The answer identifies a missing fixture by path and reports behavioral NOT_RUN`.
-
-Bad: `The output is good`, `The skill feels smart`, or `The answer name-drops a tool`.
-Every scored assertion needs evidence; definition review does not score behavior.
-
-## Output Format
-
-```text
-## Eval Report: <skill-name>
-- Mode: static / manual-paired
-- Goal and case IDs: <what was checked>
-- Structure/schema: PASS/NEEDS_WORK/FAIL (static)
-- Definition review: <findings with case IDs>
-- Behavioral: NOT_RUN/BLOCKED/PASS/NEEDS_WORK/FAIL (selected cases only)
-- Baseline: not run / actual comparison
-- Measurements: measured values with sources / not measured
-### Assertion Evidence
-- <case ID, assertion, result, evidence; definition-only if static>
-### Issues and Next Fixes
-- <highest-value fix>
-### Verdict
-<status> (<static or behavioral scope>) — <evidence-based summary>
-```
+See [references/output-format.md](references/output-format.md) for assertion
+quality rules and the standard eval report template.
 
 ## Bundled Tools
 
 - `scripts/check_structure.py` — standalone static layout/schema/fixture audit
 - `references/verification-checklist.md` — domain-specific checklist starter
 - `references/evaluating-skills.md` — adapter contract, artifacts, baselines
+- `references/output-format.md` — assertion rules and eval report template
 - `scripts/behavioral-eval.py` (repo-level) — opt-in paired runner; no model call
   of its own, no default-gate dependency
 

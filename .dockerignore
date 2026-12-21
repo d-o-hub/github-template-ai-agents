@@ -1,0 +1,15 @@
+.git
+.github
+.agents
+.cache
+.do-harness
+.qoder
+.mimocode
+node_modules
+reports
+analysis
+plans
+**/__pycache__
+**/*.pyc
+.venv
+venv

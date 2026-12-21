@@ -82,6 +82,7 @@
 - [Migrate to Turso](https://docs.turso.tech/cloud/migrate-to-turso.md): Learn how to import your existing SQLite database to Turso.
 - [Durability Guarantees](https://docs.turso.tech/cloud/durability.md)
 - [Bring Your Own Cloud (BYOC)](https://docs.turso.tech/cloud/byoc.md): Run Turso Cloud inside your own AWS account. Same product and API, with data and compute in infrastructure you control. Production ready, available on the Enterprise plan.
+- [BYOC API concepts](https://docs.turso.tech/cloud/byoc-api.md): How the Turso Cloud control plane API works in a BYOC deployment. Listeners, addressing, resources and server fleets.
 - [Private Endpoints](https://docs.turso.tech/cloud/private-endpoints.md): Learn how to configure private endpoints for your Turso Database on AWS.
 - [Database Access Allow Rules](https://docs.turso.tech/cloud/allow-rules.md): Restrict database access to specific IP addresses, CIDR ranges, or AWS VPC endpoints.
 - [BYOK Encryption](https://docs.turso.tech/cloud/encryption.md)
@@ -271,6 +272,55 @@
 - [Revoke API Token](https://docs.turso.tech/api-reference/tokens/revoke.md): Revokes the provided API token belonging to a user.
 - [List Organization API Tokens](https://docs.turso.tech/api-reference/tokens/list-organization.md): Returns the API tokens scoped to this organization (both organization-scoped and group-scoped). Unrestricted tokens are not returned here — manage those via [`GET /v1/auth/api-tokens`](/api-reference/tokens/list).
 - [Revoke Organization API Token](https://docs.turso.tech/api-reference/tokens/revoke-organization.md): Revokes a token scoped to this organization.
+- [List Organizations](https://docs.turso.tech/api-reference/byoc/user/list-organizations.md): Lists the organizations the caller is a member of, with any role.
+- [List Databases (v3)](https://docs.turso.tech/api-reference/byoc/user/list-databases.md): Lists the databases of the organization.
+- [List Databases (v1)](https://docs.turso.tech/api-reference/byoc/user/v1-list-databases.md): Lists the databases of the organization. Uses the organization slug and the database or group name. Same handler as the `/v3` route.
+- [Create Database (v3)](https://docs.turso.tech/api-reference/byoc/user/create-database.md): Creates a database in a group. Database creation is rate limited per organization.
+- [Create Database (v1)](https://docs.turso.tech/api-reference/byoc/user/v1-create-database.md): Creates a database in a group. Database creation is rate limited per organization. Uses the organization slug and the database or group name. Same handler as the `/v3` route.
+- [Retrieve Database (v3)](https://docs.turso.tech/api-reference/byoc/user/retrieve-database.md): Returns a database.
+- [Retrieve Database (v1)](https://docs.turso.tech/api-reference/byoc/user/v1-retrieve-database.md): Returns a database. Uses the organization slug and the database or group name. Same handler as the `/v3` route.
+- [Delete Database (v3)](https://docs.turso.tech/api-reference/byoc/user/delete-database.md): Deletes a database. A delete of a database that is already gone also returns `200`.
+- [Delete Database (v1)](https://docs.turso.tech/api-reference/byoc/user/v1-delete-database.md): Deletes a database. Uses the organization slug and the database or group name. Same handler as the `/v3` route.
+- [Restore Database](https://docs.turso.tech/api-reference/byoc/user/restore-database.md): Restores a deleted database. The organization must have the `allow_db_restore` feature.
+- [Create Database Token (v3)](https://docs.turso.tech/api-reference/byoc/user/create-database-token.md): Creates a token for the database.
+- [Create Database Token (v1)](https://docs.turso.tech/api-reference/byoc/user/v1-create-database-token.md): Creates a token for the database. Uses the organization slug and the database or group name. Same handler as the `/v3` route.
+- [Invalidate Database Tokens](https://docs.turso.tech/api-reference/byoc/user/invalidate-database-tokens.md): Invalidates all tokens of the database that were issued before now. The request has no body.
+- [List Groups (v3)](https://docs.turso.tech/api-reference/byoc/user/list-groups.md): Lists the groups of the organization.
+- [List Groups (v1)](https://docs.turso.tech/api-reference/byoc/user/v1-list-groups.md): Lists the groups of the organization. Uses the organization slug and the database or group name. Same handler as the `/v3` route.
+- [Retrieve Group (v3)](https://docs.turso.tech/api-reference/byoc/user/retrieve-group.md): Returns a group.
+- [Retrieve Group (v1)](https://docs.turso.tech/api-reference/byoc/user/v1-retrieve-group.md): Returns a group. Uses the organization slug and the database or group name. Same handler as the `/v3` route.
+- [Create Group Token (v3)](https://docs.turso.tech/api-reference/byoc/user/create-group-token.md): Creates a token for all databases in the group.
+- [Create Group Token (v1)](https://docs.turso.tech/api-reference/byoc/user/v1-create-group-token.md): Creates a token for all databases in the group. Uses the organization slug and the database or group name. Same handler as the `/v3` route.
+- [Restore Group](https://docs.turso.tech/api-reference/byoc/user/restore-group.md): Restores a deleted group and the databases that were deleted with it. The request has no body.
+- [Validate Token](https://docs.turso.tech/api-reference/byoc/user/validate-token.md): Checks that the token is valid and returns its expiry. The `turso auth validate` command calls it.
+- [Retrieve Organization](https://docs.turso.tech/api-reference/byoc/internal/retrieve-organization.md): Returns an organization.
+- [Register Organization](https://docs.turso.tech/api-reference/byoc/internal/register-organization.md): Registers an organization with the given ID, or updates it on a repeated call. An invalid body returns `500`.
+- [Configure Organization](https://docs.turso.tech/api-reference/byoc/internal/update-organization.md): Updates the fields that are set in the body. An invalid body returns `500`.
+- [Unregister Organization](https://docs.turso.tech/api-reference/byoc/internal/unregister-organization.md): Unregisters an organization.
+- [List Groups](https://docs.turso.tech/api-reference/byoc/internal/list-groups.md): Lists the groups of the organization.
+- [Retrieve Group](https://docs.turso.tech/api-reference/byoc/internal/retrieve-group.md): Returns a group.
+- [Register Group](https://docs.turso.tech/api-reference/byoc/internal/register-group.md): Registers a group with the given ID. An invalid body returns `500`.
+- [Configure Group](https://docs.turso.tech/api-reference/byoc/internal/configure-group.md): Updates the fields that are set in the body. An invalid body returns `500`.
+- [Unregister Group](https://docs.turso.tech/api-reference/byoc/internal/unregister-group.md): Unregisters a group.
+- [Create Group Token](https://docs.turso.tech/api-reference/byoc/internal/create-group-token.md): Creates a token for all databases in the group.
+- [Invalidate Group Tokens](https://docs.turso.tech/api-reference/byoc/internal/invalidate-group-tokens.md): Invalidates the group tokens issued before `invalidation_time`. The body is required. An invalid body returns `500`.
+- [Restore Group](https://docs.turso.tech/api-reference/byoc/internal/restore-group.md): Restores a deleted group and the databases that were deleted with it. The request has no body.
+- [List Databases](https://docs.turso.tech/api-reference/byoc/internal/list-databases.md): Lists the databases of the organization.
+- [Create Database](https://docs.turso.tech/api-reference/byoc/internal/create-database.md): Creates a database in a group. Takes the User API body plus `full_name`. Database creation is rate limited per organization.
+- [Retrieve Database](https://docs.turso.tech/api-reference/byoc/internal/retrieve-database.md): Returns a database.
+- [Configure Database](https://docs.turso.tech/api-reference/byoc/internal/configure-database.md): Updates the fields that are set in the body. An invalid body returns `500`.
+- [Delete Database](https://docs.turso.tech/api-reference/byoc/internal/delete-database.md): Deletes a database. A delete of a database that is already gone also returns `200`.
+- [Rename Database](https://docs.turso.tech/api-reference/byoc/internal/rename-database.md): Renames a database and changes its hostname. A rename to the current name completes a partial rename. An invalid body returns `500`.
+- [Restore Database](https://docs.turso.tech/api-reference/byoc/internal/restore-database.md): Restores a deleted database. The organization must have the `allow_db_restore` feature.
+- [Create Database Token](https://docs.turso.tech/api-reference/byoc/internal/create-database-token.md): Creates a token for the database. Takes the User API body plus `claims`.
+- [Invalidate Database Tokens](https://docs.turso.tech/api-reference/byoc/internal/invalidate-database-tokens.md): Invalidates the database tokens issued before `invalidation_time`. The body is required. An invalid body returns `500`.
+- [List Server Fleets](https://docs.turso.tech/api-reference/byoc/internal/list-server-fleets.md): Returns every server fleet with its effective config and overrides. Fleets with more instances come first.
+- [Update Server Fleet](https://docs.turso.tech/api-reference/byoc/internal/update-server-fleet.md): Merges the body into the fleet override, computes the effective config again and applies it to every instance of the fleet. Absent or zero fields inherit the current config. An invalid body returns `500`.
+- [List Server Instances](https://docs.turso.tech/api-reference/byoc/internal/list-server-instances.md): Returns every instance of the fleet with its sync status: whether the stored config matches the config the fleet produces, and the differences when it does not.
+- [Provision Server Instance](https://docs.turso.tech/api-reference/byoc/internal/provision-server-instance.md): Provisions a free instance in the fleet with the given markers. An invalid body returns `500`.
+- [Update Server Instance](https://docs.turso.tech/api-reference/byoc/internal/update-server-instance.md): Merges the body into the instance override, computes the effective config from the fleet again and applies it. The override stays after later fleet syncs. An invalid body returns `500`.
+- [Delete Server Instance](https://docs.turso.tech/api-reference/byoc/internal/delete-server-instance.md): Deletes the instance. The call fails while databases are still assigned to the instance.
+- [List Server Instance Databases](https://docs.turso.tech/api-reference/byoc/internal/list-server-instance-databases.md): Returns a page of the databases assigned to the instance.
 - [MCP (AI agents)](https://docs.turso.tech/integrations/mcp.md): Connect AI agents to Turso Cloud over the Model Context Protocol — manage databases and run SQL with OAuth, no API token to copy.
 - [Vercel](https://docs.turso.tech/integrations/vercel.md): Use Turso with Vercel serverless and edge functions.
 - [AgentFS](https://docs.turso.tech/agentfs/introduction.md): A filesystem for AI agents, built on Turso
@@ -289,6 +339,8 @@
 
 ## OpenAPI Specs
 
+- [byoc-internal-openapi](/api-reference/byoc-internal-openapi.json)
+- [byoc-user-openapi](/api-reference/byoc-user-openapi.json)
 - [openapi](/api-reference/openapi.json)
 
 ## Optional

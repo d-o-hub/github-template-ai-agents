@@ -153,24 +153,12 @@ third-party action on a mutable branch. Adapt the script paths to the project.
 
 ## Script Template
 
-```bash
-#!/bin/bash
-set -euo pipefail
-SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-error_exit() { echo "ERROR: $1" >&2; exit "${2:-1}"; }
-main() {
-    [[ $# -lt 1 ]] && { echo "Usage: $0 <argument>" >&2; exit 1; }
-    # Your logic here
-}
-[[ "${BASH_SOURCE[0]}" == "${0}" ]] && main "$@"
-```
+See [PATTERNS.md](PATTERNS.md#script-template) for the standard script header,
+error helper, and main guard.
 
 ## Installation
 
-```bash
-brew install shellcheck         # macOS | sudo apt-get install shellcheck # Linux
-brew install bats-core          # macOS | sudo apt-get install bats       # Linux
-```
+See [CONFIG.md](CONFIG.md#installation-methods) for install commands.
 
 ## Configuration
 
@@ -178,36 +166,15 @@ brew install bats-core          # macOS | sudo apt-get install bats       # Linu
 
 ## Testing Claude Code Plugins
 
-```bash
-@test "plugin script works" {
-    export CLAUDE_PLUGIN_ROOT="$BATS_TEST_DIRNAME/.."
-    run bash "$CLAUDE_PLUGIN_ROOT/scripts/search.sh" "query"
-    [ "$status" -eq 0 ]
-}
-
-@test "hook provides suggestions" {
-    local input='{"tool":"Edit","params":{"file_path":"test.txt"}}'
-    run bash "$HOOK_DIR/pre-edit.sh" <<< "$input"
-    [ "$status" -eq 0 ]
-    echo "$output" | jq empty
-}
-```
-
-**More patterns**: See [PATTERNS.md](PATTERNS.md)
+See [BATS.md](BATS.md#claude-code-plugin-test-examples) for plugin script and
+hook test patterns using `CLAUDE_PLUGIN_ROOT`.
 
 ## Troubleshooting
 
 - **ShellCheck**: SC1090 → add `# shellcheck source=path/to/file.sh`. False positives → `# shellcheck disable=SCxxxx`.
 - **BATS**: Tests interfere → ensure proper `teardown()`. Can't source → add main execution guard. Path issues → use `$BATS_TEST_DIRNAME`.
 
-See [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
-
-## Validation Loop Pattern
-
-1. Make changes → `shellcheck script.sh` immediately.
-2. If fails: review errors, fix, re-run.
-3. Only proceed when validation passes → `bats tests/script.bats`.
-4. If tests fail, return to step 1.
+See [TROUBLESHOOTING.md](TROUBLESHOOTING.md) and the validation loop pattern in [PATTERNS.md](PATTERNS.md#validation-loop-pattern).
 
 ## References
 

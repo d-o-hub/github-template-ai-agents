@@ -12,6 +12,8 @@
 # - every evals/evals.json gained a third case (the validator requires >= 3)
 # - skill-distiller's `references/anti_ai_slop.md` is renamed
 #   `references/avoid-ai-writing.md` so no live text names the folded skill
+# - pr-triage's guardrail detail lives in `references/guardrails.md` so
+#   SKILL.md stays under the 220-line warning threshold
 #
 # Check with `do-harness skills drift` (offline, check-only): exit 0 when every
 # managed tree still matches its pin, 1 on drift or a missing tree, 2 on an
@@ -45,7 +47,7 @@ upstream = "d-o-hub/do-harness"
 upstream_path = ".agents/skills/pr-triage"
 version = "0.11.0"
 commit = "0771a34a64ebd300f1ff3bce02cf9577bd2e94dd"
-content_sha256 = "c0c356157f9b6c7e7554bd2b7a5b78e9d6de872ff0cd64f748c3a38ac514f96e"
+content_sha256 = "9543b25b4870b3007bb27dd4dd3c426fc44cb2857b08757d81fe8a1ef293ca93"
 
 [[skills]]
 name = "skill-distiller"

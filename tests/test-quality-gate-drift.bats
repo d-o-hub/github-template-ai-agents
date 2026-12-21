@@ -28,14 +28,7 @@ setup() {
     cp scripts/generate-llms-txt.sh "$TEMP_DIR/scripts/"
     # Copy lint_cache.sh library (needed for shellcheck checks in quality gate)
     mkdir -p "$TEMP_DIR/scripts/lib"
-    if [ -f scripts/lib/lint_cache.sh ]; then
-        cp scripts/lib/lint_cache.sh "$TEMP_DIR/scripts/lib/"
-    fi
-    # quality_gate.sh hard-requires lang-checks.sh (fails loudly if absent), so the
-    # fixture must provide it -- same as lint_cache.sh above.
-    if [ -f scripts/lib/lang-checks.sh ]; then
-        cp scripts/lib/lang-checks.sh "$TEMP_DIR/scripts/lib/"
-    fi
+    cp scripts/lib/*.sh "$TEMP_DIR/scripts/lib/"
     chmod +x "$TEMP_DIR/scripts/"*.sh
 
     # Stub all other validators so the ONLY issue is the stale llms.txt drift
@@ -83,14 +76,7 @@ setup() {
     cp scripts/generate-llms-txt.sh "$TEMP_DIR/scripts/"
     # Copy lint_cache.sh library (needed for shellcheck checks in quality gate)
     mkdir -p "$TEMP_DIR/scripts/lib"
-    if [ -f scripts/lib/lint_cache.sh ]; then
-        cp scripts/lib/lint_cache.sh "$TEMP_DIR/scripts/lib/"
-    fi
-    # quality_gate.sh hard-requires lang-checks.sh (fails loudly if absent), so the
-    # fixture must provide it -- same as lint_cache.sh above.
-    if [ -f scripts/lib/lang-checks.sh ]; then
-        cp scripts/lib/lang-checks.sh "$TEMP_DIR/scripts/lib/"
-    fi
+    cp scripts/lib/*.sh "$TEMP_DIR/scripts/lib/"
     chmod +x "$TEMP_DIR/scripts/"*.sh
     
     # Create minimal required files
@@ -127,14 +113,7 @@ setup() {
     cp scripts/generate-llms-txt.sh "$TEMP_DIR/scripts/"
     # Copy lint_cache.sh library (needed for shellcheck checks)
     mkdir -p "$TEMP_DIR/scripts/lib"
-    if [ -f scripts/lib/lint_cache.sh ]; then
-        cp scripts/lib/lint_cache.sh "$TEMP_DIR/scripts/lib/"
-    fi
-    # quality_gate.sh hard-requires lang-checks.sh (fails loudly if absent), so the
-    # fixture must provide it -- same as lint_cache.sh above.
-    if [ -f scripts/lib/lang-checks.sh ]; then
-        cp scripts/lib/lang-checks.sh "$TEMP_DIR/scripts/lib/"
-    fi
+    cp scripts/lib/*.sh "$TEMP_DIR/scripts/lib/"
     chmod +x "$TEMP_DIR/scripts/"*.sh
     
     # Create stub scripts for all checks quality_gate.sh runs
@@ -177,14 +156,7 @@ setup() {
     cp scripts/quality_gate.sh "$TEMP_DIR/scripts/"
     cp scripts/generate-llms-txt.sh "$TEMP_DIR/scripts/"
     mkdir -p "$TEMP_DIR/scripts/lib"
-    if [ -f scripts/lib/lint_cache.sh ]; then
-        cp scripts/lib/lint_cache.sh "$TEMP_DIR/scripts/lib/"
-    fi
-    # quality_gate.sh hard-requires lang-checks.sh (fails loudly if absent), so the
-    # fixture must provide it -- same as lint_cache.sh above.
-    if [ -f scripts/lib/lang-checks.sh ]; then
-        cp scripts/lib/lang-checks.sh "$TEMP_DIR/scripts/lib/"
-    fi
+    cp scripts/lib/*.sh "$TEMP_DIR/scripts/lib/"
     chmod +x "$TEMP_DIR/scripts/"*.sh
 
     # Copy real check-adr-compliance.sh and check-invariants.sh (not stubbed)
@@ -240,14 +212,7 @@ setup() {
     cp scripts/quality_gate.sh "$TEMP_DIR/scripts/"
     cp scripts/generate-llms-txt.sh "$TEMP_DIR/scripts/"
     mkdir -p "$TEMP_DIR/scripts/lib"
-    if [ -f scripts/lib/lint_cache.sh ]; then
-        cp scripts/lib/lint_cache.sh "$TEMP_DIR/scripts/lib/"
-    fi
-    # quality_gate.sh hard-requires lang-checks.sh (fails loudly if absent), so the
-    # fixture must provide it -- same as lint_cache.sh above.
-    if [ -f scripts/lib/lang-checks.sh ]; then
-        cp scripts/lib/lang-checks.sh "$TEMP_DIR/scripts/lib/"
-    fi
+    cp scripts/lib/*.sh "$TEMP_DIR/scripts/lib/"
     chmod +x "$TEMP_DIR/scripts/"*.sh
 
     # Copy real check-adr-compliance.sh and check-invariants.sh
@@ -301,14 +266,7 @@ setup() {
     cp scripts/generate-llms-txt.sh "$TEMP_DIR/scripts/"
     # Copy lint_cache.sh library (needed for shellcheck checks)
     mkdir -p "$TEMP_DIR/scripts/lib"
-    if [ -f scripts/lib/lint_cache.sh ]; then
-        cp scripts/lib/lint_cache.sh "$TEMP_DIR/scripts/lib/"
-    fi
-    # quality_gate.sh hard-requires lang-checks.sh (fails loudly if absent), so the
-    # fixture must provide it -- same as lint_cache.sh above.
-    if [ -f scripts/lib/lang-checks.sh ]; then
-        cp scripts/lib/lang-checks.sh "$TEMP_DIR/scripts/lib/"
-    fi
+    cp scripts/lib/*.sh "$TEMP_DIR/scripts/lib/"
     chmod +x "$TEMP_DIR/scripts/"*.sh
 
     # Create stub scripts for all checks quality_gate.sh runs
@@ -351,14 +309,7 @@ setup() {
     cp scripts/quality_gate.sh "$TEMP_DIR/scripts/"
     cp scripts/generate-llms-txt.sh "$TEMP_DIR/scripts/"
     mkdir -p "$TEMP_DIR/scripts/lib"
-    if [ -f scripts/lib/lint_cache.sh ]; then
-        cp scripts/lib/lint_cache.sh "$TEMP_DIR/scripts/lib/"
-    fi
-    # quality_gate.sh hard-requires lang-checks.sh (fails loudly if absent), so the
-    # fixture must provide it -- same as lint_cache.sh above.
-    if [ -f scripts/lib/lang-checks.sh ]; then
-        cp scripts/lib/lang-checks.sh "$TEMP_DIR/scripts/lib/"
-    fi
+    cp scripts/lib/*.sh "$TEMP_DIR/scripts/lib/"
 
     # Stub validators; make validate-workflows.sh FAIL to simulate a real gate failure
     for s in validate-git-hooks.sh validate-github-actions-shas.sh validate-skills.sh validate-links.sh loc_gate.sh wasm_size_gate.sh generate-skills-reference.sh check-cli-parity.sh check-adr-compliance.sh check-plan-numbering.sh check-agents-md-skills.sh check-lessons-consistency.sh check-skill-references.sh check-forbidden-paths.sh; do
