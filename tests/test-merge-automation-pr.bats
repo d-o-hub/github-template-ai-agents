@@ -252,3 +252,10 @@ MOCK
             "$REPO_ROOT/.github/workflows/$workflow"
     done
 }
+
+@test "python lock refresh prefers AUTOMATION_TOKEN for push and PR calls" {
+    local workflow="$BATS_TEST_DIRNAME/../.github/workflows/refresh-python-locks.yml"
+    local expr='${{ secrets.AUTOMATION_TOKEN || github.token }}'
+    grep -qF "token: $expr" "$workflow"
+    grep -qF "GH_TOKEN: $expr" "$workflow"
+}

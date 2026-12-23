@@ -46,6 +46,10 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: true
+          # Default-setup CodeQL does not analyze commits pushed with
+          # GITHUB_TOKEN here, which leaves the PR blocked by the code
+          # scanning rule. AUTOMATION_TOKEN pushes as a user instead.
+          token: ${{ secrets.AUTOMATION_TOKEN || github.token }}
 
       - name: Setup uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
@@ -57,7 +61,8 @@ jobs:
 
       - name: Commit, open PR, and merge through certified CI
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.AUTOMATION_TOKEN || github.token }}
+          HAS_AUTOMATION_TOKEN: ${{ secrets.AUTOMATION_TOKEN != '' }}
         run: |
           set -euo pipefail
           LOCKS=(
@@ -69,6 +74,10 @@ jobs:
           if git diff --quiet -- "${LOCKS[@]}"; then
             echo "All Python lockfiles are already current."
             exit 0
+          fi
+          if [[ "$HAS_AUTOMATION_TOKEN" != "true" ]]; then
+            echo "::warning::AUTOMATION_TOKEN is not set; default-setup CodeQL" \
+              "may not run and auto-merge can stay blocked."
           fi
           BRANCH="chore/refresh-python-locks"
           TITLE="ci(deps): refresh hash-locked Python requirements"

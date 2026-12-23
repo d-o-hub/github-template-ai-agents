@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `refresh-python-locks.yml` pushes and opens its PR with the optional
+  `AUTOMATION_TOKEN` secret, so default-setup CodeQL can run and auto-merge is
+  not left blocked (#1262). Without the secret it falls back to `GITHUB_TOKEN`
+  and logs a warning.
+
 ## [0.5.0] - 2026-12-18
 
 ### Added
