@@ -101,12 +101,15 @@ permissions, events, and path/branch triggers. Do not generically add `if: false
 GitHub can report a skipped job as successful, while a workflow that never
 triggers can leave a required check pending. Neither proves a product was tested.
 
-CI-status production is **embedded in `ci.yml`'s `ci-success` job**: `Update CI
-status artifacts`, `Upload CI status as artifact`, and `Persist CI data to main`.
-Removing only the cleanup workflow or copied JSON does not stop production.
-If dropping the feature, remove/adapt those producer steps and unnecessary write
+CI-status production is split across two `ci.yml` jobs: the read-only
+`ci-success` job keeps only the `Check all required jobs passed` gate, while
+the write-capable `ci-status-publisher` job — confined by a job-level event/ref
+condition to main — runs `Regenerate CI status artifacts`, `Upload CI status as
+artifact`, and `Persist CI data to main`. Removing only the cleanup workflow or
+copied JSON does not stop production.
+If dropping the feature, remove/adapt the publisher job and its write
 permissions; preserve or replace `Check all required jobs passed` and its
-dependencies. That final check also calls `scripts/update-ci-status.py --check`,
+dependencies. That gate also calls `scripts/update-ci-status.py --check`,
 so retain the script until the aggregation check has a replacement. If keeping
 the feature, adapt it to your job IDs/triggers and verify a real downstream run.
 Record the chosen workflow scope in your product `AGENTS.md`.

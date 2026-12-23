@@ -400,18 +400,18 @@ jobs:
     name: CI Success
     runs-on: ubuntu-latest
     needs: [quality-gate, test, make-ci-clean]
-    # Light job (status aggregation, artifact upload, one persisted commit with
-    # retries), but the checkout is fetch-depth: 0 and persist-ci-status.sh
-    # retries its push, so the cap is 10 to match the quality-gate job.
+    # Light job: one read-only checkout and the fail-closed --check gate.
+    # Artifact generation and persistence moved to the ci-status-publisher job
+    # (#1261), so this required check never holds write grants or persisted
+    # credentials while evaluating an untrusted event tree.
     timeout-minutes: 10
     if: always()
+    # Read-only by design: this job checks out the event tree (a pull_request
+    # merge commit — same-repository or fork — or a dispatched branch), so it
+    # must not hold write permissions. Write access lives only in
+    # ci-status-publisher, which the job-level condition confines to main.
     permissions:
-      contents: write
-      pull-requests: write
-      # persist-ci-status.sh publishes the required `CI Success` commit status
-      # on the artifact branch: GITHUB_TOKEN-created PRs never run
-      # `pull_request` workflows, so no check run can satisfy the ruleset.
-      statuses: write
+      contents: read
     env:
       # Allowlist (never denylist) of job ids whose skip is tolerated. Empty by
       # default: a required job must actually run to be certified green. GitHub
@@ -424,6 +424,56 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # This checkout runs event-tree code (scripts/update-ci-status.py);
+          # never persist the token into the git config (#1261).
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      # Explicit expected-value assertion per dependency (success, or an
+      # allowlisted skip) instead of a denylist of bad results — `!failure()`
+      # and `failure|cancelled` are both false-green when a dependency was
+      # skipped. Runs on every event via `if: always()`, so a failed validation
+      # keeps the required `CI Success` check red.
+      - name: Check all required jobs passed
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: python3 scripts/update-ci-status.py --check
+
+  ci-status-publisher:
+    name: Publish CI Status
+    runs-on: ubuntu-latest
+    needs: [quality-gate, test, make-ci-clean]
+    # Trusted-main-only persistence (#1261). The write-capable token exists only
+    # in this job, and the job-level event/ref condition confines it to runs
+    # whose ref is main: push to main and intentional workflow_dispatch on
+    # main. Pull request runs (same-repository or fork) and non-main dispatches
+    # skip this job entirely, so untrusted trees never receive write grants.
+    if: >-
+      always() &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      github.ref == 'refs/heads/main'
+    # The checkout is fetch-depth: 0 and persist-ci-status.sh retries its push,
+    # so the cap is 10 to match the quality-gate job.
+    timeout-minutes: 10
+    # Exactly the grants scripts/persist-ci-status.sh uses: push to main
+    # (contents), artifact PR create/edit/merge (pull-requests), and the
+    # required `CI Success` commit status on the artifact head (statuses).
+    permissions:
+      contents: write
+      pull-requests: write
+      statuses: write
+    env:
+      CI_STATUS_ALLOWED_SKIPS: ${{ vars.CI_STATUS_ALLOWED_SKIPS }}
+    steps:
+      - name: Checkout repository
+        # The job-level condition guarantees the ref is main, so this checkout
+        # is the trusted main tree — never a PR merge commit.
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
           fetch-depth: 0
 
       - name: Setup Python
@@ -431,11 +481,11 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Update CI status artifacts
-        # Runs on every main push, including all-skipped ones: the artifact must
-        # record that nothing validated ("unknown") rather than keep a stale green.
-        # The fail-closed tri-state lives in scripts/update-ci-status.py.
-        if: github.ref == 'refs/heads/main'
+      - name: Regenerate CI status artifacts
+        # Runs on every trusted-main run, including failed and all-skipped
+        # ones: the artifact records "failing"/"unknown" rather than keeping a
+        # stale green. NEEDS_JSON is this job's own needs context — the
+        # original dependency results, not a re-derivation.
         env:
           NEEDS_JSON: ${{ toJSON(needs) }}
           WORKFLOW_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -450,18 +500,12 @@ jobs:
             .github/ci-status/ci-status.json
             .github/ci-status/ci-summary.md
 
+      # Deliberately not gated on the ci-success verdict: a red run must still
+      # be recorded. When publication itself fails, persist-ci-status.sh keeps
+      # its existing behavior — warn and leave the artifact PR blocked rather
+      # than fail the run or publish a false-green status.
       - name: Persist CI data to main
-        if: github.ref == 'refs/heads/main' && always()
+        if: always()
         run: ./scripts/persist-ci-status.sh
         env:
           GH_TOKEN: ${{ github.token }}
-
-      # Deliberately last: the artifact is written and persisted even when this
-      # gate fails, so a red run is always recorded. Explicit expected-value
-      # assertion per dependency (success, or an allowlisted skip) instead of a
-      # denylist of bad results — `!failure()` and `failure|cancelled` are both
-      # false-green when a dependency was skipped.
-      - name: Check all required jobs passed
-        env:
-          NEEDS_JSON: ${{ toJSON(needs) }}
-        run: python3 scripts/update-ci-status.py --check
