@@ -156,6 +156,22 @@ greenness. The run list it compares against is injectable via
 `CI_STATUS_GH_RUNS_JSON`, and the artifact under test via `CI_STATUS_PATH`, so
 the parity branch is covered by a deterministic test instead of live state.
 
+### Workflow job split
+
+`ci.yml` separates untrusted evaluation from persistence (#1261):
+
+- `ci-success` (the required check `CI Success`) runs on every event with
+  `contents: read` and `persist-credentials: false`. It checks out the event
+  tree — a same-repository or fork `pull_request` merge commit, or a dispatched
+  branch — and only runs `scripts/update-ci-status.py --check` against the
+  job's `needs` results.
+- `ci-status-publisher` holds the write grants (`contents`, `pull-requests`,
+  `statuses` — exactly what `scripts/persist-ci-status.sh` uses) behind a
+  job-level condition restricting it to `push`/`workflow_dispatch` runs whose
+  ref is `main`. It checks out trusted main, regenerates the artifact from its
+  own `needs` context — including failed and all-skipped runs — uploads it, and
+  persists. Pull request runs and non-main dispatches skip it entirely.
+
 ### Artifact PR certification
 
 Artifact PRs are created with `GITHUB_TOKEN`, so GitHub suppresses their

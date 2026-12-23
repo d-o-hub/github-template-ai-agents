@@ -60,15 +60,51 @@
     grep -q "contents: read" .github/workflows/ci.yml
 }
 
-@test "ci-success job has write permissions for persisting" {
-    sed -n '/ci-success:/,/^  [a-z]/p' .github/workflows/ci.yml | grep -q "contents: write"
+@test "ci-success job is read-only with no persisted credentials" {
+    # #1261: the required check evaluates the untrusted event tree, so it must
+    # not hold write grants or a persisted token.
+    local job
+    job=$(sed -n '/ci-success:/,/^  [a-z]/p' .github/workflows/ci.yml)
+    grep -q "contents: read" <<< "$job"
+    ! grep -q "contents: write" <<< "$job"
+    ! grep -q "pull-requests: write" <<< "$job"
+    ! grep -q "statuses: write" <<< "$job"
+    grep -q "persist-credentials: false" <<< "$job"
+}
+
+@test "write grants live only in the trusted-main publisher job" {
+    # #1261: persistence moved out of ci-success into ci-status-publisher,
+    # which a job-level event/ref condition confines to main.
+    local job
+    job=$(sed -n '/ci-status-publisher:/,$p' .github/workflows/ci.yml)
+    grep -q "contents: write" <<< "$job"
+    grep -q "pull-requests: write" <<< "$job"
+    grep -q "statuses: write" <<< "$job"
+    grep -q "github.event_name == 'push'" <<< "$job"
+    grep -q "github.event_name == 'workflow_dispatch'" <<< "$job"
+    grep -q "github.ref == 'refs/heads/main'" <<< "$job"
+}
+
+@test "publisher job reads the original dependency results" {
+    local job
+    job=$(sed -n '/ci-status-publisher:/,$p' .github/workflows/ci.yml)
+    grep -q "needs: \[quality-gate, test, make-ci-clean\]" <<< "$job"
+    grep -q "NEEDS_JSON: \${{ toJSON(needs) }}" <<< "$job"
+    grep -q "update-ci-status.py" <<< "$job"
+    grep -q "persist-ci-status.sh" <<< "$job"
+}
+
+@test "the required check keeps its name" {
+    # The ruleset requires the literal context "CI Success"; renaming the job
+    # would leave merges blocked by a check nothing reports.
+    sed -n '/ci-success:/,/^  [a-z]/p' .github/workflows/ci.yml | grep -q "name: CI Success"
 }
 
 @test "ci-success can publish the required status for artifact PRs" {
-    local job
-    job=$(sed -n '/ci-success:/,/^  [a-z]/p' .github/workflows/ci.yml)
-    grep -q "statuses: write" <<< "$job"
+    # persist-ci-status.sh (now running only in the trusted-main publisher
+    # job) publishes that context itself, and only for a validated artifact.
     grep -q "publish_validated_status" scripts/persist-ci-status.sh
+    sed -n '/ci-status-publisher:/,$p' .github/workflows/ci.yml | grep -q "statuses: write"
 }
 
 @test "status artifacts are always written on main (all-skipped records unknown)" {
