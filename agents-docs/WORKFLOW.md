@@ -143,6 +143,10 @@ recognize uv-compiled `.lock` files. `refresh-python-locks.yml` recompiles the
 four hash-locked manifests (including `fuzz/requirements.lock`) after manifest
 changes and weekly on a schedule, then merges through certified CI.
 
+Set the optional `AUTOMATION_TOKEN` secret so this PR is not left blocked waiting
+for default-setup CodeQL. Use a fine-grained token for this repository with write
+access to Actions, Commit statuses, Contents, and Pull requests.
+
 ## Fuzzing
 
 `fuzz/fuzz_skill_frontmatter.py` is an Atheris target for the bounded
