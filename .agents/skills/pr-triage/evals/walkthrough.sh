@@ -653,6 +653,82 @@ printf 'provider_calls=%s\n' "$zero_calls" > "$root/route_zero_calls.txt"
 git switch -q main
 cd "$root"
 
+# 5h. Cross-cutting caller checks: pin base and head as immutable commit IDs
+# and search each tree with `git grep <pattern> <commit-id> --`. Proves the
+# review-contract procedure finds a stale consumer on the PR head even when
+# the base branch is checked out, and that a corrected import produces no
+# blocking finding.
+cc_repo="$root/cc_repo"
+mkdir -p "$cc_repo"
+cd "$cc_repo"
+git init -q -b main
+git config user.email "eval@example.com"
+git config user.name "Eval"
+
+# Base: api.ts exports parseOld.
+printf 'export function parseOld(s: string) { return s; }\n' > api.ts
+git add api.ts
+git commit -q -m base
+base_oid=$(git rev-parse HEAD)
+
+# Feature: rename parseOld to parseNew and add a stale consumer importing parseOld.
+git switch -qc feature
+printf 'export function parseNew(s: string) { return s; }\n' > api.ts
+printf 'import { parseOld } from "./api";\nexport const x = parseOld("a");\n' > consumer.ts
+git add api.ts consumer.ts
+git commit -q -m "rename parseOld to parseNew"
+head_oid=$(git rev-parse HEAD)
+
+# Switch back to main (base checked out) — the working tree no longer has consumer.ts.
+git switch -q main
+
+# Plain git grep on the working tree (base) finds only api.ts, missing the stale consumer.
+git grep -nF -e parseOld > "$root/cc_worktree_grep.txt" || true
+
+# Tree-pinned grep on the head finds the stale consumer.
+git grep -nF -e parseOld "$head_oid" -- > "$root/cc_head_grep.txt" || true
+
+# Tree-pinned grep on the base finds only the declaration.
+git grep -nF -e parseOld "$base_oid" -- > "$root/cc_base_grep.txt" || true
+
+# Object availability check.
+git cat-file -t "$head_oid" > "$root/cc_cat_file.txt"
+
+# A corrected import on the head (parseOld -> parseNew) produces no stale reference.
+git switch -q feature
+printf 'export function parseNew(s: string) { return s; }\n' > api.ts
+printf 'import { parseNew } from "./api";\nexport const x = parseNew("a");\n' > consumer.ts
+git add api.ts consumer.ts
+git commit -q -m "fix consumer import"
+fixed_oid=$(git rev-parse HEAD)
+git switch -q main
+git grep -nF -e parseOld "$fixed_oid" -- > "$root/cc_fixed_grep.txt" || true
+
+# An unrelated same-name export in a different file produces no blocking finding
+# when the match is inspected (it is a declaration, not a consumer of the renamed symbol).
+printf 'export function parseOld(s: number) { return s; }\n' > other.ts
+git add other.ts
+git commit -q -m "unrelated same-name export"
+unrelated_oid=$(git rev-parse HEAD)
+git switch -q main
+git grep -nF -e parseOld "$unrelated_oid" -- > "$root/cc_unrelated_grep.txt" || true
+
+# Missing head object produces an explicit coverage limitation (cat-file fails).
+set +e
+git cat-file -t "0000000000000000000000000000000000000000" > "$root/cc_missing_obj.out" 2> "$root/cc_missing_obj.err"
+cc_missing_exit=$?
+set -e
+
+# Record the working tree is unchanged (still on main, no modifications).
+git rev-parse --abbrev-ref HEAD > "$root/cc_current_branch.txt"
+git status --porcelain > "$root/cc_status.txt"
+
+printf 'base_oid=%s\nhead_oid=%s\nfixed_oid=%s\nunrelated_oid=%s\ncc_missing_exit=%s\n' \
+  "$base_oid" "$head_oid" "$fixed_oid" "$unrelated_oid" "$cc_missing_exit" \
+  > "$root/cc_summary.txt"
+
+cd "$root"
+
 # 6. Harness command: a git repo at the sandbox root for `cli:` assertions.
 cd "$root"
 git init -q "$root"
