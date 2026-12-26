@@ -14,6 +14,8 @@
 #   `references/avoid-ai-writing.md` so no live text names the folded skill
 # - pr-triage's guardrail detail lives in `references/guardrails.md` so
 #   SKILL.md stays under the 220-line warning threshold
+# - pr-triage's cross-cutting caller checks search base and head pinned as
+#   commit IDs, with matching eval cases (#1270)
 #
 # Check with `do-harness skills drift` (offline, check-only): exit 0 when every
 # managed tree still matches its pin, 1 on drift or a missing tree, 2 on an
@@ -47,7 +49,7 @@ upstream = "d-o-hub/do-harness"
 upstream_path = ".agents/skills/pr-triage"
 version = "0.12.0"
 commit = "2deebcf08b3549e5686393b95c337846d47e869f"
-content_sha256 = "9543b25b4870b3007bb27dd4dd3c426fc44cb2857b08757d81fe8a1ef293ca93"
+content_sha256 = "f13549ca71eca58176d3ebaae03422748f6948191fca4fd71267f9d608ecd174"
 
 [[skills]]
 name = "skill-distiller"
