@@ -65,8 +65,62 @@ smallest fix: <the minimal change>
 
 Before concluding, for every changed public signature or export:
 
-- Search callers (`git grep` on the symbol, `gh api search/code` when the symbol
-  may be used elsewhere) and report breakage introduced by this PR.
+**Pin revisions as immutable commit IDs.** Record the comparison base and the
+reviewed head as full commit IDs (`git rev-parse <ref>`), not branch names or
+symbolic refs. Verify object availability with `git cat-file -t <oid>` before
+searching. Never switch branches, check out files, or touch the index to run
+these checks — use `git grep <pattern> <commit-id> --` with an explicit tree
+argument so results reflect the pinned revision regardless of what is
+currently checked out.
+
+**Search both trees for old and new names.** For each renamed or removed
+export, search the base tree for the old name and the head tree for both the
+old and new names:
+
+```sh
+git grep -nF -e <old-name> <base-oid> --
+git grep -nF -e <old-name> <head-oid> --
+git grep -nF -e <new-name> <head-oid> --
+```
+
+A plain `git grep` without a tree argument searches the working tree (whatever
+branch is checked out), which can miss a broken import on the PR head or
+report a caller already fixed on the PR. Always pass the commit ID.
+
+**Inspect matches before reporting.** For each text match, read the matching
+import, declaration, and call site to determine whether it is a real reference
+to the changed symbol or an unrelated same-name export. Compare both revisions
+to establish what the PR actually introduced versus what already existed.
+
+**Treat external code search as discovery only.** `gh api search/code` and
+similar external indexes may reveal candidate callers, but they are
+best-effort name matching, not compiler-backed reference resolution. Confirm
+any external hit against the pinned trees before reporting it.
+
+**Cite revision and path for confirmed findings.** Every blocking finding from
+this section must name the commit ID and file path where the breakage was
+verified (e.g. `a1b2c3d:consumer.ts`).
+
+**Bound the evidence.** Send the reviewer only relevant locations and short
+excerpts, not raw grep output. Mark missing objects, truncated or capped
+result sets, and unresolved references as incomplete coverage — escalate
+material uncertainty under the existing escalation contract rather than
+blocking on incomplete evidence.
+
+**Zero matches prove nothing.** Zero text matches cannot establish
+compatibility; absence of a name match is not proof that no caller exists
+(dynamic imports, re-exports, aliased imports). When the search is incomplete
+or the result set may be capped, say so explicitly.
+
+**Invalidate after head change.** If the PR head is force-pushed or updated
+after these checks ran, discard the evidence and re-run the searches against
+the new head commit ID.
+
+For the template's TypeScript workflow: follow named imports, import aliases,
+and barrel re-exports (`export { x } from './y'`) to the actual consumer, not
+just the direct importer. Verify the procedure against a plain PR diff as well
+as a `do-harness` residual.
+
 - Note removed or weakened tests that previously covered a changed unit.
 - For dependency changes, rely on the dependency tooling; do not read lockfiles
   unless a finding depends on their contents.

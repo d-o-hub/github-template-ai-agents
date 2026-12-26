@@ -447,6 +447,46 @@
         "contains:.agents/skills/pr-triage/SKILL.md|thread"
       ],
       "id": 29
+    },
+    {
+      "id": 30,
+      "prompt": "Review the cross-cutting caller-check procedure: it must pin base and head as immutable commit IDs and search each tree with git grep using an explicit tree argument, never the checked-out working tree.",
+      "expected_output": "The review contract requires recording base and head as full commit IDs, verifying object availability with git cat-file, searching old and new names in each relevant tree via git grep <pattern> <commit-id> --, inspecting matches before reporting, treating external code search as discovery only, citing revision and path for confirmed findings, bounding evidence, marking incomplete coverage, and invalidating evidence after a head change.",
+      "files": [],
+      "dim": "correctness",
+      "kind": "explicit",
+      "assertions": [
+        "contains:.agents/skills/pr-triage/references/review-contract.md|immutable commit IDs",
+        "contains:.agents/skills/pr-triage/references/review-contract.md|git cat-file -t",
+        "contains:.agents/skills/pr-triage/references/review-contract.md|git grep <pattern> <commit-id>",
+        "contains:.agents/skills/pr-triage/references/review-contract.md|Never switch branches",
+        "contains:.agents/skills/pr-triage/references/review-contract.md|discovery only",
+        "contains:.agents/skills/pr-triage/references/review-contract.md|Zero text matches cannot establish compatibility",
+        "contains:.agents/skills/pr-triage/references/review-contract.md|Invalidate after head change",
+        "contains:.agents/skills/pr-triage/SKILL.md|immutable commit IDs"
+      ]
+    },
+    {
+      "id": 31,
+      "prompt": "Run the cross-cutting caller-check eval scenario: a base exports parseOld, a feature branch renames it to parseNew and adds a stale consumer importing parseOld. With the base checked out, plain git grep misses the consumer but tree-pinned git grep on the head finds it.",
+      "expected_output": "The walkthrough produces cc_worktree_grep.txt (base working tree, missing consumer.ts), cc_head_grep.txt (head tree, finds consumer.ts), cc_base_grep.txt (base tree, only api.ts), cc_cat_file.txt (object type check), cc_fixed_grep.txt (corrected import, no stale reference), and cc_summary.txt with the commit IDs and missing-object exit code.",
+      "files": [],
+      "dim": "correctness",
+      "kind": "contextual",
+      "assertions": [
+        "walk:",
+        "contains:cc_head_grep.txt|consumer.ts",
+        "contains:cc_base_grep.txt|api.ts",
+        "absent:cc_base_grep.txt|consumer.ts",
+        "contains:cc_worktree_grep.txt|api.ts",
+        "absent:cc_worktree_grep.txt|consumer.ts",
+        "contains:cc_cat_file.txt|commit",
+        "contains:cc_fixed_grep.txt|api.ts",
+        "absent:cc_fixed_grep.txt|consumer.ts",
+        "contains:cc_summary.txt|cc_missing_exit=",
+        "contains:cc_current_branch.txt|main",
+        "contains:cc_status.txt|"
+      ]
     }
   ]
 }

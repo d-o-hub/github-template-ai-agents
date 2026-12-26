@@ -142,9 +142,11 @@ Run these steps in order. Stop the sweep on any escalation and report it.
     Review residual units when `measurement.verdict` is `reduced`; otherwise roast
     `gh pr diff PR`. Follow [references/review-contract.md](references/review-contract.md)
     for the selected depth: concrete defects only, with failure mode, evidence, severity,
-    and smallest fix. Apply blocking fixes, commit, push, then return to step 7
-    (push invalidates previous route decision as head SHA changed). Cap at three
-    fix cycles, then escalate.
+    and smallest fix. The cross-cutting caller checks must pin the comparison base and
+    reviewed head as immutable commit IDs and search each tree with `git grep <pattern>
+    <commit-id> --`, never the checked-out working tree. Apply blocking fixes, commit,
+    push, then return to step 7 (push invalidates previous route decision and any
+    cross-cutting evidence as head SHA changed). Cap at three fix cycles, then escalate.
 11. **Merge.** Produce the authorizing report for the current head and merge
     through its receipt:
     `"$DO_HARNESS_BIN" pr ready PR --format json > "$receipt_file"`
