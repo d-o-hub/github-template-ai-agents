@@ -120,7 +120,18 @@ case "$cmd" in
             fi
             ;;
           *mergeCommit*) printf '%s\n' "$sha" ;;
-          *baseRefName*) printf 'main\t%s\n' "$sha" ;;
+          *baseRefName*)
+            # The Rust classifier (`do-harness pr checks`) asks for this field
+            # set as JSON, so answer JSON. The single TSV line this branch used
+            # to print belonged to a shell caller that no longer exists, and it
+            # made every `pr checks` run unreadable (verdict UNKNOWN, exit 3).
+            base_sha=$(git rev-parse "refs/heads/${FAKE_GH_BASE:-main}")
+            jq -cn \
+              --argjson number "$pr" \
+              --arg head "$sha" \
+              --arg base_oid "${FAKE_GH_PR_BASE_OID:-$base_sha}" \
+              '{number: $number, baseRefName: "main", baseRefOid: $base_oid, headRefOid: $head}'
+            ;;
           *headRefOid*)
             # The Rust classifier reads JSON; older shell callers pass --jq.
             # no-effect.sh re-reads both OIDs as one TSV query.
