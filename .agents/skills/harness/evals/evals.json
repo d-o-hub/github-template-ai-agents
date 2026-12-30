@@ -1,5 +1,7 @@
 {
   "skill_name": "harness",
+  "fixture_version": 2,
+  "agent_inputs": [],
   "evals": [
     {
       "id": 1,

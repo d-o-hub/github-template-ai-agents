@@ -160,6 +160,31 @@ Handoffs between parallel swarm agents are accepted only on computational eviden
 - Parallel swarm agents must own non-overlapping file sets to avoid edit conflicts.
 - Distill the failure pattern back into this skill so the sensor (empty-result handoff) fires less in the future.
 
+## Parallel Task Coordination
+
+Cooperating local workers coordinate through the CLI, never through prose or
+in-memory assumptions. The protocol is opt-in: a repo that never issues these
+commands keeps its exact legacy task flow.
+
+- Declare execution dependencies with `do-harness task dep add <id> --on <id>`
+  (add `--barrier` when combined predecessor work must be verified before the
+  dependent starts). A parent relationship is not an execution dependency.
+- Before starting work, run `do-harness task ready <id> --format json` and
+  read the machine-readable blockers; do not compute dependency order in prose.
+- Reserve with `do-harness task claim <id> --owner <opaque-id> [--scope glob]`.
+  Exactly one of two racing claims wins; the loser gets a typed refusal. A
+  declared write scope is a conservative hint: overlapping or undeclared scopes
+  are refused while another claim is active.
+- Present the printed claim token on every later `task advance --claim`,
+  `task done --claim`, and `task release --claim`; a stale token is rejected
+  after `task recover` (explicit recovery only — orphaned claims are reported
+  by `task claims`, never reclaimed automatically).
+- For a `--barrier` dependency, combine the predecessor changes in the
+  integration checkout, verify with the configured strict signal set, then
+  record `do-harness task barrier <id> --revision <sha> --predecessor <id>=<sha>`.
+  No individual worker's green result is sufficient; changing the integration
+  base or the policy after green invalidates readiness.
+
 ## New-Repo Adoption (Dogfood Rule)
 
 Using the harness in another codebase is proven, never assumed:

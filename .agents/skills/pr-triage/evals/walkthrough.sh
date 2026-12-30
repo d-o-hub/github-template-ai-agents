@@ -7,22 +7,26 @@ set -euo pipefail
 
 root="${DO_HARNESS_ROOT:?DO_HARNESS_ROOT required}"
 skill="$root/.agents/skills/pr-triage"
+# Grader fixtures come from the controller's copy of this skill, found through
+# the script's own path: `evals/` is controller-owned and never mirrored into
+# the workspace, so `$skill/evals/...` does not exist here.
+grader="$(cd "$(dirname "$0")/.." && pwd)"
 
 command -v jq >/dev/null 2>&1 || {
   echo "pr-triage evals require jq" >&2
   exit 1
 }
 
-# Fake gh on PATH; fixtures ship with the skill.
+# Fake gh on PATH; fixtures ship with the skill's grader copy.
 mkdir -p "$root/bin"
-cp "$skill/evals/fake_gh.sh" "$root/bin/gh"
+cp "$grader/evals/fake_gh.sh" "$root/bin/gh"
 chmod +x "$root/bin/gh"
 export PATH="$root/bin:$PATH"
-export FAKE_GH_FIXTURES="$skill/evals/fixtures"
+export FAKE_GH_FIXTURES="$grader/evals/fixtures"
 # Fake do-harness on PATH; the no-effect wrapper delegates to it. Pin
 # DO_HARNESS_BIN to the fake only for the no-effect runs below so the harness
 # merge-impact report stays hermetic; later sections keep the real binary.
-cp "$skill/evals/fake_do_harness.sh" "$root/bin/do-harness"
+cp "$grader/evals/fake_do_harness.sh" "$root/bin/do-harness"
 chmod +x "$root/bin/do-harness"
 
 # Fixture repository with a change branch and an empty branch.
@@ -47,9 +51,14 @@ git switch -q -c empty main
 git commit -q --allow-empty -m empty
 git update-ref refs/pull/8/head empty
 
-# CI policy: the pass fixture's docs job is an allowlisted skip.
+# CI policy: the pass fixture's docs job is an allowlisted skip, and `required`
+# is declared because a skip is only classifiable once the required set is
+# known: with no declaration the classifier refuses to call a skipped check
+# acceptable and reports UNKNOWN (exit 3) by design, which is what made this
+# fixture grade as a failure instead of a pass.
 mkdir -p "$repo/.git/pr-triage"
-printf 'allow_skips = ["docs"]\n' > "$repo/.git/pr-triage/checks-policy.toml"
+printf 'required = ["verify"]\nallow_skips = ["docs"]\n' \
+  > "$repo/.git/pr-triage/checks-policy.toml"
 
 # 1. Merge ordering: stacks first, oldest-first, drafts and hold excluded.
 "$skill/scripts/list-prs.sh" > "$root/pr_list.tsv"

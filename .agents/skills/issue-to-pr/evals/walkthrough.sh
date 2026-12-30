@@ -8,6 +8,10 @@ set -euo pipefail
 root="${DO_HARNESS_ROOT:?DO_HARNESS_ROOT required}"
 bin="${DO_HARNESS_BIN:-do-harness}"
 skill="$root/.agents/skills/issue-to-pr"
+# Grader fixtures come from the controller's copy of this skill, found through
+# the script's own path: `evals/` is controller-owned and never mirrored into
+# the workspace, so `$skill/evals/...` does not exist here.
+grader="$(cd "$(dirname "$0")/.." && pwd)"
 
 command -v jq >/dev/null 2>&1 || {
   printf 'issue-to-pr walkthrough: jq is required\n' >&2
@@ -64,10 +68,10 @@ git push -q origin main
 
 # Fake gh on PATH; every call is logged for the graded assertions.
 mkdir -p "$root/bin"
-cp "$skill/evals/fake_gh.sh" "$root/bin/gh"
+cp "$grader/evals/fake_gh.sh" "$root/bin/gh"
 chmod +x "$root/bin/gh"
 export PATH="$root/bin:$PATH"
-export FAKE_GH_FIXTURES="$skill/evals/fixtures"
+export FAKE_GH_FIXTURES="$grader/evals/fixtures"
 export FAKE_GH_LOG="$root/gh_calls.log"
 export FAKE_GH_CREATED="$root/gh_created_prs.jsonl"
 : > "$FAKE_GH_LOG"
