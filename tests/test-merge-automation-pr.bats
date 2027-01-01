@@ -207,6 +207,7 @@ MOCK
         track-do-harness-release.yml \
         track-gitleaks-release.yml \
         sync-turso-skill.yml \
+        dora-report.yml \
         refresh-python-locks.yml \
         refresh-vendored-skills.yml; do
         grep -q "merge_automation_pr.sh" "$REPO_ROOT/.github/workflows/$workflow"
@@ -227,6 +228,7 @@ MOCK
         track-do-harness-release.yml \
         track-gitleaks-release.yml \
         sync-turso-skill.yml \
+        dora-report.yml \
         refresh-python-locks.yml \
         refresh-vendored-skills.yml; do
         timeout="$(awk '/^    timeout-minutes: [0-9]+$/ { print $2; exit }' \
@@ -244,6 +246,7 @@ MOCK
         track-do-harness-release.yml \
         track-gitleaks-release.yml \
         sync-turso-skill.yml \
+        dora-report.yml \
         refresh-python-locks.yml \
         refresh-vendored-skills.yml; do
         grep -q "github.ref_name == github.event.repository.default_branch" \
@@ -258,4 +261,14 @@ MOCK
     local expr='${{ secrets.AUTOMATION_TOKEN || github.token }}'
     grep -qF "token: $expr" "$workflow"
     grep -qF "GH_TOKEN: $expr" "$workflow"
+}
+
+@test "DORA report opts into CI without skipping checks or staging unrelated files" {
+    local workflow="$REPO_ROOT/.github/workflows/dora-report.yml"
+    local expr='${{ secrets.AUTOMATION_TOKEN || github.token }}'
+    grep -qF "token: $expr" "$workflow"
+    grep -qF "GH_TOKEN: $expr" "$workflow"
+    grep -qF 'add-paths: agents-docs/dora-reports/*.md' "$workflow"
+    grep -qF 'PR_NUMBER: ${{ steps.report.outputs.pull-request-number }}' "$workflow"
+    ! grep -qiF '[skip ci]' "$workflow" || return 1
 }
