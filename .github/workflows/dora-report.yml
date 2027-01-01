@@ -11,11 +11,13 @@ permissions:
 jobs:
   dora-report:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    if: github.ref_name == github.event.repository.default_branch
+    timeout-minutes: 35
     permissions:
       contents: write
       pull-requests: write
-      actions: read
+      actions: write
+      statuses: write
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -99,9 +101,12 @@ jobs:
           ls -la agents-docs/dora-reports/
 
       - name: Create Pull Request
+        id: report
         uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03  # v8.1.4
         with:
-          commit-message: "docs(dora): update monthly DORA report [skip ci]"
+          token: ${{ secrets.AUTOMATION_TOKEN || github.token }}
+          add-paths: agents-docs/dora-reports/*.md
+          commit-message: "docs(dora): update monthly DORA report"
           title: "docs(dora): monthly DORA performance report update"
           body: "Automated monthly DORA report generation."
           branch: "automation/dora-report"
@@ -109,3 +114,15 @@ jobs:
           labels: |
             agentic
             documentation
+
+      - name: Run CI and merge the report
+        if: >-
+          vars.MAINTAINER_AUTOMATION == 'true' &&
+          steps.report.outputs.pull-request-number != '' &&
+          steps.report.outputs.pull-request-operation != 'closed'
+        env:
+          GH_TOKEN: ${{ secrets.AUTOMATION_TOKEN || github.token }}
+          PR_NUMBER: ${{ steps.report.outputs.pull-request-number }}
+        run: |
+          ./scripts/merge_automation_pr.sh "$PR_NUMBER" "automation/dora-report" \
+            "docs(dora): update monthly DORA report"
